@@ -1,10 +1,10 @@
 {
- "version": "2.9",
+ "version": "2.9.1",
  "python": "3.10",
  "files": {
   "Notes - READ ME FIRST/Patch notes.txt": {
-   "size": 4481,
-   "sha256": "8b00da54b60650ff2926e1e1e6327042c217218bd81832f34c531d92ae79bc5e"
+   "size": 4607,
+   "sha256": "4e90823e52f6919f06e107fcc727516ac3b735f5b08d7857484b3df2adee401b"
   },
   "Notes - READ ME FIRST/READ ME FIRST.txt": {
    "size": 4495,
@@ -35,8 +35,8 @@
    "sha256": "2abaafd58f01504eef418c98579ef22a647ec163bb4f6d62ca2354a28f0a9284"
   },
   "setup.bat": {
-   "size": 2874,
-   "sha256": "6e71a60eb3dd7683a58b3471756e1a6fbe3cffffe5617a0f7cba8bcbc0567966"
+   "size": 2892,
+   "sha256": "f7206f504bd05822fcc8bddfd48350ff54100149f43bc4bcfed46e4c18beebd8"
   },
   "taskbar.py": {
    "size": 2021,

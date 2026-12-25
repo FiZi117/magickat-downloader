@@ -34,5 +34,5 @@ exit /b
 
 :failed
 echo.
-echo Something went wrong. Copy the text above and send it to Claude.
+echo Something went wrong. Copy the text above and send it to whoever gave you the app.
 pause

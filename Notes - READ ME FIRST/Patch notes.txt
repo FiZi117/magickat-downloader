@@ -1,6 +1,11 @@
 MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
+2.9.1 - 25 December 2026
+Changed
+- If setup fails, its message now says to send the text to whoever gave you
+  the app.
+
 2.9 - 25 December 2026
 Added
 - "Update" now updates the app itself too, not only yt-dlp. New versions come
