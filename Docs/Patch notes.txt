@@ -2,7 +2,14 @@ MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
 2.11 - 25 December 2026
+Added
+- Double-clicking a finished download opens the video or song itself. The
+  folder button still opens its folder.
+- The link box turns green when there is a proper link in it.
+- Clicking the version number opens the app's page on GitHub.
 Changed
+- "Stop all" keeps the list. Click the round arrow on a stopped one to download
+  it after all.
 - The notes folder is now simply called "Docs".
 
 2.10 - 25 December 2026

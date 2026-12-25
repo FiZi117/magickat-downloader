@@ -6,7 +6,7 @@ server.start(str(SITE))
 B='http://127.0.0.1:8765'; OUT=folder('e2e_out')
 app.SETTINGS = TMP/'ui_settings.json'; app.SETTINGS.unlink(missing_ok=True)
 api = app.Api(); api._folder = OUT
-names = ['add','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','switch_full','start_resize','remember_size']
+names = ['add','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','play_file','open_page','switch_full','start_resize','remember_size']
 results=[]
 def check(label, cond, extra=''):
     results.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)
@@ -35,9 +35,15 @@ with sync_playwright() as p:
     shown=[]; app.show_in_folder=shown.append
     row=pg.locator('#list li').nth(1); check('finished rows have the folder button, not "try again"', pg.locator('#list .show:visible').count()==3 and pg.locator('#list .retry:visible').count()==0)
     row.locator('.show').click(); pg.wait_for_timeout(200); check('folder button points at that very file', [os.path.basename(x) for x in shown]==['one.mp3'] and os.path.exists(shown[0]), shown)
-    pg.locator('#list li').nth(0).dblclick(); pg.wait_for_timeout(200); check('double-click does the same', os.path.basename(shown[-1])=='clip.mp4' and len(shown)==2, shown)
-    os.rename(shown[0], shown[0]+'x'); row.locator('.show').click(); pg.wait_for_timeout(300); check('moved file: says so, opens nothing', len(shown)==2 and "isn't there anymore" in status(), status()); os.rename(shown[0]+'x', shown[0])
-    check('unknown row is harmless', api.show_file(12345) is None and len(shown)==2)
+    played=[]; app.open_file=played.append; pg.locator('#list li').nth(0).dblclick(); pg.wait_for_timeout(200)
+    check('double-click opens the video itself, not the folder', [os.path.basename(x) for x in played]==['clip.mp4'] and len(shown)==1, (played,shown))
+    row.locator('.show').dblclick(); pg.wait_for_timeout(300); check('two quick clicks on the folder button play nothing', len(played)==1, played); del shown[1:]
+    def broken(path): raise OSError('no player')
+    app.open_file=broken; row.dblclick(); pg.wait_for_timeout(300); check('no player: says so', "couldn't open that file" in status(), status()); app.open_file=played.append
+    os.rename(shown[0], shown[0]+'x'); row.locator('.show').click(); pg.wait_for_timeout(300); check('moved file: says so, opens nothing', len(shown)==1 and "isn't there anymore" in status(), status()); row.dblclick(); pg.wait_for_timeout(200); check('nor plays it', len(played)==1, played); os.rename(shown[0]+'x', shown[0])
+    check('unknown row is harmless', api.show_file(12345) is None and api.play_file(12345) is None and len(shown)==1 and len(played)==1)
+    pages=[]; app.webbrowser.open=pages.append; pg.hover('#ver'); under=pg.evaluate("getComputedStyle(document.getElementById('ver')).textDecorationLine"); pg.click('#ver'); pg.wait_for_timeout(200)
+    check('version number opens the GitHub page, underlined under the mouse', pages==['https://github.com/FiZi117/magickat-downloader'] and under=='underline', (pages,under))
     line=lambda: pg.inner_text('#bar'); check('progress line is full when all is done', '100%' in line() and '\u2591' not in line() and '\u2588'*20 in line(), line())
     pg.wait_for_timeout(5200)
 
@@ -136,7 +142,20 @@ with sync_playwright() as p:
     # stop all
     pg.click('#clear'); add(f'{B}/slow/big.mp4 {B}/slow/big.mp4?b=2 {B}/slow/big.mp4?c=3'); pg.wait_for_selector('#list li.downloading', timeout=30000); pg.wait_for_timeout(500)
     pg.click('#stop'); pg.wait_for_timeout(2500)
-    check('stop all empties queue and cleans up', states()==[] and not glob.glob(f'{OUT}/**/*.part', recursive=True), (states(), os.listdir(OUT)))
+    check('Stop all keeps the list and cleans up the pieces', [s for _,s in states()]==['stopped']*3 and not glob.glob(f'{OUT}/**/*.part', recursive=True), (states(), os.listdir(OUT)))
+    check('says so, and the line is empty again', status().startswith('Stopped. 0 saved, 3 not downloaded') and '  0%' in line() and pg.is_disabled('#stop'), (status(), line()))
+    check('every stopped one has the arrow', pg.locator('#list li.stopped .retry:visible').count()==3)
+    add(f'{B}/slow/big.mp4?b=2 {B}/three.mp4'); pg.wait_for_selector('#list li.downloading', timeout=30000); pg.click('#stop'); pg.wait_for_timeout(1500)
+    only=pg.locator('#list li').last; name=only.locator('.name').inner_text(); only.locator('.retry').click(); idle()
+    got=states(); check('the arrow downloads just that one', got[-1]==('three','done') and [s for _,s in got[:-1]]==['stopped']*4 and os.path.exists(f'{OUT}/three.mp4'), got)
+    slow=pg.locator('#list li').nth(1); slow.locator('.retry').click(); pg.wait_for_selector('#list li.downloading', timeout=30000); pg.click('#stop'); slow.locator('.retry').click(); pg.wait_for_timeout(1500)
+    check('stop and arrow right after each other', [s for _,s in states()].count('downloading')==1 and states()[1][1]=='downloading' and len(glob.glob(f'{OUT}/*.part'))==1, (states(), os.listdir(OUT)))
+    pg.click('#stop'); pg.wait_for_timeout(2500); check('pieces are gone again', not glob.glob(f'{OUT}/*.part'), os.listdir(OUT))
+    pg.click('#clear'); pg.wait_for_timeout(400); check('Clear list removes the stopped ones', states()==[], states())
+    # a playlist that is stopped keeps its folder and numbers
+    [os.remove(f) for f in glob.glob(f'{OUT}/My*/*')]
+    add(f'{B}/list.rss'); pg.wait_for_timeout(250); pg.click('#stop'); pg.wait_for_timeout(1500); kept=[s for _,s in states()]
+    pg.locator('#list li.stopped .retry').last.click(); pg.wait_for_timeout(300); idle(); check('playlist: rows stay and can be started again', 'stopped' in kept, kept); pg.click('#clear'); pg.click('#stop') if pg.is_enabled('#stop') else None; pg.click('#clear') if pg.is_enabled('#clear') else None
 
     # MP3 of a video already saved as MP4 keeps the MP4; asking again is recognised
     add(f'{B}/clip.mp4'); idle(); pg.wait_for_timeout(200)
@@ -165,6 +184,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1700); check('cat is back to normal when nothing runs', not pg.evaluate("document.body.classList.contains('busy')"))
     place=lambda: pg.evaluate("(()=>{const b=document.getElementById('themes'),c=getComputedStyle(b),r=b.getBoundingClientRect();return [r.x,r.y,c.transform,c.filter,c.boxShadow]})()")
     pg.hover('#themes'); pg.wait_for_timeout(300); still=place(); pg.mouse.down(); pg.wait_for_timeout(300); check('Theme button stays put when pressed', place()==still, (still,place())); pg.mouse.up(); pg.click('#themes')
+    # the link box turns green for links only
+    def green(text): pg.fill('#url',text); return pg.evaluate("document.getElementById('url').classList.contains('ready')")
+    seen={x:green(x) for x in ('https://youtu.be/abc','https://www.youtube.com/playlist?list=PL1&si=2',' https://a.example/1  http://b.example/2 ','hello','https://','https://x','youtube.com/watch?v=1','https://a.example/1 and this','ftp://a.example/x','')}
+    check('green for links, not for anything else', list(seen.values())==[True]*3+[False]*7, seen)
+    pg.fill('#url',f'{B}/clip.mp4'); pg.press('#url','Enter'); pg.wait_for_timeout(300); check('and off again once it is added', pg.input_value('#url')=='' and not pg.evaluate("document.getElementById('url').classList.contains('ready')")); idle(); pg.click('#clear')
     # bad input
     add('hello'); check('non-link refused and kept in box', pg.input_value('#url')=='hello' and 'full link' in status(), status())
     # playlist question (no download: cancelled)

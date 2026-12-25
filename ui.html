@@ -29,6 +29,9 @@
   .row { display: flex; gap: 6px; align-items: center; }
   input[type=text], select { font: inherit; border: 1px solid #7f9db9; background: #fff; height: 22px; padding: 0 4px; }
   input[type=text] { flex: 1; min-width: 0; user-select: text; }
+  /* a proper link is in the box: Enter will work */
+  #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
+  #url { transition: box-shadow .2s; }
   label { display: flex; align-items: center; gap: 4px; margin-right: 8px; white-space: nowrap; }
 
   /* the on/off switch; each theme sets its own --on colour */
@@ -105,8 +108,10 @@
   @keyframes spark { 0% { transform: translateY(26px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } }
   #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
-  #ver.test { white-space: pre; line-height: 13px; }
-  #ver.test::before { content: "TEST\A"; color: var(--hover); }
+  #ver { text-decoration: none; cursor: pointer; }
+  #ver:hover, #ver:focus-visible { text-decoration: underline; }
+  #ver.test { line-height: 13px; }
+  #ver.test::before { content: "TEST"; display: inline-block; width: 100%; color: var(--hover); }
   .actions { align-items: flex-end; }
   fieldset, .bar, #status { flex: none; }
   main { min-height: 0; }
@@ -136,8 +141,9 @@
           font: 13px/18px Tahoma, "DejaVu Sans", sans-serif; }
   .icon:hover { background: #8886; }
   .retry, .show { display: none; }
-  li.failed .retry, li.saved .show { display: block; }
-  li:not(.failed, .saved)::after { content: ""; order: 1; width: 18px; flex: none; }  /* keeps the columns straight */
+  li.failed .retry, li.stopped .retry, li.saved .show { display: block; }
+  li.stopped .name, li.stopped .state { opacity: .6; }
+  li:not(.failed, .stopped, .saved)::after { content: ""; order: 1; width: 18px; flex: none; }  /* keeps the columns straight */
   .icon.x { order: 2; }
   .show svg { display: block; margin: 3px auto; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; pointer-events: none; }
   .qfoot { display: flex; align-items: center; gap: 6px; }
@@ -283,7 +289,7 @@
         </g>
         <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
         </svg>
-      </div><span id="ver"></span></div>
+      </div><a id="ver" href="#" draggable="false" title="Open the app's page on GitHub"></a></div>
       <button class="b" id="update">Update</button>
       <button class="b" id="open">Open folder</button>
       <button class="b" id="go">Download</button>
@@ -368,9 +374,19 @@
     }
     const added = await api().add(links.map(l => [l, whole && inPlaylist(l)]), kind, quality, $("cover").checked);
     if (added && $("url").value === text) $("url").value = "";
+    checkLink();
     $("url").focus();
     refresh();
   }
+  // Green means: this is a link (or several), so Enter will do something.
+  function isLink(text) {
+    try { return /^https?:\/\//i.test(text) && /^[^.].*\.[^.]+$/.test(new URL(text).hostname); } catch { return false; }
+  }
+  function checkLink() {
+    const words = $("url").value.split(/\s+/).filter(Boolean);
+    $("url").classList.toggle("ready", words.length > 0 && words.every(isLink));
+  }
+  $("url").addEventListener("input", checkLink);
   $("go").onclick = start;
   // preventDefault: otherwise the same Enter press also clicks the button in the question box.
   $("url").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); start(); } };
@@ -408,7 +424,6 @@
       b.textContent = symbol;
       li.append(b);
     }
-    li.querySelector(".retry").title = "Try again";
     li.querySelector(".retry").onclick = async e => { e.stopPropagation(); selected = null; await api().retry(id); refresh(); };
     const show = li.querySelector(".show");
     show.innerHTML = '<svg width="13" height="12" viewBox="0 0 13 12"><path d="M1 10.5v-9h4l1.5 2H12v7z"/></svg>';
@@ -417,7 +432,7 @@
     show.onclick = async e => { e.stopPropagation(); await api().show_file(id); refresh(); };
     li.ondblclick = async e => {
       if (e.target.closest("button") || !li.classList.contains("saved")) return;
-      await api().show_file(id); refresh();
+      await api().play_file(id); refresh();
     };
     li.querySelector(".x").onclick = async e => { e.stopPropagation(); await api().remove(id); refresh(); };
     li.onclick = e => { e.stopPropagation(); $("menu").hidden = true; selected = id; draw(); };
@@ -427,7 +442,7 @@
   function stateText(i) {
     if (i.state === "downloading") return (i.part ? i.part + " \u00B7 " : "") + i.percent + "%";
     if (i.existed) return "Already saved";
-    return { reading: "Reading\u2026", waiting: "Waiting", processing: "Processing", done: "Done \u2713", failed: "Failed" }[i.state];
+    return { reading: "Reading\u2026", waiting: "Waiting", processing: "Processing", done: "Done \u2713", failed: "Failed", stopped: "Stopped" }[i.state];
   }
 
   function statusText() {
@@ -438,15 +453,17 @@
     if (Date.now() < notice.until) return notice.text;
     const done = list.filter(i => i.state === "done").length;
     const failed = list.filter(i => i.state === "failed").length;
+    const stopped = list.filter(i => i.state === "stopped").length;
     const now = list.find(i => i.state === "downloading" || i.state === "processing");
     if (now) {
-      let text = (now.state === "processing" ? "Processing " : "Downloading ") + (done + failed + 1) + " of " + list.length;
+      let text = (now.state === "processing" ? "Processing " : "Downloading ") + (done + failed + 1) + " of " + (list.length - stopped);
       if (now.state === "downloading" && now.speed) text += " \u00B7 " + (now.speed / 1048576).toFixed(1) + " MB/s";
       if (now.state === "downloading" && now.eta)
         text += " \u00B7 " + Math.floor(now.eta / 60) + ":" + String(now.eta % 60).padStart(2, "0") + " left";
       return text;
     }
     if (list.some(i => UNFINISHED.includes(i.state))) return "Reading link\u2026";
+    if (stopped) return "Stopped. " + done + " saved, " + (failed ? failed + " failed, " : "") + stopped + " not downloaded. Click \u21BB to download one.";
     if (failed) return done + " saved, " + failed + " failed. Click a failed one to see why.";
     if (done) return "All done: " + done + " saved." +
       (state.already ? " Suggestion: Try moving folder or add new location" : "");
@@ -540,7 +557,8 @@
       const active = item.state === "downloading" || item.state === "processing";
       li.className = item.state + (active ? " active" : "") + (item.saved ? " saved" : "");
       li.children[0].textContent = item.name;
-      li.children[0].title = item.state === "failed" ? item.error : item.name;
+      li.children[0].title = item.state === "failed" ? item.error : item.name + (item.saved ? "\nDouble-click to open" : "");
+      li.querySelector(".retry").title = item.state === "stopped" ? "Download this one" : "Try again";
       li.children[1].textContent = item.tag;
       li.children[2].textContent = stateText(item);
       li.querySelector(".x").title = active ? "Cancel" : "Remove";
@@ -553,13 +571,14 @@
 
     const left = list.filter(i => UNFINISHED.includes(i.state)).length;
     const done = list.filter(i => i.state === "done").length;
+    const stopped = list.some(i => i.state === "stopped");
     $("count").textContent = list.length ? done + " of " + list.length + " done" : "";
     $("clear").disabled = list.length === left;
     $("stop").disabled = !left;
     $("go").disabled = $("update").disabled = state.updating;
     // Something is happening, but there is no percentage for it.
     const searching = state.updating || (!now && left > 0);
-    setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left ? 100 : 0));
+    setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left && !stopped ? 100 : 0));
     $("status").textContent = statusText();
     $("ver").textContent = state.version ? "v" + state.version : "";
     $("ver").classList.toggle("test", !!state.test);
@@ -584,6 +603,7 @@
   $("browse").onclick = async () => { $("folder").value = await api().choose_folder(); };
   $("open").onclick = () => api().open_folder();
   $("update").onclick = async () => { await api().update(); refresh(); };
+  $("ver").onclick = e => { e.preventDefault(); api().open_page(); };
   $("min").onclick = () => api().minimize();
   $("close").onclick = async () => {
     if (state.updating && await ask("An update is running. Close anyway?", ["Keep updating", "Close anyway"]) !== 1) return;

@@ -49,7 +49,9 @@ USING IT
   same title. The video's source is noted inside the file, under Comments.
 - In the queue: the X removes or cancels, the round arrow tries a failed one
   again, and clicking a failed one shows why. The folder button on a finished
-  one opens its folder with the file selected (so does a double-click).
+  one opens its folder with the file selected. A double-click opens the file
+  itself.
+- "Stop all" keeps the list. The round arrow downloads a stopped one after all.
 - Keep the app open until the queue is finished.
 - Works with YouTube, TikTok and Instagram videos. Photo posts and private
   accounts are not supported.

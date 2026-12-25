@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+import webbrowser
 from ctypes import wintypes
 from pathlib import Path
 
@@ -111,15 +112,32 @@ class Api:
         if os.name == "nt":
             os.startfile(self._folder)
 
+    def _saved(self, item_id):
+        """The file of a finished row, or "" (and a message) if it is gone."""
+        path = self._queue.path_of(item_id)
+        if path and not os.path.exists(path):
+            self._queue.say("That file isn't there anymore. It was moved, renamed or deleted.")
+            return ""
+        return path
+
     def show_file(self, item_id):
         """Opens the folder of a finished download, with the file selected."""
-        path = self._queue.path_of(item_id)
-        if not path:
-            return
-        if os.path.exists(path):
+        path = self._saved(item_id)
+        if path:
             show_in_folder(path)
-        else:
-            self._queue.say("That file isn't there anymore. It was moved, renamed or deleted.")
+
+    def play_file(self, item_id):
+        """Opens a finished download in the person's own player."""
+        path = self._saved(item_id)
+        if path.lower().endswith((".mp4", ".mp3")):  # the only kinds this app makes
+            try:
+                open_file(path)
+            except OSError:
+                self._queue.say("Windows couldn't open that file. Use the folder button instead.")
+
+    def open_page(self):
+        if updater.REPO:
+            webbrowser.open("https://github.com/" + updater.REPO)
 
     def _settings(self):
         try:
@@ -203,6 +221,11 @@ def show_in_folder(path):
     if os.name == "nt":
         # As one text: Explorer wants the quotes around the path only.
         subprocess.Popen(f'explorer /select,"{os.path.abspath(path)}"')
+
+
+def open_file(path):
+    if os.name == "nt":
+        os.startfile(os.path.abspath(path))
 
 
 def screen_size():

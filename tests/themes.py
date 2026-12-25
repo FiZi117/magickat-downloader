@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 def it(i,name,state,pct=0,tag="MP4 1080p",existed=False,error=""):
     return dict(id=i,name=name,tag=tag,state=state,percent=pct,speed=3400000 if state=="downloading" else 0,eta=83,part="",error=error,existed=existed,saved=state=="done")
 ITEMS=[it(1,"01 - How to make sourdough at home","done"),it(2,"A very long video title that will definitely not fit on one single line of the list","done",existed=True,tag="MP3"),
- it(3,"Private one","failed",error="This video is private."),it(4,"Lo-fi beats to study to","downloading",64),it(5,"Cat compilation 2026","waiting"),it(6,"https://youtu.be/dQw4w9WgXcQ","reading")]
+ it(3,"Private one","failed",error="This video is private."),it(4,"Lo-fi beats to study to","downloading",64),it(5,"Cat compilation 2026","waiting"),it(6,"https://youtu.be/dQw4w9WgXcQ","reading"),it(7,"Stopped one","stopped")]
 THEMES=THEMES_OF_APP
 bad=0; n=0
 with sync_playwright() as p:

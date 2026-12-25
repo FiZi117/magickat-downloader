@@ -9,7 +9,7 @@ import itertools
 import os
 import re
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urlparse
 
 import yt_dlp
@@ -163,7 +163,7 @@ class Item:
     quality: str             # one of QUALITIES: the most the person wants
     folder: str
     name: str
-    state: str = "reading"   # reading, waiting, downloading, processing, done, failed
+    state: str = "reading"   # reading, waiting, downloading, processing, done, failed, stopped
     whole: bool = False      # take every video behind the link
     prefix: str = ""         # "01 - " for playlist videos
     depth: int = 0
@@ -237,16 +237,24 @@ class DownloadQueue:
             return next((i.path for i in self._items if i.id == item_id and i.state == "done"), "")
 
     def stop_all(self):
-        self._drop(lambda i: i.state in UNFINISHED)
+        """Stops everything, but leaves the rows, so each can still be downloaded with its retry button."""
+        with self._changed:
+            for at, i in enumerate(self._items):
+                if i.state in UNFINISHED:
+                    # The workers let go of the old item; the list keeps a fresh one in its place.
+                    self._items[at] = replace(i, state="stopped", percent=0, speed=0, eta=0, part="", error="",
+                                              got="", fetched=False, bare=False, path="")
+                    i.cancelled = True
+            self._changed.notify_all()
 
     def clear_list(self):
-        """Removes every finished row, saved or failed. What is still to do stays."""
+        """Removes every row that is saved, failed or stopped. What is still to do stays."""
         self._drop(lambda i: i.state not in UNFINISHED)
 
     def retry(self, item_id):
         with self._changed:
             for i in self._items:
-                if i.id == item_id and i.state == "failed":
+                if i.id == item_id and i.state in ("failed", "stopped"):
                     i.state, i.error, i.percent, i.got = ("waiting" if i.read else "reading"), "", 0, ""
                     i.bare, i.path = False, ""
                     self._new_batch_if_idle(besides=i)
