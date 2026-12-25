@@ -28,6 +28,7 @@ Close the app, then double-click `uninstall.bat`. Your downloads are kept.
 ## Releasing a new version
 
 1. Change the files and add an entry for the new version at the top of `Patch notes.txt`.
-2. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`.
-3. Commit and push everything together to the default branch. That is the release.
-4. Run `python release.py --verify` to check what GitHub gives out.
+2. Run `python tests/run.py`. It needs Linux or a Mac, FFmpeg and Chrome, and must end with "ALL GOOD".
+3. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`.
+4. Commit and push everything together to the default branch. That is the release.
+5. Run `python release.py --verify` to check what GitHub gives out.

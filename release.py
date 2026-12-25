@@ -30,6 +30,11 @@ def app_files():
     return {name: found[name] for name in sorted(found) if name not in NOT_APP}
 
 
+def extras():
+    names = ["README.md", ".gitignore", ".gitattributes"]
+    return [HERE / n for n in names] + [p for p in HERE.glob("tests/**/*") if p.suffix in (".py", ".html", ".rss")]
+
+
 def problems(files, version):
     for name, path in files.items():
         data = path.read_bytes()
@@ -46,6 +51,9 @@ def problems(files, version):
             yield f"{name}: needs Windows line endings (CRLF)"
         if not name.endswith(".ico") and (leak := PRIVATE.search(data)):
             yield f"{name}: looks like private information: {leak[0].decode(errors='replace')}"
+    for path in extras():  # not in the app, but just as public
+        if leak := PRIVATE.search(path.read_bytes()):
+            yield f"{path.relative_to(HERE)}: looks like private information: {leak[0].decode(errors='replace')}"
     notes = files.get("Notes - READ ME FIRST/Patch notes.txt")
     if not notes or not re.search(rf"(?m)^{re.escape(version)} - ", notes.read_text(encoding="utf-8")):
         yield f"Patch notes.txt has no entry for {version}"
@@ -86,7 +94,7 @@ def make(version):
         print(f"NOTE: the version is still {version}. People who already have {version} won't get these changes.")
     if not updater.REPO:
         print('NOTE: REPO in updater.py is still empty, so the app can\'t find its updates. Set it to "owner/name".')
-    others = [p for p in HERE.rglob("*") if p.is_file() and ".git" not in p.parts and "__pycache__" not in p.parts
+    others = [p for p in HERE.rglob("*") if p.is_file() and not {".git", "tests"} & set(p.relative_to(HERE).parts) and "__pycache__" not in p.parts
               and p.suffix != ".lnk" and (n := p.relative_to(HERE).as_posix()) not in files and n not in NOT_APP]
     for path in others:
         print(f"NOTE: {path.relative_to(HERE)} is not part of the app and won't reach anyone.")

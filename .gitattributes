@@ -3,6 +3,7 @@
 
 # Not part of the app: left out of "Download ZIP".
 release.py export-ignore
+tests export-ignore
 README.md export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
