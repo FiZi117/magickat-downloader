@@ -2,6 +2,8 @@
 
 manifest.json lists every file of a version with its size and SHA-256. Only files on that
 list are ever written or deleted. The careful swapping and undoing is in recovery.py.
+
+Everyone gets the main branch. A copy with "channel": "test" in its settings.json gets the test branch.
 """
 import hashlib
 import http.client
@@ -23,7 +25,7 @@ REPO = "FiZi117/magickat-downloader"  # the app's public GitHub page, "owner/nam
 COMPONENTS = ("yt-dlp[default,curl-cffi]",)  # always brought to the newest version
 MANIFEST = "manifest.json"
 REFS = "https://github.com/{repo}/info/refs?service=git-upload-pack"
-COMMIT = "https://api.github.com/repos/{repo}/commits/HEAD"
+COMMIT = "https://api.github.com/repos/{repo}/commits/{branch}"
 RAW = "https://raw.githubusercontent.com/{repo}/{commit}/{path}"
 BIGGEST = 50_000_000  # bytes, for one file
 RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com\d|lpt\d) *(\..*)?")  # names Windows won't accept
@@ -87,6 +89,15 @@ def installed():
         return {"version": "", "files": {}}
 
 
+def channel():
+    """"test" for a copy that follows the test builds, "" for everyone else."""
+    try:
+        settings = json.loads((recovery.HERE / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return "test" if isinstance(settings, dict) and settings.get("channel") == "test" else ""
+
+
 def matches(data, entry):
     return len(data) == entry["size"] and hashlib.sha256(data).hexdigest() == entry["sha256"]
 
@@ -136,18 +147,23 @@ def fetch(url, limit, accept="*/*"):
         time.sleep(1 + attempt)
 
 
-def newest_commit():
+def newest_commit(branch=""):
     """Everything is read from one commit, so files of two versions can never get mixed."""
     try:
         # The address git itself asks first. It is always fresh and has no hourly limit.
-        found = re.search(rb"([0-9a-f]{40}) HEAD", fetch(REFS.format(repo=REPO), 5_000_000))
+        refs = fetch(REFS.format(repo=REPO), 5_000_000)
+        name = rb"refs/heads/" + branch.encode() + rb"\n" if branch else rb"HEAD"
+        found = re.search(rb"([0-9a-f]{40}) " + name, refs)
         if found:
             return found[1].decode()
+        missing = bool(branch)
     except Offline:
         raise
     except Problem:
-        pass  # there is a second way to ask
-    commit = fetch(COMMIT.format(repo=REPO), 100, "application/vnd.github.sha").decode("ascii", "replace").strip()
+        missing = False  # there is a second way to ask
+    if missing:
+        raise Problem("There is no test version right now.")
+    commit = fetch(COMMIT.format(repo=REPO, branch=branch or "HEAD"), 100, "application/vnd.github.sha").decode("ascii", "replace").strip()
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise Problem("GitHub isn't working right now. Try again later.")
     return commit
@@ -157,16 +173,19 @@ def fetch_file(commit, path, limit):
     return fetch(RAW.format(repo=REPO, commit=commit, path=quote(path)), limit)
 
 
-def newer_version(current):
+def newer_version(current, branch=""):
     """(commit, manifest, its exact bytes), or None if there is nothing newer."""
-    commit = newest_commit()
+    commit = newest_commit(branch)
     data = fetch_file(commit, MANIFEST, 1_000_000)
     try:
         manifest = read_manifest(data)
     except ValueError:
         raise Problem("The update on GitHub doesn't look right, so nothing was changed.")
-    if current["version"] and number(manifest["version"]) <= number(current["version"]):
-        return None
+    if current["version"]:
+        new, old = number(manifest["version"]), number(current["version"])
+        # Test builds of one version keep its number, so there any change counts. Never go back, though.
+        if new < old or (new == old and not (branch and manifest["files"] != current["files"])):
+            return None
     return commit, manifest, data
 
 
@@ -271,10 +290,12 @@ def run(tell):
         if recovery.journal():
             return Result("The update is ready. Close and reopen the app.", False)
         current, found, trouble = installed(), None, ""
+        branch = channel()
+        extra = " " + branch if branch else ""  # "2.11 test"
         try:
             if REPO:
                 tell("Looking for a new version\u2026")
-                found = newer_version(current)
+                found = newer_version(current, branch)
                 if found:
                     if sys.version_info < number(found[1]["python"])[:2]:
                         raise Problem(f"Version {found[1]['version']} needs a newer Python. "
@@ -289,7 +310,7 @@ def run(tell):
         worked, changed = update_components()
 
         if found:
-            version = found[1]["version"]
+            version = found[1]["version"] + extra
             note = f"Updated to version {version}. See Patch notes for what's new."
             if not worked:
                 note = f"Updated to version {version}, but yt-dlp couldn't update. Click Update again later."
@@ -309,11 +330,11 @@ def run(tell):
 
     if changed:
         recovery.leave_note("Updated yt-dlp. " + (trouble or (
-            f"The app is already the newest version ({current['version']})." if REPO and current["version"] else "")))
+            f"The app is already the newest version ({current['version']}{extra})." if REPO and current["version"] else "")))
         return Result("Updated yt-dlp. The app reopens by itself. If it doesn't, open it again.", True)
     if trouble:
         return Result(trouble, False)
     if not worked:
         return Result("Couldn't update yt-dlp. Check your internet, then try again.", False)
-    return Result(f"Everything is up to date (version {current['version']})." if REPO and current["version"]
+    return Result(f"Everything is up to date (version {current['version']}{extra})." if REPO and current["version"]
                   else "yt-dlp is up to date.", False)

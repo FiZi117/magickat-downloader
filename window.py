@@ -52,6 +52,7 @@ class Api:
         self._greeted = False
         self._before = None    # where the window was before it was made full size
         self._version = updater.installed()["version"]
+        self._test = updater.channel() == "test"
 
     # ---- queue ----
 
@@ -91,7 +92,8 @@ class Api:
             news = recovery.arrived()
             if news:
                 self._queue.say(news, sticky=True)
-        return {**self._queue.snapshot(), "updating": self._updating, "step": self._step, "version": self._version}
+        return {**self._queue.snapshot(), "updating": self._updating, "step": self._step, "version": self._version,
+                "test": self._test}
 
     # ---- folder, theme, window ----
 
@@ -249,12 +251,12 @@ def fill_screen(window, before):
         return before
 
 
-def describe_to_taskbar(window):
+def describe_to_taskbar(window, name=NAME):
     """So that "Pin to taskbar" keeps the cat and really opens the app."""
     try:
         ctypes.windll.ole32.CoInitialize(None)
         command = f'"{sys.executable}" "{HERE / "app.py"}"'
-        taskbar.make_pinnable(window.native.Handle.ToInt64(), command, NAME, f"{ICON},0")
+        taskbar.make_pinnable(window.native.Handle.ToInt64(), command, name, f"{ICON},0")
     except Exception:
         pass  # only pinning would suffer, so never stop the app over it
 
@@ -262,6 +264,10 @@ def describe_to_taskbar(window):
 def main():
     """Returns True if the app should open again."""
     api = Api()
+    name = NAME
+    if api._test:  # so that it never gets mixed up with the normal app
+        name += " TEST"
+        taskbar.APP_ID += ".Test"
     page = Path(__file__).with_name("ui.html")
     if os.name == "nt":
         try:
@@ -270,12 +276,12 @@ def main():
             pass
     width, height = api._size()
     api._window = webview.create_window(
-        NAME, url=str(page), js_api=api,
+        name, url=str(page), js_api=api,
         width=width + 16, height=height + 39,  # Windows takes about that much off for its hidden frame
         min_size=SMALLEST, frameless=True, easy_drag=False,
         background_color="#101828" if api.get_theme() in DARK else "#ffffff",  # seen while it grows
     )
     if os.name == "nt":
-        api._window.events.shown += lambda: describe_to_taskbar(api._window)
+        api._window.events.shown += lambda: describe_to_taskbar(api._window, name)
     webview.start(icon=str(ICON))
     return api._reopen

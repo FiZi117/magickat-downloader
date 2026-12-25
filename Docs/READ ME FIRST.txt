@@ -6,7 +6,7 @@ WHAT YOU NEED
 
 HOW TO INSTALL
 1. Unzip the whole folder somewhere permanent. Don't run it from inside the zip.
-2. Double-click setup.bat (it is in the main folder, not in this notes folder).
+2. Double-click setup.bat (it is in the main folder, not in this Docs folder).
    If Windows warns you, choose "More info", then "Run anyway".
    Only do this if you got the folder from someone you trust.
 3. Accept the install prompts. If it asks you to run setup.bat again, do that.

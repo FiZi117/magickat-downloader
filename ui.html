@@ -105,6 +105,8 @@
   @keyframes spark { 0% { transform: translateY(26px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } }
   #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
+  #ver.test { white-space: pre; line-height: 13px; }
+  #ver.test::before { content: "TEST\A"; color: var(--hover); }
   .actions { align-items: flex-end; }
   fieldset, .bar, #status { flex: none; }
   main { min-height: 0; }
@@ -560,6 +562,7 @@
     setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left ? 100 : 0));
     $("status").textContent = statusText();
     $("ver").textContent = state.version ? "v" + state.version : "";
+    $("ver").classList.toggle("test", !!state.test);
   }
 
   async function refresh() {

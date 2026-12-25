@@ -22,10 +22,14 @@ powershell -NoProfile -Command "if(Test-Path manifest.json){ foreach($f in (Get-
 if exist "Magickat Downloader.lnk" del /q "Magickat Downloader.lnk"
 for %%f in (app.py downloader.py taskbar.py ui.html logo.svg logo.ico settings.json setup.bat window.py recovery.py updater.py requirements.txt manifest.json) do if exist "%%f" del /q "%%f"
 for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger) do if exist "themes\%%f.css" del /q "themes\%%f.css"
+if exist "Docs\READ ME FIRST.txt" del /q "Docs\READ ME FIRST.txt"
+if exist "Docs\Patch notes.txt" del /q "Docs\Patch notes.txt"
+rem Until 2.10 that folder had another name.
 if exist "Notes - READ ME FIRST\READ ME FIRST.txt" del /q "Notes - READ ME FIRST\READ ME FIRST.txt"
 if exist "Notes - READ ME FIRST\Patch notes.txt" del /q "Notes - READ ME FIRST\Patch notes.txt"
 if exist "Notes - READ ME FIRST\Patches.txt" del /q "Notes - READ ME FIRST\Patches.txt"
 rmdir themes 2>nul
+rmdir Docs 2>nul
 rmdir "Notes - READ ME FIRST" 2>nul
 
 echo.

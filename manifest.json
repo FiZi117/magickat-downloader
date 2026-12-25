@@ -1,14 +1,14 @@
 {
- "version": "2.10",
+ "version": "2.11",
  "python": "3.10",
  "files": {
-  "Notes - READ ME FIRST/Patch notes.txt": {
-   "size": 5563,
-   "sha256": "4a2125bc3681e8803edf0892b7de4198015c6ce139eed283169b2cd3f1ea8cd7"
+  "Docs/Patch notes.txt": {
+   "size": 5648,
+   "sha256": "4cfc5bb598e512070b354c8c922e6ce89a1b90fd932c3eaa0b4d7372c27687df"
   },
-  "Notes - READ ME FIRST/READ ME FIRST.txt": {
-   "size": 4720,
-   "sha256": "96a8a00fe05a2e6c7e3d8a3bdf783e6d1ba7f51978fe62dc9f61eb8e2c70df92"
+  "Docs/READ ME FIRST.txt": {
+   "size": 4719,
+   "sha256": "a3e01014a08b4f17a656566a8a71d8a6e8b3a728477f99f29aa469471395c10a"
   },
   "app.py": {
    "size": 2306,
@@ -79,28 +79,28 @@
    "sha256": "1a3eb91efd17e4214c20121e85400d12727d22bc86963a966c8dd31808f26178"
   },
   "themes/silverblue.css": {
-   "size": 1859,
-   "sha256": "6f80292b0fafba45db2bde8ba58ab500e016444fd3c50b844a0bcc85892ace41"
+   "size": 1892,
+   "sha256": "6413b58b083e5c4946da5ca1bd98f308867f74b4fbd40b73f7eec60a82186df0"
   },
   "themes/xp.css": {
    "size": 198,
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 39223,
-   "sha256": "404290698d492bc023f54be16c85f6af7a3bf8c446be97419e2855ef7a8aab29"
+   "size": 39393,
+   "sha256": "077990e70d5c830ec2bfb574f9e84adf4e0fd4c98384ac50e175462407569cb8"
   },
   "uninstall.bat": {
-   "size": 2582,
-   "sha256": "879ba188a97af31e156c1568af494c853d7d2707a08f7c6df8129993071e33fd"
+   "size": 2776,
+   "sha256": "65c983a080b9a109ef2fe8d40a90ba6aee610bb5efd99c97803687559c78fb87"
   },
   "updater.py": {
-   "size": 14005,
-   "sha256": "ec07480cbf2e4082c5dd8876c5cf28499d83f57930d249497e78e0737b8d1f7c"
+   "size": 15072,
+   "sha256": "d2256f0651263f079fb61c0002017e6e76a0ee76243d91c796dde875d10d8ca8"
   },
   "window.py": {
-   "size": 10201,
-   "sha256": "c1e503b15afbbc78fabd6ada95062dd5ac6c7339f94319eb4df9ac0152fad064"
+   "size": 10449,
+   "sha256": "385cade15b52d6b11cfd5d7c68c24e5371be79db5847f0bef6523967867dccc6"
   }
  }
 }

@@ -19,3 +19,4 @@ button.b{border-radius:12px;height:25px;border-color:#4a68a8;background:linear-g
 @media (max-height:555px){.actions{height:68px;padding-top:3px;padding-bottom:3px}#go{width:61px;min-width:61px;height:61px;font-size:9px;border-width:2px}}
 .title{--glow:#e6efff}
 body{--hover:#3b6bd0}
+#ver.test::before{color:#ffd860}

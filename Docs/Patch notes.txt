@@ -1,6 +1,10 @@
 MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
+2.11 - 25 December 2026
+Changed
+- The notes folder is now simply called "Docs".
+
 2.10 - 25 December 2026
 Added
 - Finished downloads have a folder button in the queue. It opens the folder

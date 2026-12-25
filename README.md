@@ -15,7 +15,7 @@ You need Windows 10 or 11 and an internet connection.
 3. Restart the PC once.
 4. Open **Magickat Downloader** from the Desktop.
 
-`READ ME FIRST.txt`, in the notes folder, explains what setup installs and how everything works.
+`READ ME FIRST.txt`, in the `Docs` folder, explains what setup installs and how everything works.
 
 ## Update
 
@@ -27,8 +27,10 @@ Close the app, then double-click `uninstall.bat`. Your downloads are kept.
 
 ## Releasing a new version
 
-1. Change the files and add an entry for the new version at the top of `Patch notes.txt`.
+New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`.
+
+1. On `test`, change the files and add an entry for the new version at the top of `Docs/Patch notes.txt`.
 2. Run `python tests/run.py`. It needs Linux or a Mac, FFmpeg and Chrome, and must end with "ALL GOOD".
-3. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`.
-4. Commit and push everything together to the default branch. That is the release.
-5. Run `python release.py --verify` to check what GitHub gives out.
+3. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`. More test builds can keep the same number.
+4. Commit and push `test`, then `python release.py --verify test`. Test copies can update now.
+5. To release it, bring `main` up to the same commit and push it, then `python release.py --verify`.

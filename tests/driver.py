@@ -9,7 +9,7 @@ class Fake:
 updater.REPO = opt.get("repo", "o/r")
 base = opt.get("base", "")
 updater.REFS = base + "/{repo}/info/refs?service=git-upload-pack"
-updater.COMMIT = base + "/api/{repo}/commits/HEAD"
+updater.COMMIT = base + "/api/{repo}/commits/{branch}"
 updater.RAW = base + "/raw./{repo}/{commit}/{path}"
 if opt.get("quick", True): updater.time.sleep = lambda s: None
 pips = []

@@ -8,7 +8,7 @@ REPO, MASTER = T/'repository', T/'app'
 shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', '*.lnk'))
 shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*GITHUB))
 PY = sys.executable
-SHA = 'a' * 40
+SHA, TEST = 'a' * 40, 'b' * 40
 ok = []
 def check(label, cond, extra=''):
     ok.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
@@ -28,14 +28,15 @@ GOOD = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- 3.0 -->\n', 'window.p
 
 # ---- the made-up GitHub ----
 class Hub(http.server.BaseHTTPRequestHandler):
-    files, faults, seen, commit = {}, {}, [], SHA
+    files, faults, seen, commit, test = {}, {}, [], SHA, None  # test: the files of a test branch
     def log_message(self, *a): pass
     def do_GET(self):
         path = urllib.parse.unquote(self.path); Hub.seen.append(self.path)
-        if '/info/refs' in path: name, data = 'refs', f'001e# service=git-upload-pack\n00000155{Hub.commit} HEAD\0multi_ack\n003f{Hub.commit} refs/heads/main\n0000'.encode()
-        elif path.startswith('/api/'): name, data = 'api', Hub.commit.encode()
+        if '/info/refs' in path: name, data = 'refs', f'001e# service=git-upload-pack\n00000155{Hub.commit} HEAD\0multi_ack\n003f{Hub.commit} refs/heads/main\n'.encode() + (f'003f{TEST} refs/heads/test\n0040{"c" * 40} refs/heads/test2\n0000' if Hub.test else '0000').encode()
+        elif path.startswith('/api/'): name, data = 'api', (TEST if path.endswith('/test') else Hub.commit).encode() if Hub.test or not path.endswith('/test') else None
         else:
-            name = path.split(Hub.commit + '/', 1)[-1]; data = Hub.files.get(name)
+            sha = TEST if TEST in path else Hub.commit
+            name = path.split(sha + '/', 1)[-1]; data = (Hub.test if sha == TEST else Hub.files).get(name)
         fault = Hub.faults.get(name)
         if isinstance(fault, int): self.send_error(fault); return
         if data is None: self.send_error(404); return
@@ -98,6 +99,24 @@ serve(release('3.0', python='3.99')); c = Copy(); r = c(); check('needs newer Py
 serve(GOOD); c = Copy(); c.put('manifest.json', b'{broken'); r = c(); check('damaged manifest on the PC heals itself', r['reopen'] and {**c.now(), **GOOD} == c.now(), r)
 c = Copy(); (c.app/'manifest.json').unlink(); check('missing manifest too', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'])
 c = Copy(); c.put('downloader.py', b'damaged'); c.before = c.now(); check('damaged app file is repaired by the update', c()['reopen'] and c.now()['downloader.py'] == GOOD['downloader.py'])
+
+print('--- test builds')
+one = release('2.11', {'ui.html': b'test one'}); two = release('2.11', {'ui.html': b'test two'})
+FOLLOW = b'{"theme": "lime", "channel": "test", "size": [700, 600]}'
+def tester(files=OLD): c = Copy(files); c.put('settings.json', FOLLOW); c.before = c.now(); return c
+serve(OLD); Hub.test = one
+c = Copy(); r = c(); check('a normal copy never sees the test branch', not r['reopen'] and c.untouched() and 'up to date (version 2.9).' in r['text'] and not [u for u in Hub.seen if TEST in u], r)
+c = tester(); r = c(); check('a test copy gets the test build', r['reopen'] and c.now()['ui.html'] == b'test one', r); check('and says so', c(do='arrived')['note'].startswith('Updated to version 2.11 test.'))
+check('it stays a test copy', c.now()['settings.json'] == FOLLOW)
+r = c(); check('no new build: up to date', r['text'] == 'Everything is up to date (version 2.11 test).' and not r['reopen'], r)
+Hub.test = two; r = c(); check('a new build with the same number arrives too', r['reopen'] and c.now()['ui.html'] == b'test two', r); c(do='arrived')
+Hub.test = release('2.8', {'ui.html': b'old'}); now = c.now(); r = c(); check('but it never goes back', not r['reopen'] and c.now() == now, r)
+serve(OLD, refs=429); Hub.test = one; c = tester(); check('second address works for test builds', c()['reopen'] and c.now()['ui.html'] == b'test one')
+serve(GOOD); Hub.test = None; c = tester(); r = c(); check('no test branch: says so, does not take the normal version', 'no test version' in r['text'] and c.untouched(), r)
+for odd in (b'{"channel": "main"}', b'{"channel": ["test"]}', b'{"channel": "../test"}', b'[]', b'{broken', b'\xff'):
+    c = Copy(); c.put('settings.json', odd); check(f'settings {odd!r}: normal version', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'] and c.now()['settings.json'] == odd)
+serve(release('2.12', drop=[n for n in BASE if n.startswith('Docs/')], change={'Papers/Patch notes.txt': b'x'})); c = Copy(); c(); check('a renamed folder leaves nothing behind', not (c.app/'Docs').exists() and (c.app/'Papers/Patch notes.txt').exists())
+c = Copy(); c.put('Docs/my own.txt', b'mine'); c(); check('unless the person put something in it', sorted(p.name for p in (c.app/'Docs').iterdir()) == ['my own.txt'])
 
 print('--- the person\'s own files')
 serve(GOOD); c = Copy(); c.put('themes/neon.css', b'I made this'); r = c()
@@ -259,7 +278,7 @@ sys.meta_path.insert(0, F())''')
     print('--- release.py')
     f = T/'repo'; shutil.copytree(REPO, f); run = lambda *a: subprocess.run([PY, 'release.py', *a], cwd=f, capture_output=True, text=True)
     r = run('99.0'); check('asks for patch notes first', r.returncode and 'no entry for 99.0' in r.stderr, r)
-    notes = f/'Notes - READ ME FIRST/Patch notes.txt'; notes.write_bytes(notes.read_bytes().replace(b'Newest first.\r\n\r\n', b'Newest first.\r\n\r\n99.0 - 1 January 2027\r\nAdded\r\n- x\r\n\r\n', 1)); (f/'themes/new.css').write_text('x'); (f/'stray.mp4').write_text('x')
+    notes = f/'Docs/Patch notes.txt'; notes.write_bytes(notes.read_bytes().replace(b'Newest first.\r\n\r\n', b'Newest first.\r\n\r\n99.0 - 1 January 2027\r\nAdded\r\n- x\r\n\r\n', 1)); (f/'themes/new.css').write_text('x'); (f/'stray.mp4').write_text('x')
     r = run('99.0'); check('makes 99.0', r.returncode == 0 and json.loads((f/'manifest.json').read_text())['version'] == '99.0' and 'New: themes/new.css' in r.stdout and 'stray.mp4 is not part' in r.stdout, r)
     check('refuses to go back', run('2.9').returncode != 0)
     (f/'window.py').write_text('def x(:'); check('refuses broken Python', 'window.py' in run().stderr); shutil.copy(REPO/'window.py', f)

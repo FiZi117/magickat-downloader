@@ -2,7 +2,8 @@
 
   python release.py 3.0       makes this folder version 3.0
   python release.py           makes the list again without changing the version
-  python release.py --verify  after uploading: checks what GitHub gives out against this folder
+  python release.py --verify       after uploading: checks what GitHub gives out against this folder
+  python release.py --verify test  the same for the test branch
 
 It writes manifest.json, which the app's Update button works from. Never edit that by hand.
 """
@@ -18,7 +19,7 @@ import updater
 HERE = Path(__file__).resolve().parent
 PYTHON = "3.10"  # oldest Python the app runs on. Raising it means some people must run setup.bat again.
 APP_FILES = ("*.py", "*.html", "*.svg", "*.ico", "*.bat", "requirements.txt", "themes/*.css",
-             "Notes - READ ME FIRST/*.txt")
+             "Docs/*.txt")
 NOT_APP = {"release.py", "README.md", ".gitignore", ".gitattributes", "manifest.json", "settings.json"}
 WINDOWS_LINES = (".bat", ".txt")  # these need Windows line endings (requirements.txt doesn't mind)
 PRIVATE = re.compile(rb"(?i)[a-z]:[\\/]+users[\\/]+\w|/home/\w|/Users/\w|gh[pousr]_\w{20}|github_pat_\w"
@@ -54,7 +55,7 @@ def problems(files, version):
     for path in extras():  # not in the app, but just as public
         if leak := PRIVATE.search(path.read_bytes()):
             yield f"{path.relative_to(HERE)}: looks like private information: {leak[0].decode(errors='replace')}"
-    notes = files.get("Notes - READ ME FIRST/Patch notes.txt")
+    notes = files.get("Docs/Patch notes.txt")
     if not notes or not re.search(rf"(?m)^{re.escape(version)} - ", notes.read_text(encoding="utf-8")):
         yield f"Patch notes.txt has no entry for {version}"
     for needed in ("app.py", "recovery.py", "updater.py", "window.py", "ui.html", "requirements.txt"):
@@ -100,11 +101,11 @@ def make(version):
         print(f"NOTE: {path.relative_to(HERE)} is not part of the app and won't reach anyone.")
 
 
-def verify():
+def verify(branch=""):
     if not updater.REPO:
         sys.exit("Set REPO in updater.py first.")
     try:
-        commit = updater.newest_commit()
+        commit = updater.newest_commit(branch)
         manifest = updater.read_manifest(updater.fetch_file(commit, updater.MANIFEST, 1_000_000))
         bad = [path for path, entry in manifest["files"].items()
                if not updater.matches(updater.fetch_file(commit, path, entry["size"]), entry)]
@@ -114,13 +115,13 @@ def verify():
         sys.exit("GitHub gives out different contents for: " + ", ".join(bad))
     if manifest != updater.installed():
         sys.exit(f"GitHub has {manifest['version']}, but it isn't the same as this folder.")
-    print(f"Good: version {manifest['version']} is on GitHub and complete. The Update button will find it.")
+    print(f"Good: version {manifest['version']} is on GitHub and complete. {'Test copies' if branch else 'The Update button'} will find it.")
 
 
 if __name__ == "__main__":
     arguments = sys.argv[1:]
-    if arguments == ["--verify"]:
-        verify()
+    if arguments[:1] == ["--verify"] and arguments[1:] in ([], ["test"]):
+        verify(*arguments[1:])
     elif len(arguments) > 1 or (arguments and arguments[0].startswith("-")):
         sys.exit(__doc__)
     else:
