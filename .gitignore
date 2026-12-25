@@ -1,0 +1,10 @@
+settings.json
+*.lnk
+__pycache__/
+*.pyc
+*.updating
+*.zip
+.venv/
+venv/
+desktop.ini
+Thumbs.db

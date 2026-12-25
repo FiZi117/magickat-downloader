@@ -1,0 +1,13 @@
+body{font-family:"Segoe UI","Open Sans",sans-serif;background:#8a8a8a;padding:0 1px 1px}
+.title{background:#fff;color:#111;text-shadow:none;margin:0 -1px;font-weight:normal;font-size:12px}
+.cap,.cap.x{background:#fff;border:0;color:#333;font-weight:normal}
+main{background:#f0f0f0;padding:6px;gap:6px}
+fieldset{border:1px solid #bbb;border-radius:0;background:#fff;padding:4px 6px 6px}
+legend{color:#333;background:#e4e4e4;border:1px solid #bbb;padding:0 8px;font-size:11px}
+input[type=text],select{border-color:#aaa}
+button.b{border-radius:0;border-color:#adadad;background:#e1e1e1}
+.bar{border-radius:0;border-color:#bbb;height:12px;padding:1px}.fill{background:#3a6ea5}
+#status{background:#fff;border:1px solid #bbb;padding:4px 6px;font-size:11px}
+#list{border-color:#bbb}
+#list li.active{background:#cde3f8}
+.sw{--on:#3a6ea5}

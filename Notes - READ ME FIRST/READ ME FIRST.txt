@@ -1,0 +1,85 @@
+MAGICKAT DOWNLOADER - READ THIS BEFORE RUNNING SETUP
+
+WHAT YOU NEED
+- Windows 10 or 11
+- An internet connection
+
+HOW TO INSTALL
+1. Unzip the whole folder somewhere permanent. Don't run it from inside the zip.
+2. Double-click setup.bat (it is in the main folder, not in this notes folder).
+   If Windows warns you, choose "More info", then "Run anyway".
+   Only do this if you got the folder from someone you trust.
+3. Accept the install prompts. If it asks you to run setup.bat again, do that.
+4. Restart your PC once.
+5. Open "Magickat Downloader" from your Desktop (the cat icon).
+
+LOST THE DESKTOP ICON?
+The main folder has its own "Magickat Downloader" shortcut. Copy it and paste
+it on your Desktop. It appears there after you have run setup.bat.
+
+WHAT SETUP.BAT DOES
+1. Installs these with winget (Windows' own installer), only if it can't find them:
+   - Python 3.13   runs the app (3.11 and 3.12 are fine too)
+   - FFmpeg        makes MP3s and joins video with audio
+   - Deno          helps yt-dlp get through YouTube's checks
+2. Creates a private folder for the app's Python packages:
+   %LOCALAPPDATA%\MagickatDownloader
+3. Downloads these packages into it (plus the smaller ones they depend on).
+   The list is in requirements.txt:
+   - yt-dlp        does the downloading
+   - curl_cffi     needed for TikTok and Instagram
+   - pywebview     shows the app window
+   - pip           the package installer, updated to the latest version
+4. Creates a "Magickat Downloader" shortcut on your Desktop, and a second one
+   in the main folder.
+5. If an older version left a "YouTubeDownloader" folder behind, moves its
+   files to the Recycle Bin.
+
+USING IT
+- Paste a link, pick MP4 or MP3, then press Enter or click Download. It joins
+  the queue, so you can paste the next one straight away. Several links can
+  be pasted at once.
+- Playlists: paste the playlist's link. If your video is part of a playlist,
+  the app asks whether you want just that one or all of them. A playlist gets
+  its own folder (up to 500 videos), named after the playlist and the
+  format, such as "Angel mp3" or "Angel mp4". With "Save album cover" off,
+  it is "Angel mp3 - no cover". An MP4 quality other than 1080p is added,
+  such as "Angel mp4 720p".
+- File names are the video's title. "(2)" means a different video had the
+  same title. The video's source is noted inside the file, under Comments.
+- In the queue: the X removes or cancels, the round arrow tries a failed one
+  again, and clicking a failed one shows why.
+- Keep the app open until the queue is finished.
+- Works with YouTube, TikTok and Instagram videos. Photo posts and private
+  accounts are not supported.
+- Quality: if a video doesn't have the one you picked, you get the closest.
+  4K files are very big. If Windows' own player won't open a 4K or 1440p
+  file, use VLC. "1080p Premium" is a paid YouTube tier and isn't included.
+- MP3 covers: pick MP3 and leave "Save album cover" on. The video's picture
+  is cut to a square and stored inside the song. A song you already saved is
+  not changed, so delete it first if you want it with a cover.
+- Files go to your Downloads folder unless you pick another with "Browse".
+- "Theme" changes the look.
+- To pin it: with the app open, right-click the cat on the taskbar and
+  choose "Pin to taskbar". Unpin it the same way before removing the app.
+- If downloads stop working, click "Update".
+- Updates: "Update" gets everything that is new: the app itself, yt-dlp and
+  the other packages it needs. The app then closes and opens again by itself.
+  Your settings, your downloads and files you added are left alone. If
+  anything goes wrong, you keep the version you had.
+- Update waits until the queue is finished, and nothing can be added to the
+  queue while it runs.
+- Don't move this folder after setup, or the shortcut stops working.
+  If you do move it, run setup.bat again.
+
+HOW TO REMOVE IT
+1. Close the app.
+2. Double-click uninstall.bat in the main folder, then type Y and press Enter.
+It removes the shortcuts, the app's files and the private Python
+packages. Your downloads are kept, and so is anything else you added to
+the folder. Python, FFmpeg and Deno stay installed. Remove them in
+Settings > Apps if nothing else on your PC uses them.
+
+PLEASE NOTE
+Only download videos you made yourself or have permission to save.
+YouTube's terms generally don't allow downloading without permission.

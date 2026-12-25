@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Magickat Downloader</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 12px Tahoma, "DejaVu Sans", sans-serif; color: #000; background: #0855dd;
+         padding: 0 3px 3px; display: flex; flex-direction: column; user-select: none; }
+  .title { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 2px 0 4px;
+           color: #fff; font-weight: bold; font-size: 13px; text-shadow: 1px 1px #0a2a7a; flex: none;
+           background: linear-gradient(#3d95ff, #0055e5 12%, #0058ee 55%, #0a6cff 88%, #0345c4); margin: 0 -3px; padding-left: 8px; }
+  .title span { flex: 1; align-self: stretch; display: flex; align-items: center; }
+  .cap { width: 21px; height: 21px; border: 1px solid #fff; border-radius: 3px; color: #fff;
+         font: bold 14px Tahoma, sans-serif; background: linear-gradient(135deg, #7aa8ff, #1c55d8); }
+  .cap.x { background: linear-gradient(135deg, #f0a088, #c6361a); margin-right: 3px; }
+  main { flex: 1; background: #ece9d8; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  fieldset { border: 1px solid #d0d0bf; border-radius: 4px; padding: 8px 10px 10px; }
+  legend { color: #0046d5; padding: 0 3px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  input[type=text], select { font: inherit; border: 1px solid #7f9db9; background: #fff; height: 22px; padding: 0 4px; }
+  input[type=text] { flex: 1; min-width: 0; user-select: text; }
+  label { display: flex; align-items: center; gap: 4px; margin-right: 8px; white-space: nowrap; }
+
+  /* the on/off switch; each theme sets its own --on colour */
+  .sw { position: relative; gap: 6px; margin: 0 0 0 4px; --on: #2f9e44; }
+  .sw[hidden] { display: none; }
+  .sw input { position: absolute; opacity: 0; width: 30px; height: 16px; margin: 0; }
+  .sw span { width: 30px; height: 16px; flex: none; border-radius: 8px; background: #8b8f96; position: relative;
+             box-shadow: inset 0 1px 2px #0006; pointer-events: none; }
+  .sw span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+             border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0008; transition: left .12s; }
+  .sw input:checked + span { background: var(--on); }
+  .sw input:checked + span::after { left: 16px; }
+  .sw input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
+  #quality.short { width: 84px; min-width: 0; }
+  button.b { font: inherit; min-width: 75px; height: 23px; padding: 0 10px; border: 1px solid #003c74;
+             border-radius: 3px; background: linear-gradient(#fff, #ecebe5 85%, #d6d0c5); }
+  button.b:hover:enabled { box-shadow: inset 0 0 0 2px #f8b636; }
+  button.b:active:enabled { background: #e3e2db; }
+  button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
+  .bar { height: 18px; border: 1px solid #686868; border-radius: 4px; background: #fff; padding: 2px; }
+  .fill { height: 100%; width: 0; background:
+          repeating-linear-gradient(90deg, transparent 0 8px, #fff 8px 10px),
+          linear-gradient(#acedad, #2ed330 50%, #acedad); }
+  #status { min-height: 30px; line-height: 15px; overflow: hidden; }
+  .actions { justify-content: flex-end; margin-top: auto; }
+  .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid #7a8899;
+               border-radius: 4px; background: #fffffff0; color: #123; text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
+  #menu { position: fixed; top: 32px; right: 48px; z-index: 10; background: #fff; border: 1px solid #667; box-shadow: 2px 3px 8px #0006; padding: 2px; }
+  #menu[hidden] { display: none; }
+  #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: #000; padding: 5px 8px; }
+  #menu button:hover { background: #316ac5; color: #fff; }
+  #menu button[aria-checked=true]::after { content: "\2713"; float: right; }
+  #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
+  #mascot { flex: none; width: 72px; height: 72px; pointer-events: none; }
+  #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
+  .actions { align-items: flex-end; }
+  fieldset, .bar, #status { flex: none; }
+  main { min-height: 0; }
+  main > #brand { flex: 0 1 72px; min-height: 0; margin: auto auto 0 0; }
+  main > #brand > #mascot { height: 100%; width: auto; min-height: 0; aspect-ratio: 1; }
+  main > #brand + #status { margin-top: 0; }
+
+  /* queue */
+  #queue { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  #list { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
+          border: 1px solid #7f9db9; font-size: 11px; --ok: #1c7a12; --bad: #c0271a; }
+  #list:empty::after { content: "Paste a link and press Enter.\A You can keep adding more while it downloads.";
+          white-space: pre; display: flex; height: 100%; align-items: center; justify-content: center;
+          text-align: center; opacity: .65; line-height: 18px; }
+  #list li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
+          border-bottom: 1px solid #8884; }
+  #list li.active { background: #316ac526; }
+  #list li.failed { cursor: pointer; }
+  .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .tag { opacity: .6; font-size: 10px; white-space: nowrap; }
+  .state { min-width: 68px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  li.done .state { color: var(--ok); }
+  li.failed .state { color: var(--bad); }
+  .icon { width: 18px; height: 18px; flex: none; border: 0; border-radius: 3px; background: none; color: inherit;
+          font: 13px/18px Tahoma, "DejaVu Sans", sans-serif; }
+  .icon:hover { background: #8886; }
+  .retry { visibility: hidden; }
+  li.failed .retry { visibility: visible; }
+  .qfoot { display: flex; align-items: center; gap: 6px; }
+  #count { flex: 1; min-width: 0; font-size: 11px; opacity: .8; }
+  .qfoot button.b { height: 21px; min-width: 0; padding: 0 9px; font-size: 11px; }
+
+  /* small question box */
+  #ask { position: fixed; inset: 0; z-index: 20; background: #0006; display: flex; align-items: center; justify-content: center; }
+  #ask[hidden] { display: none; }
+  .dialog { width: 360px; background: #f4f4f4; color: #111; border: 1px solid #334; border-radius: 6px;
+          box-shadow: 0 8px 26px #0008; padding: 14px; font: 12px Tahoma, "DejaVu Sans", sans-serif; }
+  .dialog p { margin-bottom: 14px; line-height: 17px; }
+  .dialog .row { justify-content: flex-end; }
+</style>
+<link rel="stylesheet" id="theme" href="themes/aqua.css">
+</head>
+<body>
+  <div class="title">
+    <span class="pywebview-drag-region"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
+    <button class="theme-btn" id="themes">Theme &#9662;</button>
+    <button class="cap" id="min" aria-label="Minimize">_</button>
+    <button class="cap x" id="close" aria-label="Close">&times;</button>
+  </div>
+  <div id="menu" role="menu" hidden>
+    <button role="menuitemradio" data-theme="aqua">Aqua Glass</button>
+    <button role="menuitemradio" data-theme="chrome">Chrome Player</button>
+    <button role="menuitemradio" data-theme="lime">Lime Share</button>
+    <button role="menuitemradio" data-theme="bubblegum">Bubblegum Y2K</button>
+    <button role="menuitemradio" data-theme="xp">Classic XP</button>
+    <button role="menuitemradio" data-theme="plain">Plain Columns</button>
+    <button role="menuitemradio" data-theme="cone">Orange Cone</button>
+    <button role="menuitemradio" data-theme="nightamp">Night Amp</button>
+    <button role="menuitemradio" data-theme="deck">Blue Glass Deck</button>
+    <button role="menuitemradio" data-theme="silverblue">Silver Blue Player</button>
+    <button role="menuitemradio" data-theme="messenger">Buddy List</button>
+  </div>
+  <main>
+    <fieldset>
+      <legend>Video or playlist link</legend>
+      <div class="row"><input type="text" id="url" placeholder="Paste a link here (Ctrl+V), then press Enter" autocomplete="off" spellcheck="false" autofocus></div>
+    </fieldset>
+    <fieldset>
+      <legend>Options</legend>
+      <div class="row" style="margin-bottom:8px">
+        <label><input type="radio" name="kind" value="mp4" checked> MP4 video</label>
+        <label><input type="radio" name="kind" value="mp3"> MP3 audio</label>
+        <label class="sw" id="coverbox" title="Put the video's picture inside the MP3" hidden>
+          <input type="checkbox" id="cover" role="switch" checked><span></span>Save album cover</label>
+        <span style="flex:1"></span>
+        <select id="quality" aria-label="Quality">
+          <option value="best">Best available</option>
+          <option value="2160">4K (2160p)</option>
+          <option value="1440">1440p</option>
+          <option value="1080" selected>1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+          <option value="240">240p</option>
+          <option value="144">144p</option>
+        </select>
+      </div>
+      <div class="row">
+        <input type="text" id="folder" readonly aria-label="Save folder">
+        <button class="b" id="browse">Browse...</button>
+      </div>
+    </fieldset>
+    <fieldset id="queue">
+      <legend>Queue</legend>
+      <ul id="list"></ul>
+      <div class="qfoot">
+        <span id="count"></span>
+        <button class="b" id="clear" disabled>Clear done</button>
+        <button class="b" id="stop" disabled>Stop all</button>
+      </div>
+    </fieldset>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div id="status">Ready</div>
+    <div class="row actions">
+      <div id="brand"><img id="mascot" src="logo.svg" alt=""><span id="ver"></span></div>
+      <button class="b" id="update">Update</button>
+      <button class="b" id="open">Open folder</button>
+      <button class="b" id="go">Download</button>
+    </div>
+  </main>
+<div id="ask" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="asktext">
+      <p id="asktext"></p>
+      <div class="row" id="askbuttons"></div>
+    </div>
+  </div>
+<script>
+  const $ = id => document.getElementById(id);
+  const api = () => window.pywebview.api;
+  const UNFINISHED = ["reading", "waiting", "downloading", "processing"];
+
+  // ---- themes ----
+  const items = document.querySelectorAll("#menu button");
+  function showTheme(name) {
+    $("theme").href = "themes/" + name + ".css";
+    // Lime Share has its buttons on top, so there the cat sits above the status line.
+    if (name === "lime") document.querySelector("main").insertBefore($("brand"), $("status"));
+    else document.querySelector(".actions").prepend($("brand"));
+    items.forEach(b => b.setAttribute("aria-checked", b.dataset.theme === name));
+  }
+  showTheme("aqua");
+  $("themes").onclick = e => { e.stopPropagation(); $("menu").hidden = !$("menu").hidden; };
+  items.forEach(b => b.onclick = () => { showTheme(b.dataset.theme); api().set_theme(b.dataset.theme); });
+
+  // ---- question box ----
+  let closeAsk = null;
+  function ask(text, choices) {
+    if (closeAsk) closeAsk(null);
+    return new Promise(resolve => {
+      closeAsk = answer => { $("ask").hidden = true; closeAsk = null; resolve(answer); };
+      $("asktext").textContent = text;
+      $("askbuttons").replaceChildren(...choices.map((label, i) => {
+        const b = document.createElement("button");
+        b.className = "b";
+        b.textContent = label;
+        b.onclick = () => closeAsk(i);
+        return b;
+      }));
+      $("ask").hidden = false;
+      $("askbuttons").firstChild.focus();
+    });
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && closeAsk) closeAsk(null); });
+
+  // ---- adding links ----
+  // A video that was opened from inside a playlist (mixes and private lists don't count).
+  function inPlaylist(link) {
+    try {
+      const u = new URL(link);
+      const host = u.hostname.replace(/^(www|m|music)\./, "");
+      const list = u.searchParams.get("list");
+      if (!list || /^(RD|UL|LL|WL)/.test(list)) return false;
+      return (host === "youtube.com" && u.pathname === "/watch") || host === "youtu.be";
+    } catch { return false; }
+  }
+
+  let asking = false;
+  async function start() {
+    if (asking) return;
+    const text = $("url").value;
+    const links = text.split(/\s+/).filter(Boolean);
+    if (!links.length) { flash("Paste a link first."); return; }
+    const kind = document.querySelector("[name=kind]:checked").value;
+    const quality = $("quality").value;
+    let whole = false;
+    if (links.some(inPlaylist)) {
+      asking = true;
+      const answer = await ask("This video is part of a playlist. What should I download?",
+                               ["Just this video", "Whole playlist", "Cancel"]);
+      asking = false;
+      if (answer === null || answer === 2) return;
+      whole = answer === 1;
+    }
+    const added = await api().add(links.map(l => [l, whole && inPlaylist(l)]), kind, quality, $("cover").checked);
+    if (added && $("url").value === text) $("url").value = "";
+    $("url").focus();
+    refresh();
+  }
+  $("go").onclick = start;
+  // preventDefault: otherwise the same Enter press also clicks the button in the question box.
+  $("url").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); start(); } };
+  $("askbuttons").addEventListener("keydown", e => { if (e.repeat) e.preventDefault(); });
+  // Several links copied as separate lines would otherwise be glued together.
+  $("url").addEventListener("paste", e => {
+    const text = e.clipboardData.getData("text");
+    if (/[\r\n]/.test(text.trim())) {
+      e.preventDefault();
+      document.execCommand("insertText", false, text.trim().replace(/\s+/g, " ") + " ");
+    }
+  });
+
+  // ---- showing the queue ----
+  const rows = new Map();
+  let state = { items: [], notice: { id: 0, text: "" }, updating: false };
+  let selected = null, lastActive = null;
+  let notice = { id: 0, text: "", until: 0 };
+
+  function flash(text) {
+    notice = { ...notice, text, until: Date.now() + 5000 };
+    draw();
+  }
+
+  function makeRow(id) {
+    const li = document.createElement("li");
+    for (const cls of ["name", "tag", "state"]) {
+      const span = document.createElement("span");
+      span.className = cls;
+      li.append(span);
+    }
+    for (const [cls, symbol] of [["retry", "\u21BB"], ["x", "\u00D7"]]) {
+      const b = document.createElement("button");
+      b.className = "icon " + cls;
+      b.textContent = symbol;
+      li.append(b);
+    }
+    li.querySelector(".retry").title = "Try again";
+    li.querySelector(".retry").onclick = async e => { e.stopPropagation(); selected = null; await api().retry(id); refresh(); };
+    li.querySelector(".x").onclick = async e => { e.stopPropagation(); await api().remove(id); refresh(); };
+    li.onclick = e => { e.stopPropagation(); $("menu").hidden = true; selected = id; draw(); };
+    return li;
+  }
+
+  function stateText(i) {
+    if (i.state === "downloading") return (i.part ? i.part + " \u00B7 " : "") + i.percent + "%";
+    if (i.existed) return "Already saved";
+    return { reading: "Reading\u2026", waiting: "Waiting", processing: "Processing", done: "Done \u2713", failed: "Failed" }[i.state];
+  }
+
+  function statusText() {
+    const list = state.items;
+    const picked = list.find(i => i.id === selected);
+    if (picked && picked.state === "failed") return picked.error;
+    if (state.updating) return state.step || "Updating\u2026";
+    if (Date.now() < notice.until) return notice.text;
+    const done = list.filter(i => i.state === "done").length;
+    const failed = list.filter(i => i.state === "failed").length;
+    const now = list.find(i => i.state === "downloading" || i.state === "processing");
+    if (now) {
+      let text = (now.state === "processing" ? "Processing " : "Downloading ") + (done + failed + 1) + " of " + list.length;
+      if (now.state === "downloading" && now.speed) text += " \u00B7 " + (now.speed / 1048576).toFixed(1) + " MB/s";
+      if (now.state === "downloading" && now.eta)
+        text += " \u00B7 " + Math.floor(now.eta / 60) + ":" + String(now.eta % 60).padStart(2, "0") + " left";
+      return text;
+    }
+    if (list.some(i => UNFINISHED.includes(i.state))) return "Reading link\u2026";
+    if (failed) return done + " saved, " + failed + " failed. Click a failed one to see why.";
+    if (done) return "All done: " + done + " saved." +
+      (state.already ? " Suggestion: Try moving folder or add new location" : "");
+    return "Ready";
+  }
+
+  function draw() {
+    const list = state.items, box = $("list"), seen = new Set();
+    list.forEach((item, at) => {
+      let li = rows.get(item.id);
+      if (!li) rows.set(item.id, li = makeRow(item.id));
+      if (box.children[at] !== li) box.insertBefore(li, box.children[at] || null);
+      seen.add(item.id);
+      const active = item.state === "downloading" || item.state === "processing";
+      li.className = item.state + (active ? " active" : "");
+      li.children[0].textContent = item.name;
+      li.children[0].title = item.state === "failed" ? item.error : item.name;
+      li.children[1].textContent = item.tag;
+      li.children[2].textContent = stateText(item);
+      li.querySelector(".x").title = active ? "Cancel" : "Remove";
+    });
+    for (const [id, li] of rows) if (!seen.has(id)) { li.remove(); rows.delete(id); }
+
+    const now = list.find(i => i.state === "downloading" || i.state === "processing");
+    if (now && now.id !== lastActive) rows.get(now.id).scrollIntoView({ block: "nearest" });
+    lastActive = now ? now.id : null;
+
+    const left = list.filter(i => UNFINISHED.includes(i.state)).length;
+    const done = list.filter(i => i.state === "done").length;
+    $("count").textContent = list.length ? done + " of " + list.length + " done" : "";
+    $("clear").disabled = !done;
+    $("stop").disabled = !left;
+    $("go").disabled = $("update").disabled = state.updating;
+    $("fill").style.width = (now ? now.percent : (done && !left ? 100 : 0)) + "%";
+    $("status").textContent = statusText();
+    $("ver").textContent = state.version ? "v" + state.version : "";
+  }
+
+  async function refresh() {
+    state = await api().get_state();
+    if (state.notice.id !== notice.id)
+      notice = { id: state.notice.id, text: state.notice.text, until: state.notice.sticky ? Infinity : Date.now() + 5000 };
+    // News about an update stays until there is something else to show.
+    if (state.items.some(i => UNFINISHED.includes(i.state))) notice.until = Math.min(notice.until, Date.now() + 5000);
+    draw();
+  }
+
+  // ---- buttons ----
+  document.addEventListener("click", e => {
+    $("menu").hidden = true;
+    if (!e.target.closest("#list")) selected = null;
+  });
+  $("clear").onclick = async () => { await api().clear_done(); refresh(); };
+  $("stop").onclick = async () => { await api().stop_all(); refresh(); };
+  $("browse").onclick = async () => { $("folder").value = await api().choose_folder(); };
+  $("open").onclick = () => api().open_folder();
+  $("update").onclick = async () => { await api().update(); refresh(); };
+  $("min").onclick = () => api().minimize();
+  $("close").onclick = async () => {
+    if (state.updating && await ask("An update is running. Close anyway?", ["Keep updating", "Close anyway"]) !== 1) return;
+    if (state.items.some(i => UNFINISHED.includes(i.state)) &&
+        await ask("Downloads are still running. Close anyway?", ["Keep downloading", "Close anyway"]) !== 1) return;
+    api().close();
+  };
+  // MP3 has no quality to pick, so the box shrinks and makes room for the cover switch.
+  document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => {
+    const mp3 = r.value === "mp3";
+    $("quality").disabled = mp3;
+    $("quality").classList.toggle("short", mp3);
+    $("coverbox").hidden = !mp3;
+  });
+  $("cover").onchange = () => api().set_cover($("cover").checked);
+
+  window.addEventListener("pywebviewready", async () => {
+    showTheme(await api().get_theme());
+    $("cover").checked = await api().get_cover();
+    $("folder").value = await api().get_folder();
+    const poll = async () => { try { await refresh(); } finally { setTimeout(poll, 400); } };
+    poll();
+  });
+</script>
+</body>
+</html>

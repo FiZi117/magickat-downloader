@@ -1,0 +1,133 @@
+MAGICKAT DOWNLOADER - PATCH NOTES
+Newest first.
+
+2.9 - 25 December 2026
+Added
+- "Update" now updates the app itself too, not only yt-dlp. New versions come
+  from the app's GitHub page, and the app closes and opens again by itself.
+- If an update is cut off, damaged or doesn't start, the version you had
+  comes back.
+Changed
+- "Update" says when everything is already up to date.
+- Setup installs Python 3.13 if the PC only has a version older than 3.11,
+  because yt-dlp needs a newer one.
+Fixed
+- Without internet, "Update" could say it had updated when it hadn't.
+
+2.8 - 25 December 2026
+Added
+- A "Magickat Downloader" shortcut inside the app folder. Copy it to your
+  Desktop if the icon there ever gets deleted.
+Changed
+- The private folder in AppData is now called MagickatDownloader. Setup moves
+  the old YouTubeDownloader files to the Recycle Bin.
+
+2.7 - 25 December 2026
+Changed
+- The app has a new name: Magickat Downloader.
+- The version number shows beside the cat.
+
+2.6 - 25 December 2026
+Changed
+- File names are just the video's title, without the code in brackets or the
+  quality. If two different videos share a title, the second gets "(2)".
+  The same video in another quality gets it added, such as "(720p)".
+- MP4 playlist folders mention the quality when it isn't 1080p, such as
+  "Angel mp4 720p".
+- Files you already have keep their old names and still count as saved.
+
+2.5 - 25 December 2026
+Changed
+- MP3 playlists saved with "Save album cover" off get their own folder, such
+  as "Angel mp3 - no cover".
+
+2.4 - 25 December 2026
+Changed
+- Playlist folders end in the format, such as "Angel mp3" and "Angel mp4",
+  so songs and videos don't mix. Folders you already have are left alone.
+- When something says "Already saved", the status box suggests moving the
+  folder or picking a new location.
+- Chrome Player theme: the status box grows to fit longer messages.
+
+2.3 - 25 December 2026
+Added
+- "Save album cover" switch for MP3. It puts the video's picture inside the
+  song, cut to a square.
+
+2.2 - 25 December 2026
+Changed
+- The taskbar shows the cat instead of the Python icon, and the app can be
+  pinned to the taskbar.
+- The dark themes have dark scrollbars.
+
+2.1 - 25 December 2026
+Added
+- More qualities: 4K, 1440p, 360p, 240p and 144p.
+- A finished row shows the quality that was actually saved.
+Changed
+- MP4 file names end with the quality, like "Title [id] 1080p.mp4".
+Fixed
+- On widescreen videos, choosing 1080p could download the bigger 1440p file.
+
+2.0 - 25 December 2026
+Added
+- Download queue: keep pasting links while others download, or paste
+  several at once.
+- Playlists: saved into their own folder, numbered in order (up to 500).
+- Cancel, try again, "Stop all" and "Clear done".
+Changed
+- The window is taller, to fit the queue.
+- "Download" and Enter add to the queue, and the link box clears itself.
+- A file you already have shows "Already saved".
+Fixed
+- Making an MP3 could delete an MP4 of the same video (TikTok, Instagram).
+
+1.8 - 25 December 2026
+Added
+- TikTok and Instagram video downloads (needs the curl_cffi component).
+- This patch notes file.
+Changed
+- Clearer messages when a post can't be downloaded.
+- Setup and Update now install curl_cffi.
+- The uninstaller also removes this file.
+
+1.7 - 24 December 2026
+Added
+- "Notes - READ ME FIRST" folder with install and removal instructions.
+- uninstall.bat, to remove the app.
+
+1.6 - 24 December 2026
+Added
+- Buddy List theme (instant messenger style).
+
+1.5 - 24 December 2026
+Added
+- Five themes: Plain Columns, Orange Cone, Night Amp, Blue Glass Deck and
+  Silver Blue Player.
+
+1.4 - 24 December 2026
+Fixed
+- The window was smaller than designed on Windows, so the cat covered the
+  progress bar and status text.
+
+1.3 - 24 December 2026
+Changed
+- The app's Python packages now install under AppData, so they are not
+  synced by OneDrive.
+
+1.2 - 24 December 2026
+Added
+- The cat logo, in the title bar, the window and the Desktop shortcut.
+
+1.1 - 24 December 2026
+Added
+- Theme menu, which remembers your choice.
+- Themes: Aqua Glass (default), Chrome Player, Lime Share, Bubblegum Y2K and
+  Classic XP.
+
+1.0 - 24 December 2026
+First version
+- Paste a link and download it as MP4 (480p to best quality) or MP3.
+- Choose the save folder, open it, and see a progress bar.
+- Update button for yt-dlp.
+- Windows XP style window.
