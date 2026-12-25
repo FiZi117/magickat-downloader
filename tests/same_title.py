@@ -15,7 +15,7 @@ q=downloader.DownloadQueue()
 def check(label, cond, extra=''):
     ok.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)
 def run(link, kind='mp4', quality='1080', folder=OUT, cover=False):
-    q.stop_all(); q.clear_done(); q.add([(link, False)], kind, quality, folder, cover)
+    q.stop_all(); q.clear_list(); q.add([(link, False)], kind, quality, folder, cover)
     while q.busy(): time.sleep(.1)
     return q.snapshot()['items'][-1]
 def ls(folder=OUT): return sorted(os.listdir(folder))

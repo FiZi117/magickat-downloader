@@ -1,6 +1,25 @@
 MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
+2.10 - 25 December 2026
+Added
+- Finished downloads have a folder button in the queue. It opens the folder
+  with that file selected. Double-clicking the row does the same.
+- The window can be resized: drag any edge or corner. The app remembers the
+  size.
+- A full size button beside minimize. Double-clicking the top bar does the
+  same, and doing it again brings the old size back.
+Changed
+- The progress bar is now a terminal-style line, in each theme's colours.
+- While something is running, the cat turns icy blue, the flame on its tail
+  fills up with the download, and the gem on its forehead glows through the
+  colours of all the themes.
+- Everything you can click answers softly to the mouse, in every theme.
+- "Clear done" is now "Clear list". It removes everything that is finished,
+  failed ones too. Downloads still to do stay.
+- Blue Glass Deck is now the default theme. If you have picked a theme before,
+  you keep it.
+
 2.9.1 - 25 December 2026
 Changed
 - If setup fails, its message now says to send the text to whoever gave you

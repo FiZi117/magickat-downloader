@@ -7,7 +7,7 @@ q = downloader.DownloadQueue(); url='http://127.0.0.1:8767/dash/movie.mpd'; ok=[
 def check(label, cond, extra=''):
     ok.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)
 def run(quality, link=url, kind='mp4'):
-    q.stop_all(); q.clear_done()
+    q.stop_all(); q.clear_list()
     q.add([(link, False)], kind, quality, OUT)
     while q.busy(): time.sleep(.1)
     return q.snapshot()['items'][-1]

@@ -1,7 +1,7 @@
 """Update messages and version label in every theme, at both window sizes."""
 from common import *
 import json, sys
-from window import THEMES
+from window import SMALLEST, THEMES
 from playwright.sync_api import sync_playwright
 
 TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by itself. If it doesn't, open it again.","Updated yt-dlp. The app is already the newest version (10.12).",
@@ -12,7 +12,7 @@ TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by
 bad=0; n=0
 with sync_playwright() as p:
     br=browser(p)
-    for w,h in ((520,570),(504,531)):
+    for w,h in ((520,570),SMALLEST,(1200,800)):
         for t in THEMES:
             pg=br.new_page(viewport={'width':w,'height':h}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             pg.add_init_script("window.S={items:[],notice:{id:0,text:''},updating:true,step:'x',version:'10.12'};window.pywebview={api:{get_state:async()=>S,get_cover:async()=>true,get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Downloads',close:async()=>{window.closed_=1}}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")

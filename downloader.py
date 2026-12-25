@@ -179,6 +179,7 @@ class Item:
     cover: bool = False      # put a picture inside the MP3
     bare: bool = False       # a cover was wanted, but there was none to use
     batch: int = 0           # which run of downloads the row belongs to
+    path: str = ""           # the saved file (the first one, if the row is several videos)
 
     def public(self):
         asked = {"best": "best", "2160": "4K"}.get(self.quality, self.quality + "p")
@@ -189,7 +190,8 @@ class Item:
             tag = "MP3, no cover" if self.bare else "MP3"
         return {"id": self.id, "name": self.name, "tag": tag, "state": self.state, "percent": self.percent,
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
-                "existed": self.state == "done" and not self.fetched}
+                "existed": self.state == "done" and not self.fetched,
+                "saved": self.state == "done" and bool(self.path)}
 
 
 class DownloadQueue:
@@ -229,18 +231,24 @@ class DownloadQueue:
         """Removes a row. If it is downloading, this also cancels it."""
         self._drop(lambda i: i.id == item_id)
 
+    def path_of(self, item_id):
+        """Where a finished row was saved, or "" if there is no such row."""
+        with self._changed:
+            return next((i.path for i in self._items if i.id == item_id and i.state == "done"), "")
+
     def stop_all(self):
         self._drop(lambda i: i.state in UNFINISHED)
 
-    def clear_done(self):
-        self._drop(lambda i: i.state == "done")
+    def clear_list(self):
+        """Removes every finished row, saved or failed. What is still to do stays."""
+        self._drop(lambda i: i.state not in UNFINISHED)
 
     def retry(self, item_id):
         with self._changed:
             for i in self._items:
                 if i.id == item_id and i.state == "failed":
                     i.state, i.error, i.percent, i.got = ("waiting" if i.read else "reading"), "", 0, ""
-                    i.bare = False
+                    i.bare, i.path = False, ""
                     self._new_batch_if_idle(besides=i)
                     i.batch = self._batch
             self._changed.notify_all()
@@ -440,9 +448,11 @@ class DownloadQueue:
             working = os.path.splitext(ydl.prepare_filename(info))[0]
             older = working[:-len(TEMP if item.kind == "mp3" else TEMP_VIDEO)] + ending
             if os.path.exists(older):  # saved by an earlier version, with the code in its name
+                item.path = item.path or older
                 return "already saved"
             for path in numbered(clean_name(info), quality, ending):
                 if os.path.exists(path) and stamp.read(path) == (video_of(info), quality):
+                    item.path = item.path or path
                     return "already saved"
             wanted[os.path.basename(working)] = info
             if item.kind == "mp3":
@@ -463,7 +473,7 @@ class DownloadQueue:
                 names = list(numbered(stem, quality if same else "", ending))
                 target = next(n for n in names if not os.path.exists(n))
             os.replace(path, target)
-            item.fetched = True
+            item.fetched, item.path = True, item.path or target
 
         wanted = {}  # working name -> what is known about that video
         # Working names carry the video's code (and MP4s their quality), so two downloads can't mix.

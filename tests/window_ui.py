@@ -6,7 +6,7 @@ server.start(str(SITE))
 B='http://127.0.0.1:8765'; OUT=folder('e2e_out')
 app.SETTINGS = TMP/'ui_settings.json'; app.SETTINGS.unlink(missing_ok=True)
 api = app.Api(); api._folder = OUT
-names = ['add','remove','retry','clear_done','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover']
+names = ['add','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','switch_full','start_resize','remember_size']
 results=[]
 def check(label, cond, extra=''):
     results.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)
@@ -31,16 +31,53 @@ with sync_playwright() as p:
     check('three downloads finish', [s for _,s in states()]==['done']*3, states())
     check('files saved, mp3 converted', os.path.exists(f'{OUT}/clip.mp4') and len(glob.glob(f'{OUT}/*.mp3'))==2, os.listdir(OUT))
     check('status says all done', status().startswith('All done: 3'), status())
+    # finished rows open their folder
+    shown=[]; app.show_in_folder=shown.append
+    row=pg.locator('#list li').nth(1); check('finished rows have the folder button, not "try again"', pg.locator('#list .show:visible').count()==3 and pg.locator('#list .retry:visible').count()==0)
+    row.locator('.show').click(); pg.wait_for_timeout(200); check('folder button points at that very file', [os.path.basename(x) for x in shown]==['one.mp3'] and os.path.exists(shown[0]), shown)
+    pg.locator('#list li').nth(0).dblclick(); pg.wait_for_timeout(200); check('double-click does the same', os.path.basename(shown[-1])=='clip.mp4' and len(shown)==2, shown)
+    os.rename(shown[0], shown[0]+'x'); row.locator('.show').click(); pg.wait_for_timeout(300); check('moved file: says so, opens nothing', len(shown)==2 and "isn't there anymore" in status(), status()); os.rename(shown[0]+'x', shown[0])
+    check('unknown row is harmless', api.show_file(12345) is None and len(shown)==2)
+    line=lambda: pg.inner_text('#bar'); check('progress line is full when all is done', '100%' in line() and '\u2591' not in line() and '\u2588'*20 in line(), line())
+    pg.wait_for_timeout(5200)
+
+    # window size
+    grabs=[]
+    app.drag_edge=lambda w,edge: grabs.append(edge); real=app.os.name; app.os.name='nt'
+    for x,y in ((518,300),(2,300),(260,568),(260,1),(518,568),(1,1),(518,1),(2,568)):
+        pg.mouse.move(x,y); pg.mouse.down(); pg.wait_for_timeout(40); pg.mouse.up()
+    app.os.name=real; check('all eight edges and corners can be grabbed', grabs==[11,10,15,12,17,13,14,16], grabs)
+    before_=len(line()); pg.set_viewport_size({'width':900,'height':700}); pg.wait_for_timeout(900)
+    check('progress line grows with the window', len(line())>before_+40 and pg.evaluate("(()=>{const b=document.getElementById('bar');return b.scrollWidth<=b.clientWidth})()"), line())
+    check('size is remembered', app.json.loads(app.SETTINGS.read_text()).get('size')==[900,700] and api._size()==(900,700), app.SETTINGS.read_text())
+    pg.set_viewport_size({'width':520,'height':570}); pg.wait_for_timeout(700)
+    app.os.name='nt'; app.fill_screen=lambda w,before: None if before else 'old place'
+    kept=api._settings().get('size'); look=lambda: pg.evaluate("[document.body.classList.contains('full'),document.getElementById('topbar').classList.contains('pywebview-drag-region'),getComputedStyle(document.querySelector('.edge')).display]")
+    pg.click('#full'); pg.wait_for_timeout(200); pg.set_viewport_size({'width':1600,'height':900}); pg.wait_for_timeout(700)
+    check('full size: no dragging, no edges, size not remembered', look()==[True,False,'none'] and api._settings().get('size')==kept, (look(), api._settings()))
+    pg.dblclick('#topbar'); pg.wait_for_timeout(200); pg.set_viewport_size({'width':520,'height':570}); pg.wait_for_timeout(700); check('double-click on the top bar goes back', look()==[False,True,'block'], look())
+    pg.dblclick('#topbar'); pg.wait_for_timeout(200); a=look()[0]; pg.click('#full'); pg.wait_for_timeout(200); check('and works the other way round', a and not look()[0], look())
+    app.os.name=real
+    was=app.screen_size; app.screen_size=lambda:(1366,728); sizes=[]
+    for odd in ([5000,3000],[10,10],'big',[1,2,3],[700.5,600],None,[True,600]): api._remember(size=odd); sizes.append(api._size())
+    app.screen_size=was; check('odd sizes in the settings are put right', sizes==[(1366,728),app.SMALLEST]+[app.SIZE]*5, sizes)
+
     pg.click('#clear'); pg.wait_for_timeout(400); check('clear done empties list', states()==[] and pg.locator('#list li').count()==0)
 
     # playlist: own folder, numbered, one broken video does not stop the rest
+    pg.wait_for_timeout(1700); pg.evaluate("window.G=[];window.offs=0;new MutationObserver(()=>{if(!document.body.classList.contains('busy'))offs++}).observe(document.body,{attributes:true,attributeFilter:['class']});window.gt=setInterval(()=>G.push([gem.clock,document.querySelector('#mascot .stone').style.getPropertyValue('--stone'),bar.shown]),100)")
     add(f'{B}/list.rss'); idle()
+    pg.wait_for_timeout(1900); pg.evaluate('clearInterval(gt)'); G=pg.evaluate('G'); offs=pg.evaluate('offs')
+    check('gem runs on through the whole playlist, only the flame starts over', all(b[0]>=a[0] for a,b in zip(G,G[1:])) and offs==1 and len({g[1] for g in G})>10, (offs,len(G)))
+    stop=pg.evaluate('gem.clock'); pg.evaluate("atWork(true)"); pg.wait_for_timeout(300); again=pg.evaluate('gem.clock'); pg.evaluate("atWork(false)")
+    check('and later goes on where it was', stop<again<stop+900, (stop,again)); check('gem knows every theme', set(pg.evaluate('Object.keys(GEM)'))==set(app.THEMES))
     st=states(); check('playlist unpacked into 4 rows', len(st)==4, st)
     check('3 saved, 1 failed', [s for _,s in st]==['done','done','done','failed'], st)
     sub=glob.glob(f'{OUT}/My*'); files=sorted(os.listdir(sub[0])) if sub else []
     check('playlist folder, numbered files', len(files)==3 and files[0].startswith('01 - ') and files[2].startswith('03 - '), (sub, files))
     pg.wait_for_timeout(5200); check('summary mentions failure', '3 saved, 1 failed' in status(), status())
     pg.screenshot(path=str(SHOTS/'shot_playlist.png'))
+    check('Clear list is on',pg.is_enabled('#clear'))
     pg.click('#list li.failed'); pg.wait_for_timeout(200); check('click failed shows reason', '404' in status(), status())
     # retry after the file appears
     shutil.copy(SITE/'clip.mp4',SITE/'gone.mp4'); pg.click('#list li.failed .retry'); idle()
@@ -82,9 +119,13 @@ with sync_playwright() as p:
     before=set(glob.glob(f'{OUT}/**/*', recursive=True))
     add(f'{B}/slow/big.mp4'); pg.wait_for_function("[...document.querySelectorAll('#list li.downloading .state')].some(e=>parseInt(e.textContent)>3)", timeout=30000)
     add(f'{B}/three.mp4'); add(f'{B}/three.mp4'); check('duplicate skipped', len(states())==2, states())
+    check('cat is at work and its flame follows the download', pg.evaluate("document.body.classList.contains('busy') && +document.getElementById('mascot').style.getPropertyValue('--load')>0"))
+    now=line(); check('progress line moves with the download', now.startswith('[') and 0<now.count('\u2588')<now.count('\u2591') and '%' in now, now)
     check('second one waits its turn', states()[1][1]=='waiting', states())
     pg.wait_for_timeout(300); pg.screenshot(path=str(SHOTS/'shot_busy.png')); print('   status while busy:', status())
     check('partial file exists while downloading', bool(glob.glob(f'{OUT}/*.part')))
+    api._queue._items.insert(0, type(api._queue._items[0])(900,'x','mp4','1080',OUT,name='old one',state='done')); api._queue._items.insert(1, type(api._queue._items[0])(901,'x','mp4','1080',OUT,name='bad one',state='failed'))
+    pg.wait_for_timeout(500); pg.click('#clear'); pg.wait_for_timeout(500); check('Clear list removes finished and failed, leaves the rest running', [s for _,s in states()]==['downloading','waiting'] and pg.is_disabled('#clear') and bool(glob.glob(f'{OUT}/*.part')), states())
     pg.wait_for_timeout(5200)
     print('   status:', status())
     pg.click('#close'); check('close asks first', pg.is_visible('#ask')); pg.keyboard.press('Escape'); check('escape keeps app open', not pg.evaluate('window.closed_||false') and pg.is_hidden('#ask'))
@@ -121,6 +162,9 @@ with sync_playwright() as p:
     pg.click('#coverbox'); add(f'{B}/c_jpg.html'); idle(); check('on: cover asked and saved', api._queue._items[-1].cover and not api._queue._items[-1].bare and api._queue._items[-1].state=='done', states())
     pg.check('[value=mp4]'); check('switch hides again for MP4', pg.is_hidden('#coverbox')); pg.click('#clear')
 
+    pg.wait_for_timeout(1700); check('cat is back to normal when nothing runs', not pg.evaluate("document.body.classList.contains('busy')"))
+    place=lambda: pg.evaluate("(()=>{const b=document.getElementById('themes'),c=getComputedStyle(b),r=b.getBoundingClientRect();return [r.x,r.y,c.transform,c.filter,c.boxShadow]})()")
+    pg.hover('#themes'); pg.wait_for_timeout(300); still=place(); pg.mouse.down(); pg.wait_for_timeout(300); check('Theme button stays put when pressed', place()==still, (still,place())); pg.mouse.up(); pg.click('#themes')
     # bad input
     add('hello'); check('non-link refused and kept in box', pg.input_value('#url')=='hello' and 'full link' in status(), status())
     # playlist question (no download: cancelled)

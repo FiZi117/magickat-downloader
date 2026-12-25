@@ -6,7 +6,7 @@ server.start(str(SITE), 8769)
 B='http://127.0.0.1:8769'; OUT=folder('cover'); ok=[]
 def check(label, cond, extra=''): ok.append(cond); print(('PASS ' if cond else 'FAIL ')+label, '' if cond else extra)
 def fresh():
-    q.stop_all(); q.clear_done(); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
+    q.stop_all(); q.clear_list(); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 def run(link, cover=True, kind='mp3'):
     q.add([(link, False)], kind, '1080', OUT, cover)
     while q.busy(): time.sleep(.1)
@@ -50,4 +50,6 @@ check('switch is on by default', a.get_cover() is True)
 a.set_cover(False); check('switch is remembered, theme kept', a.get_cover() is False and a.get_theme()=='nightamp', app.SETTINGS.read_text())
 a.set_theme('xp'); check('changing theme keeps the switch', a.get_cover() is False and a.get_theme()=='xp')
 app.SETTINGS.unlink()
+page = (APP/'ui.html').read_text(encoding='utf-8')
+check('first start: Blue Glass Deck, and the page agrees', a.get_theme()=='deck' and 'href="themes/deck.css"' in page and 'showTheme("deck");' in page, a.get_theme())
 print(sum(ok), 'of', len(ok), 'passed')

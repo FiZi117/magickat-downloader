@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import threading
+from ctypes import wintypes
 from pathlib import Path
 
 # Without a console (pythonw), helpers such as FFmpeg would flash black windows.
@@ -26,10 +27,15 @@ from downloader import QUALITIES, DownloadQueue
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger")
+DEFAULT_THEME = "deck"  # ui.html starts with the same one
 SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
 ICON = HERE / "logo.ico"
 NAME = "Magickat Downloader"
+SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
+DARK = ("bubblegum", "nightamp", "deck")
+# What Windows calls each edge of a window.
+EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
 
 
 class Api:
@@ -44,6 +50,7 @@ class Api:
         self._step = ""        # what the update is doing
         self._reopen = False   # start the app again once the window is gone
         self._greeted = False
+        self._before = None    # where the window was before it was made full size
         self._version = updater.installed()["version"]
 
     # ---- queue ----
@@ -72,8 +79,8 @@ class Api:
             if not self._updating:
                 self._queue.retry(item_id)
 
-    def clear_done(self):
-        self._queue.clear_done()
+    def clear_list(self):
+        self._queue.clear_list()
 
     def stop_all(self):
         self._queue.stop_all()
@@ -102,6 +109,16 @@ class Api:
         if os.name == "nt":
             os.startfile(self._folder)
 
+    def show_file(self, item_id):
+        """Opens the folder of a finished download, with the file selected."""
+        path = self._queue.path_of(item_id)
+        if not path:
+            return
+        if os.path.exists(path):
+            show_in_folder(path)
+        else:
+            self._queue.say("That file isn't there anymore. It was moved, renamed or deleted.")
+
     def _settings(self):
         try:
             data = json.loads(SETTINGS.read_text(encoding="utf-8"))
@@ -114,7 +131,7 @@ class Api:
 
     def get_theme(self):
         theme = self._settings().get("theme")
-        return theme if theme in THEMES else "aqua"
+        return theme if theme in THEMES else DEFAULT_THEME
 
     def set_theme(self, theme):
         if theme in THEMES:
@@ -125,6 +142,26 @@ class Api:
 
     def set_cover(self, on):
         self._remember(cover=bool(on))
+
+    def start_resize(self, edge):
+        if os.name == "nt" and edge in EDGES:
+            drag_edge(self._window, EDGES[edge])
+
+    def switch_full(self):
+        """Fills the screen (the taskbar stays visible), or goes back. Returns True if it is full now."""
+        if os.name == "nt":
+            self._before = fill_screen(self._window, self._before)
+        return self._before is not None
+
+    def remember_size(self, width, height):
+        self._remember(size=[int(width), int(height)])
+
+    def _size(self):
+        """The size from last time, if it makes sense on this screen."""
+        size = self._settings().get("size")
+        if not (isinstance(size, list) and len(size) == 2 and all(type(side) is int for side in size)):
+            return SIZE
+        return tuple(max(least, min(side, most)) for side, least, most in zip(size, SMALLEST, screen_size()))
 
     def minimize(self):
         self._window.minimize()
@@ -160,6 +197,58 @@ class Api:
         self._updating = False
 
 
+def show_in_folder(path):
+    if os.name == "nt":
+        # As one text: Explorer wants the quotes around the path only.
+        subprocess.Popen(f'explorer /select,"{os.path.abspath(path)}"')
+
+
+def screen_size():
+    if os.name != "nt":
+        return 10_000, 10_000
+    area = wintypes.RECT()
+    ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(area), 0)  # without the taskbar
+    return area.right - area.left, area.bottom - area.top
+
+
+def drag_edge(window, edge):
+    """Tells Windows that the mouse grabbed an edge. It does the resizing itself, as for any other window."""
+    try:
+        from System import Action
+        form = window.native
+        handle = form.Handle.ToInt64()
+
+        def begin():
+            user32, at = ctypes.windll.user32, wintypes.POINT()
+            if not (user32.GetAsyncKeyState(1) | user32.GetAsyncKeyState(2)) & 0x8000:
+                return  # a quick click: the button is already up again
+            user32.GetCursorPos(ctypes.byref(at))
+            user32.ReleaseCapture()
+            place = (at.y & 0xFFFF) << 16 | at.x & 0xFFFF
+            user32.PostMessageW(wintypes.HWND(handle), 0xA1, wintypes.WPARAM(edge), wintypes.LPARAM(place))
+
+        form.BeginInvoke(Action(begin))  # it has to happen on the window's own thread
+    except Exception:
+        pass  # then the window simply keeps its size
+
+
+def fill_screen(window, before):
+    """Returns where the window was, or None once it is back there."""
+    try:
+        from System import Action
+        from System.Windows.Forms import Screen
+        form, now = window.native, []
+
+        def switch():
+            now.append(form.Bounds if before is None else None)
+            form.Bounds = Screen.FromControl(form).WorkingArea if before is None else before
+
+        form.Invoke(Action(switch))  # waits until it is done
+        return now[0]
+    except Exception:
+        return before
+
+
 def describe_to_taskbar(window):
     """So that "Pin to taskbar" keeps the cat and really opens the app."""
     try:
@@ -179,10 +268,12 @@ def main():
             taskbar.identify()  # otherwise the taskbar files the window under "Python"
         except (AttributeError, OSError):
             pass
+    width, height = api._size()
     api._window = webview.create_window(
         NAME, url=str(page), js_api=api,
-        width=536, height=609,  # Windows takes about 16x39 off for its hidden frame
-        resizable=False, frameless=True, easy_drag=False,
+        width=width + 16, height=height + 39,  # Windows takes about that much off for its hidden frame
+        min_size=SMALLEST, frameless=True, easy_drag=False,
+        background_color="#101828" if api.get_theme() in DARK else "#ffffff",  # seen while it grows
     )
     if os.name == "nt":
         api._window.events.shown += lambda: describe_to_taskbar(api._window)

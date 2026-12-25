@@ -48,7 +48,8 @@ USING IT
 - File names are the video's title. "(2)" means a different video had the
   same title. The video's source is noted inside the file, under Comments.
 - In the queue: the X removes or cancels, the round arrow tries a failed one
-  again, and clicking a failed one shows why.
+  again, and clicking a failed one shows why. The folder button on a finished
+  one opens its folder with the file selected (so does a double-click).
 - Keep the app open until the queue is finished.
 - Works with YouTube, TikTok and Instagram videos. Photo posts and private
   accounts are not supported.
@@ -60,6 +61,8 @@ USING IT
   not changed, so delete it first if you want it with a cover.
 - Files go to your Downloads folder unless you pick another with "Browse".
 - "Theme" changes the look.
+- Drag any edge or corner of the window to resize it. Double-click the top
+  bar for full size, and again to go back.
 - To pin it: with the app open, right-click the cat on the taskbar and
   choose "Pin to taskbar". Unpin it the same way before removing the app.
 - If downloads stop working, click "Update".

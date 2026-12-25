@@ -1,2 +1,4 @@
 /* Classic XP: the built-in look in ui.html, with no changes. */
 .sw{--on:#3c9f3c}
+.title{--glow:#a8ccff}
+body{--hover:#316ac5}button.b:hover:enabled{filter:none;box-shadow:inset 0 0 0 2px #f8b636}

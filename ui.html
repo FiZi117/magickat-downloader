@@ -15,6 +15,14 @@
   .cap { width: 21px; height: 21px; border: 1px solid #fff; border-radius: 3px; color: #fff;
          font: bold 14px Tahoma, sans-serif; background: linear-gradient(135deg, #7aa8ff, #1c55d8); }
   .cap.x { background: linear-gradient(135deg, #f0a088, #c6361a); margin-right: 3px; }
+  /* they light up under the mouse and sink when pressed; each theme picks its --glow */
+  .cap, .theme-btn { transition: filter .12s, box-shadow .12s, background-color .12s, color .12s; }
+  .cap:hover { filter: brightness(1.09) saturate(1.2); box-shadow: 0 0 7px 1px var(--glow, #bfe0ff); }
+  .cap.x:hover { box-shadow: 0 0 8px 1px var(--glow-x, #ff7a5c); }
+  .theme-btn:hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
+  .cap:active { filter: brightness(.82); transform: translateY(1px); box-shadow: none; }
+  .cap svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; pointer-events: none; }
+  body:not(.full) .back, body.full .grow { display: none; }
   main { flex: 1; background: #ece9d8; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   fieldset { border: 1px solid #d0d0bf; border-radius: 4px; padding: 8px 10px 10px; }
   legend { color: #0046d5; padding: 0 3px; }
@@ -37,24 +45,65 @@
   #quality.short { width: 84px; min-width: 0; }
   button.b { font: inherit; min-width: 75px; height: 23px; padding: 0 10px; border: 1px solid #003c74;
              border-radius: 3px; background: linear-gradient(#fff, #ecebe5 85%, #d6d0c5); }
-  button.b:hover:enabled { box-shadow: inset 0 0 0 2px #f8b636; }
-  button.b:active:enabled { background: #e3e2db; }
+  /* what can be clicked answers softly to the mouse; each theme picks its --hover colour */
+  body { --hover: #316ac5; }
+  button.b { transition: filter .15s, box-shadow .15s, background-color .15s, border-color .15s; }
+  button.b:hover:enabled { filter: brightness(1.07); box-shadow: 0 0 6px var(--hover); }
+  #go:hover:enabled { filter: brightness(1.13) saturate(1.1); box-shadow: 0 0 13px 1px var(--hover); }
+  button.b:active:enabled { filter: brightness(.88); transform: translateY(1px); box-shadow: none; }
+  input[type=radio] { border-radius: 50%; transition: box-shadow .15s; }
+  label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
+  .sw:hover span { filter: brightness(1.12); }
+  #quality { transition: box-shadow .15s, border-color .15s; }
+  #quality:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
-  .bar { height: 18px; border: 1px solid #686868; border-radius: 4px; background: #fff; padding: 2px; }
-  .fill { height: 100%; width: 0; background:
-          repeating-linear-gradient(90deg, transparent 0 8px, #fff 8px 10px),
-          linear-gradient(#acedad, #2ed330 50%, #acedad); }
+  /* the progress line, written like in a terminal; each theme sets its own colours */
+  .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
+         font: 12px/20px Consolas, "DejaVu Sans Mono", monospace; --glow: #2ed330; --lit: #4be04d; --unlit: #35563a;
+         background: #070b08; color: var(--lit); }
+  .bar b { font-weight: normal; text-shadow: 0 0 6px var(--glow); }
+  .bar i { font-style: normal; color: var(--unlit); }
   #status { min-height: 30px; line-height: 15px; overflow: hidden; }
   .actions { justify-content: flex-end; margin-top: auto; }
   .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid #7a8899;
                border-radius: 4px; background: #fffffff0; color: #123; text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
-  #menu { position: fixed; top: 32px; right: 48px; z-index: 10; background: #fff; border: 1px solid #667; box-shadow: 2px 3px 8px #0006; padding: 2px; }
+  #menu { position: fixed; top: 32px; right: 73px; z-index: 10; background: #fff; border: 1px solid #667; box-shadow: 2px 3px 8px #0006; padding: 2px; }
   #menu[hidden] { display: none; }
   #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: #000; padding: 5px 8px; }
   #menu button:hover { background: #316ac5; color: #fff; }
   #menu button[aria-checked=true]::after { content: "\2713"; float: right; }
   #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
   #mascot { flex: none; width: 72px; height: 72px; pointer-events: none; }
+  #mascot svg { display: block; width: 100%; height: 100%; }
+  /* at rest */
+  #mascot { --load: 0; --head: #46426e; --body: #3b3860; --shade: #34315a; --ear: #8fe6da; --eye: #ffd45e; --nose: #ff9dbd;
+            --gem: #d8fff4; --dot: #2bb8b0; --floor: #6fe8d8; }
+  /* at work: icy blue, and the flame on the tail fills up with the download */
+  .busy #mascot { --head: #3f4d7c; --body: #33446c; --shade: #2d3b62; --ear: #bfe2f7; --eye: #dbe9f7; --nose: #a9cdf2;
+            --gem: #f3f9ff; --dot: #3d95f5; --floor: #5fa8f0; }
+  #mascot svg * { transition: fill .7s, stroke .7s, opacity .7s; }
+  #mascot .head { fill: var(--head); } #mascot .body { fill: var(--body); } #mascot .shade { fill: var(--shade); }
+  #mascot .ear { fill: var(--ear); } #mascot .eye { fill: var(--eye); } #mascot .nose { fill: var(--nose); }
+  #mascot .gem { fill: var(--gem); } #mascot .dot { fill: var(--dot); }
+  #mascot .ring { stroke: var(--gem); } #mascot .floor { stroke: var(--floor); }
+  #mascot .load, #mascot .sparks, #mascot .stone { opacity: 0; }
+  .busy #mascot .load { opacity: 1; } .busy #mascot .calm { opacity: 0; }
+  #mascot .level { transform: translateY(calc((1 - var(--load)) * 156px)); }
+  .busy #mascot .flame { transform-origin: 432px 252px; animation: flicker 1.1s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 calc(8px + var(--load) * 22px) #4aa8ff); }
+  .busy #mascot .wave { animation: wave 1.3s linear infinite; }
+  .busy #mascot .sparks { opacity: 1; }
+  .busy #mascot .sparks circle { animation: spark 1.6s ease-out infinite; }
+  .busy #mascot .sparks circle:nth-child(2) { animation-delay: .55s; } .busy #mascot .sparks circle:nth-child(3) { animation-delay: 1.05s; }
+  /* the gem on its forehead; its colour comes from turnGem() */
+  #mascot .stone { fill: var(--stone, #ff6fd0); stroke-width: 2; transition: opacity .7s; }
+  .busy #mascot .stone { opacity: 1;
+            filter: drop-shadow(0 0 7px var(--stone, #ff6fd0)) drop-shadow(0 0 20px var(--stone, #ff6fd0)) drop-shadow(0 0 34px var(--stone, #ff6fd0)); }
+  .busy #mascot .dot { fill: #fff; }
+  @keyframes flicker { from { transform: rotate(-3deg) scale(1, .96); } to { transform: rotate(3deg) scale(1.03, 1.07); } }
+  @keyframes wave { to { transform: translateX(-60px); } }
+  @keyframes spark { 0% { transform: translateY(26px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } }
   #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
   .actions { align-items: flex-end; }
   fieldset, .bar, #status { flex: none; }
@@ -72,6 +121,8 @@
           text-align: center; opacity: .65; line-height: 18px; }
   #list li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
           border-bottom: 1px solid #8884; }
+  #list li { transition: background-color .15s; }
+  #list li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
   #list li.active { background: #316ac526; }
   #list li.failed { cursor: pointer; }
   .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -82,11 +133,29 @@
   .icon { width: 18px; height: 18px; flex: none; border: 0; border-radius: 3px; background: none; color: inherit;
           font: 13px/18px Tahoma, "DejaVu Sans", sans-serif; }
   .icon:hover { background: #8886; }
-  .retry { visibility: hidden; }
-  li.failed .retry { visibility: visible; }
+  .retry, .show { display: none; }
+  li.failed .retry, li.saved .show { display: block; }
+  li:not(.failed, .saved)::after { content: ""; order: 1; width: 18px; flex: none; }  /* keeps the columns straight */
+  .icon.x { order: 2; }
+  .show svg { display: block; margin: 3px auto; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; pointer-events: none; }
   .qfoot { display: flex; align-items: center; gap: 6px; }
   #count { flex: 1; min-width: 0; font-size: 11px; opacity: .8; }
   .qfoot button.b { height: 21px; min-width: 0; padding: 0 9px; font-size: 11px; }
+
+  /* the edges of the window, to make it bigger or smaller */
+  body.full .edge { display: none; }
+  .edge { position: fixed; z-index: 30; }
+  .edge[data-edge=n], .edge[data-edge=s] { left: 0; right: 0; height: 4px; cursor: ns-resize; }
+  .edge[data-edge=w], .edge[data-edge=e] { top: 0; bottom: 0; width: 4px; cursor: ew-resize; }
+  .edge[data-edge*=n] { top: 0; } .edge[data-edge*=s] { bottom: 0; }
+  .edge[data-edge*=w] { left: 0; } .edge[data-edge*=e] { right: 0; }
+  .edge[data-edge=nw], .edge[data-edge=ne], .edge[data-edge=sw] { width: 14px; height: 14px; }
+  /* only along the border, so the buttons in the corners stay free */
+  .edge[data-edge=nw] { cursor: nwse-resize; clip-path: polygon(0 0, 100% 0, 100% 4px, 4px 4px, 4px 100%, 0 100%); }
+  .edge[data-edge=ne] { cursor: nesw-resize; clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 10px 4px, 0 4px); }
+  .edge[data-edge=sw] { cursor: nesw-resize; clip-path: polygon(0 0, 4px 0, 4px 10px, 100% 10px, 100% 100%, 0 100%); }
+  .edge[data-edge=se] { width: 15px; height: 15px; cursor: nwse-resize; clip-path: polygon(100% 0, 100% 100%, 0 100%); opacity: .75;
+          background: repeating-linear-gradient(135deg, #0000 0 2px, #fffc 2px 3px, #0008 3px 4px); }
 
   /* small question box */
   #ask { position: fixed; inset: 0; z-index: 20; background: #0006; display: flex; align-items: center; justify-content: center; }
@@ -96,14 +165,29 @@
   .dialog p { margin-bottom: 14px; line-height: 17px; }
   .dialog .row { justify-content: flex-end; }
 </style>
-<link rel="stylesheet" id="theme" href="themes/aqua.css">
+<link rel="stylesheet" id="theme" href="themes/deck.css">
+<style>
+  /* after the theme, so it wins: small windows give the queue the room */
+  @media (max-width: 510px) { #quality.short { display: none; } }  /* switched off for MP3 anyway */
+  @media (max-height: 555px) {
+    main { padding-top: 7px; gap: 5px; }
+    fieldset { padding-top: 4px; padding-bottom: 6px; }
+    #mascot { width: 50px; height: 50px; }
+    #ver { margin-bottom: 3px; }
+    #queue { gap: 4px; }
+  }
+</style>
 </head>
 <body>
   <div class="title">
-    <span class="pywebview-drag-region"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
+    <span class="pywebview-drag-region" id="topbar"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
     <button class="theme-btn" id="themes">Theme &#9662;</button>
-    <button class="cap" id="min" aria-label="Minimize">_</button>
-    <button class="cap x" id="close" aria-label="Close">&times;</button>
+    <button class="cap" id="min" aria-label="Minimize" title="Minimize"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1.5 8.5h8" stroke-width="1.8"/></svg></button>
+    <button class="cap" id="full" aria-label="Full size" title="Full size">
+      <svg class="grow" width="11" height="11" viewBox="0 0 11 11"><path d="M1.5 1.5h8v8h-8zM1.5 3h8"/></svg>
+      <svg class="back" width="11" height="11" viewBox="0 0 11 11"><path d="M1 4h6v6H1zM4 4V1h6v6H7"/></svg>
+    </button>
+    <button class="cap x" id="close" aria-label="Close" title="Close">&times;</button>
   </div>
   <div id="menu" role="menu" hidden>
     <button role="menuitemradio" data-theme="aqua">Aqua Glass</button>
@@ -153,20 +237,61 @@
       <ul id="list"></ul>
       <div class="qfoot">
         <span id="count"></span>
-        <button class="b" id="clear" disabled>Clear done</button>
+        <button class="b" id="clear" disabled title="Removes everything that is finished. Downloads still to do stay.">Clear list</button>
         <button class="b" id="stop" disabled>Stop all</button>
       </div>
     </fieldset>
-    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="bar" id="bar" role="progressbar" aria-label="Progress"><span>[</span><i></i><b></b><i></i><span></span></div>
     <div id="status">Ready</div>
     <div class="row actions">
-      <div id="brand"><img id="mascot" src="logo.svg" alt=""><span id="ver"></span></div>
+      <div id="brand"><div id="mascot">
+        <!-- the same cat as logo.svg, drawn here so that it can change colour while something is running -->
+        <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs><radialGradient id="kbg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#2c4a63"/><stop offset="1" stop-color="#0d0f22"/></radialGradient>
+        <linearGradient id="kfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2bb8b0"/><stop offset="1" stop-color="#d8fff4"/></linearGradient>
+        <linearGradient id="kblue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f7de0"/><stop offset="1" stop-color="#7cc4ff"/></linearGradient>
+        <clipPath id="kc"><circle cx="256" cy="256" r="244"/></clipPath><clipPath id="kf"><path d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/></clipPath></defs>
+        <circle cx="256" cy="256" r="244" fill="url(#kbg)"/>
+        <g clip-path="url(#kc)"><g transform="translate(256 270) scale(.9) translate(-260 -270)" stroke="#0b0a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+         <g fill="none" class="floor" stroke-width="3" opacity=".55"><ellipse cx="256" cy="420" rx="190" ry="62"/><ellipse cx="256" cy="420" rx="160" ry="50" stroke-dasharray="4 14"/></g>
+         <path class="body" d="M296 438C390 452 448 402 434 326C428 292 410 270 414 238L446 236C446 266 472 298 474 342C478 432 396 488 296 470Z"/>
+         <g class="flame"><path fill="#cfdbe8" d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/><path class="calm" fill="url(#kfl)" d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/>
+          <g class="load" clip-path="url(#kf)" stroke="none"><g class="level"><path class="wave" fill="url(#kblue)" d="M300 104q15-9 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0V270H300Z"/></g></g>
+          <path fill="none" d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/></g>
+         <g class="sparks" fill="#8fd0ff" stroke="none"><circle cx="424" cy="120" r="8"/><circle cx="486" cy="140" r="6"/><circle cx="452" cy="96" r="6"/></g>
+         <path class="body" d="M196 352C168 390 162 440 182 466C194 482 222 482 232 466L256 440L280 466C290 482 318 482 330 466C350 440 344 390 316 352Z"/>
+         <path fill="none" d="M232 466L236 418M280 466L276 418M196 466V452M214 470V456M298 470V456M316 466V452"/>
+         <path fill="#e9e6ff" d="M208 362Q256 404 304 362L288 402L272 392L256 422L240 392L224 402Z"/>
+         <path class="head" d="M122 224C102 170 92 100 100 48C142 66 188 102 212 134Q256 122 300 134C324 102 370 66 412 48C420 100 410 170 390 224C410 252 418 280 408 300L436 318L396 324C368 364 316 384 256 384C196 384 144 364 116 324L76 318L104 300C94 280 102 252 122 224Z"/>
+         <path class="shade" stroke="none" d="M112 312C150 352 200 366 256 366C312 366 362 352 400 312C376 358 322 381 256 381C190 381 136 358 112 312Z"/>
+         <path class="ear" d="M118 80C144 96 170 120 188 142Q158 160 136 190C124 156 118 116 118 80ZM394 80C368 96 342 120 324 142Q354 160 376 190C388 156 394 116 394 80Z"/>
+         <path class="gem" d="M256 148L272 184L256 220L240 184Z"/><path class="stone" d="M256 148L272 184L256 220L240 184Z"/><circle cx="256" cy="184" r="7" class="dot" stroke="none"/>
+         <path class="eye" d="M142 242L232 260C230 294 210 310 184 307C158 304 142 278 142 242ZM370 242L280 260C282 294 302 310 328 307C354 304 370 278 370 242Z"/>
+         <g fill="#17121f" stroke="none"><ellipse cx="192" cy="272" rx="14" ry="24"/><ellipse cx="320" cy="272" rx="14" ry="24"/></g>
+         <g fill="#fff" stroke="none"><circle cx="201" cy="265" r="8"/><circle cx="329" cy="265" r="8"/></g>
+         <path fill="none" stroke-width="10" d="M134 238L236 262M378 238L276 262"/>
+         <path class="nose" stroke-width="3" d="M246 310H266L256 322Z"/>
+         <path fill="none" stroke="#f4f2ff" stroke-width="6" d="M214 332Q234 352 256 332Q282 360 312 322M304 320L320 323"/>
+         <path fill="none" stroke="#f4f2ff" stroke-width="3" d="M140 306L66 290M142 324L78 334M372 306L446 290M370 324L434 334"/>
+        </g>
+        </g><g class="gem">
+         <path transform="translate(256 68) scale(1.1)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+         <path transform="translate(66 214) scale(.6)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+         <path transform="translate(104 408) scale(.75)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+        </g>
+        <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
+        </svg>
+      </div><span id="ver"></span></div>
       <button class="b" id="update">Update</button>
       <button class="b" id="open">Open folder</button>
       <button class="b" id="go">Download</button>
     </div>
   </main>
-<div id="ask" hidden>
+  <div class="edge" data-edge="n"></div><div class="edge" data-edge="s"></div>
+  <div class="edge" data-edge="w"></div><div class="edge" data-edge="e"></div>
+  <div class="edge" data-edge="nw"></div><div class="edge" data-edge="ne"></div>
+  <div class="edge" data-edge="sw"></div><div class="edge" data-edge="se"></div>
+  <div id="ask" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="asktext">
       <p id="asktext"></p>
       <div class="row" id="askbuttons"></div>
@@ -186,7 +311,7 @@
     else document.querySelector(".actions").prepend($("brand"));
     items.forEach(b => b.setAttribute("aria-checked", b.dataset.theme === name));
   }
-  showTheme("aqua");
+  showTheme("deck");
   $("themes").onclick = e => { e.stopPropagation(); $("menu").hidden = !$("menu").hidden; };
   items.forEach(b => b.onclick = () => { showTheme(b.dataset.theme); api().set_theme(b.dataset.theme); });
 
@@ -275,7 +400,7 @@
       span.className = cls;
       li.append(span);
     }
-    for (const [cls, symbol] of [["retry", "\u21BB"], ["x", "\u00D7"]]) {
+    for (const [cls, symbol] of [["retry", "\u21BB"], ["show", ""], ["x", "\u00D7"]]) {
       const b = document.createElement("button");
       b.className = "icon " + cls;
       b.textContent = symbol;
@@ -283,6 +408,15 @@
     }
     li.querySelector(".retry").title = "Try again";
     li.querySelector(".retry").onclick = async e => { e.stopPropagation(); selected = null; await api().retry(id); refresh(); };
+    const show = li.querySelector(".show");
+    show.innerHTML = '<svg width="13" height="12" viewBox="0 0 13 12"><path d="M1 10.5v-9h4l1.5 2H12v7z"/></svg>';
+    show.title = "Show in folder";
+    show.setAttribute("aria-label", "Show in folder");
+    show.onclick = async e => { e.stopPropagation(); await api().show_file(id); refresh(); };
+    li.ondblclick = async e => {
+      if (e.target.closest("button") || !li.classList.contains("saved")) return;
+      await api().show_file(id); refresh();
+    };
     li.querySelector(".x").onclick = async e => { e.stopPropagation(); await api().remove(id); refresh(); };
     li.onclick = e => { e.stopPropagation(); $("menu").hidden = true; selected = id; draw(); };
     return li;
@@ -317,6 +451,83 @@
     return "Ready";
   }
 
+  // ---- the progress line: [\u2588\u2588\u2588\u2588\u2592\u2591\u2591\u2591\u2591]  47% / ----
+  const bar = { mode: "rest", goal: 0, shown: 0, beat: 0, cells: 20, timer: 0 };
+  function setBar(mode, goal) {
+    if (mode !== "run" || goal < bar.shown) bar.shown = goal;  // only a running download glides
+    bar.mode = mode;
+    atWork(mode !== "rest");
+    bar.goal = goal;
+    if (mode === "rest") { clearInterval(bar.timer); bar.timer = 0; }
+    else if (!bar.timer) bar.timer = setInterval(() => { bar.beat++; paintBar(); }, 90);
+    paintBar();
+  }
+
+  // ---- the cat ----
+  // Its gem goes through the colours of all the themes, in rainbow order, for as long as anything runs.
+  // It has a clock of its own: a new file, a new link or a pause never sends it back to the first colour.
+  const GEM = { bubblegum: "#ff6fd0", cone: "#ff7a1a", messenger: "#ffa92e", nightamp: "#ffe04a", lime: "#b4f03c", xp: "#35d43f", chrome: "#62ffa0", aqua: "#5fe6ff", deck: "#2f9bff", silverblue: "#7a86ff", plain: "#e9e2ff" };
+  const gem = { clock: 0, last: 0, timer: 0, off: 0, colours: Object.values(GEM).map(c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16))) };
+  function turnGem() {
+    const now = performance.now();
+    gem.clock += now - gem.last;
+    gem.last = now;
+    const place = gem.clock / 1400, n = gem.colours.length, share = place % 1;  // 1.4 seconds from one to the next
+    const from = gem.colours[Math.floor(place) % n], to = gem.colours[Math.floor(place + 1) % n];
+    document.querySelector("#mascot .stone").style.setProperty("--stone", "rgb(" + from.map((c, i) => Math.round(c + (to[i] - c) * share)).join() + ")");
+  }
+  function atWork(yes) {
+    if (yes) {
+      clearTimeout(gem.off);
+      gem.off = 0;
+      document.body.classList.add("busy");
+      if (!gem.timer) { gem.last = performance.now(); gem.timer = setInterval(turnGem, 80); turnGem(); }
+    } else if (gem.timer && !gem.off) {
+      gem.off = setTimeout(() => {  // a moment later, so a short gap between two downloads doesn't show
+        clearInterval(gem.timer);
+        gem.timer = gem.off = 0;
+        document.body.classList.remove("busy");
+      }, 1500);
+    }
+  }
+
+  function paintBar() {
+    const [before, lit, after, tail] = [...$("bar").children].slice(1);
+    const block = "\u2588", light = "\u2591", n = bar.cells;
+    let start = 0, text;
+    if (bar.mode === "search") {  // a light that walks from one end to the other
+      const walk = n - 5, step = bar.beat % (2 * walk);
+      start = step < walk ? step : 2 * walk - step;
+      text = "\u2592\u2593" + block + "\u2593\u2592";
+    } else {
+      bar.shown += (bar.goal - bar.shown) * .3;
+      if (Math.abs(bar.goal - bar.shown) < .5) bar.shown = bar.goal;
+      const at = bar.shown / 100 * n, whole = Math.floor(at + 1e-6), part = at - whole;
+      text = block.repeat(whole) + (part > .66 ? "\u2593" : part > .33 ? "\u2592" : "");
+    }
+    // The flame on the cat's tail shows the same; without a percentage it slowly rises and falls.
+    $("mascot").style.setProperty("--load", (bar.mode === "search" ? .4 + .25 * Math.sin(bar.beat / 9) : bar.shown / 100).toFixed(3));
+    before.textContent = light.repeat(start);
+    lit.textContent = text;
+    after.textContent = light.repeat(Math.max(0, n - start - text.length));
+    tail.textContent = "] " + (bar.mode === "search" ? " --%" : String(Math.round(bar.shown)).padStart(3) + "%") +
+                       " " + (bar.mode === "rest" ? " " : "|/-\\"[bar.beat % 4]);
+    if (bar.mode === "search") $("bar").removeAttribute("aria-valuenow");
+    else $("bar").setAttribute("aria-valuenow", Math.round(bar.goal));
+  }
+  // As many blocks as fit, whatever the window's size and the font.
+  function fitBar() {
+    const ruler = document.createElement("span"), box = getComputedStyle($("bar"));
+    ruler.style.cssText = "position:absolute;visibility:hidden";
+    $("bar").append(ruler);
+    const wide = Math.max(...["\u2588", "\u2593", "\u2592", "\u2591", "0"].map(c => { ruler.textContent = c.repeat(20); return ruler.getBoundingClientRect().width / 20; }));
+    ruler.remove();
+    const room = $("bar").clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    bar.cells = Math.max(8, Math.floor(room / wide + .01) - 9);  // 9: the brackets, the number and the spinner
+    paintBar();
+  }
+  new ResizeObserver(fitBar).observe($("bar"));
+
   function draw() {
     const list = state.items, box = $("list"), seen = new Set();
     list.forEach((item, at) => {
@@ -325,7 +536,7 @@
       if (box.children[at] !== li) box.insertBefore(li, box.children[at] || null);
       seen.add(item.id);
       const active = item.state === "downloading" || item.state === "processing";
-      li.className = item.state + (active ? " active" : "");
+      li.className = item.state + (active ? " active" : "") + (item.saved ? " saved" : "");
       li.children[0].textContent = item.name;
       li.children[0].title = item.state === "failed" ? item.error : item.name;
       li.children[1].textContent = item.tag;
@@ -341,10 +552,12 @@
     const left = list.filter(i => UNFINISHED.includes(i.state)).length;
     const done = list.filter(i => i.state === "done").length;
     $("count").textContent = list.length ? done + " of " + list.length + " done" : "";
-    $("clear").disabled = !done;
+    $("clear").disabled = list.length === left;
     $("stop").disabled = !left;
     $("go").disabled = $("update").disabled = state.updating;
-    $("fill").style.width = (now ? now.percent : (done && !left ? 100 : 0)) + "%";
+    // Something is happening, but there is no percentage for it.
+    const searching = state.updating || (!now && left > 0);
+    setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left ? 100 : 0));
     $("status").textContent = statusText();
     $("ver").textContent = state.version ? "v" + state.version : "";
   }
@@ -363,7 +576,7 @@
     $("menu").hidden = true;
     if (!e.target.closest("#list")) selected = null;
   });
-  $("clear").onclick = async () => { await api().clear_done(); refresh(); };
+  $("clear").onclick = async () => { await api().clear_list(); refresh(); };
   $("stop").onclick = async () => { await api().stop_all(); refresh(); };
   $("browse").onclick = async () => { $("folder").value = await api().choose_folder(); };
   $("open").onclick = () => api().open_folder();
@@ -375,6 +588,36 @@
         await ask("Downloads are still running. Close anyway?", ["Keep downloading", "Close anyway"]) !== 1) return;
     api().close();
   };
+  // ---- window size ----
+  let grabbed = false, settle = 0, full = false, switching = false;
+  async function switchFull() {
+    if (switching) return;
+    switching = true;
+    clearTimeout(settle);
+    $("topbar").classList.remove("pywebview-drag-region");  // a full-size window isn't dragged around
+    await new Promise(done => setTimeout(done, 60));  // lets go of a drag the click may have started
+    try { full = await api().switch_full(); } finally {
+      document.body.classList.toggle("full", full);
+      $("topbar").classList.toggle("pywebview-drag-region", !full);
+      $("full").title = full ? "Back to the size before" : "Full size";
+      $("full").setAttribute("aria-label", $("full").title);
+      switching = false;
+    }
+  }
+  $("full").onclick = switchFull;
+  $("topbar").ondblclick = switchFull;
+  document.querySelectorAll(".edge").forEach(edge => edge.onmousedown = e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    grabbed = true;
+    api().start_resize(edge.dataset.edge);
+  });
+  addEventListener("resize", () => {
+    $("menu").hidden = true;
+    clearTimeout(settle);  // remember the size once it stops changing, and only if the person chose it
+    if (grabbed && !full && !switching) settle = setTimeout(() => api().remember_size(innerWidth, innerHeight), 400);
+  });
+
   // MP3 has no quality to pick, so the box shrinks and makes room for the cover switch.
   document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => {
     const mp3 = r.value === "mp3";
