@@ -1,10 +1,12 @@
-<p align="center">
-  <img src="Docs/screenshot.png" width="520" alt="The Magickat Downloader window: two downloads are done, one is running and one is waiting">
-</p>
-
 # Magickat Downloader
 
 A small Windows app that saves videos as MP4 or MP3. Paste a link, press Enter, done. It has a download queue, playlists, album covers and a pile of early-2000s themes.
+
+**On a Mac?** Use the [Mac version](https://github.com/penicius-code/magickat-downloader), made by a friend.
+
+<p align="center">
+  <img src="Docs/screenshot.png" width="520" alt="The Magickat Downloader window: two downloads are done, one is running and one is waiting">
+</p>
 
 It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the downloading and FFmpeg for the converting.
 
