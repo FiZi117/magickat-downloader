@@ -7,7 +7,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
   body { font: 12px Tahoma, "DejaVu Sans", sans-serif; color: #000; background: #0855dd;
-         padding: 0 3px 3px; display: flex; flex-direction: column; user-select: none; }
+         padding: 0 3px 3px; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
   .title { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 2px 0 4px;
            color: #fff; font-weight: bold; font-size: 13px; text-shadow: 1px 1px #0a2a7a; flex: none;
            background: linear-gradient(#3d95ff, #0055e5 12%, #0058ee 55%, #0a6cff 88%, #0345c4); margin: 0 -3px; padding-left: 8px; }
@@ -23,12 +23,15 @@
   .cap:active { filter: brightness(.82); transform: translateY(1px); box-shadow: none; }
   .cap svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; pointer-events: none; }
   body:not(.full) .back, body.full .grow { display: none; }
+  /* a Mac puts its own red, yellow and green buttons at the left, 32 pixels high in every theme (see mac.py) */
+  body.mac .title { height: 32px; padding-left: 80px; padding-right: 8px; }
+  body.mac .cap { display: none; }
   main { flex: 1; background: #ece9d8; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
   fieldset { border: 1px solid #d0d0bf; border-radius: 4px; padding: 8px 10px 10px; }
   legend { color: #0046d5; padding: 0 3px; }
   .row { display: flex; gap: 6px; align-items: center; }
   input[type=text], select { font: inherit; border: 1px solid #7f9db9; background: #fff; height: 22px; padding: 0 4px; }
-  input[type=text] { flex: 1; min-width: 0; user-select: text; }
+  input[type=text] { flex: 1; min-width: 0; -webkit-user-select: text; user-select: text; }
   /* a proper link is in the box: Enter will work */
   #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
   #url { transition: box-shadow .2s; }
@@ -56,13 +59,14 @@
   button.b:active:enabled { filter: brightness(.88); transform: translateY(1px); box-shadow: none; }
   input[type=radio] { border-radius: 50%; transition: box-shadow .15s; }
   label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
+  .mac label:hover > input[type=radio]:not(:checked) { filter: drop-shadow(0 0 2px var(--hover)); }  /* no box-shadow there on a Mac */
   .sw:hover span { filter: brightness(1.12); }
   #quality { transition: box-shadow .15s, border-color .15s; }
   #quality:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
   /* the progress line, written like in a terminal; each theme sets its own colours */
   .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
-         font: 12px/20px Consolas, "DejaVu Sans Mono", monospace; --glow: #2ed330; --lit: #4be04d; --unlit: #35563a;
+         font: 12px/20px Consolas, Menlo, "DejaVu Sans Mono", monospace; --glow: #2ed330; --lit: #4be04d; --unlit: #35563a;
          background: #070b08; color: var(--lit); }
   .bar b { font-weight: normal; text-shadow: 0 0 6px var(--glow); }
   .bar i { font-style: normal; color: var(--unlit); }
@@ -309,6 +313,10 @@
   const $ = id => document.getElementById(id);
   const api = () => window.pywebview.api;
   const UNFINISHED = ["reading", "waiting", "downloading", "processing"];
+  if (/Mac/.test(navigator.platform)) {
+    document.body.classList.add("mac");
+    $("url").placeholder = "Paste a link here (Cmd+V), then press Enter";
+  }
 
   // ---- themes ----
   const items = document.querySelectorAll("#menu button");
@@ -575,7 +583,7 @@
     $("count").textContent = list.length ? done + " of " + list.length + " done" : "";
     $("clear").disabled = list.length === left;
     $("stop").disabled = !left;
-    $("go").disabled = $("update").disabled = state.updating;
+    $("go").disabled = $("update").disabled = $("browse").disabled = state.updating;
     // Something is happening, but there is no percentage for it.
     const searching = state.updating || (!now && left > 0);
     setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left && !stopped ? 100 : 0));
@@ -612,16 +620,20 @@
     api().close();
   };
   // ---- window size ----
-  let grabbed = false, settle = 0, full = false, switching = false;
+  let grabbed = false, settle = 0, full = false, switching = false, space = false;
+  function showFull() {  // no edges to drag, and the top bar stays where it is
+    document.body.classList.toggle("full", full || space);
+    $("topbar").classList.toggle("pywebview-drag-region", !(full || space));
+  }
+  function macFullScreen(on) { space = on; showFull(); }  // the green button; called from window.py
   async function switchFull() {
-    if (switching) return;
+    if (switching || space) return;
     switching = true;
     clearTimeout(settle);
     $("topbar").classList.remove("pywebview-drag-region");  // a full-size window isn't dragged around
     await new Promise(done => setTimeout(done, 60));  // lets go of a drag the click may have started
     try { full = await api().switch_full(); } finally {
-      document.body.classList.toggle("full", full);
-      $("topbar").classList.toggle("pywebview-drag-region", !full);
+      showFull();
       $("full").title = full ? "Back to the size before" : "Full size";
       $("full").setAttribute("aria-label", $("full").title);
       switching = false;
@@ -638,7 +650,7 @@
   addEventListener("resize", () => {
     $("menu").hidden = true;
     clearTimeout(settle);  // remember the size once it stops changing, and only if the person chose it
-    if (grabbed && !full && !switching) settle = setTimeout(() => api().remember_size(innerWidth, innerHeight), 400);
+    if (grabbed && !full && !space && !switching) settle = setTimeout(() => api().remember_size(innerWidth, innerHeight), 400);
   });
 
   // MP3 has no quality to pick, so the box shrinks and makes room for the cover switch.

@@ -20,12 +20,13 @@ with sync_playwright() as p:
                 data=json.dumps(DONE if filled=='done' else ITEMS if filled else []); already='true' if filled=='done' else 'false'
                 pg.add_init_script("window.pywebview={api:{get_state:async()=>({items:"+data+",notice:{id:0,text:''},updating:false,version:'2.9',already:"+already+"}),get_cover:async()=>true,get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Somewhere\\\\quite long\\\\Downloads'}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
                 pg.goto(PAGE); pg.wait_for_timeout(500)
-                if w==520 and not filled:  # the top right buttons answer to the mouse
+                if w==520 and not filled:  # the buttons at the top answer to the mouse (on a Mac, three of them belong to macOS)
                     pg.mouse.move(200,300); pg.wait_for_timeout(200); shot=lambda: pg.screenshot(clip=dict(x=370,y=0,width=150,height=40)); calm=shot(); looks=[calm]
-                    for button in ('#min','#full','#close','#themes'):
+                    tops=('#themes',) if sys.platform=='darwin' else ('#min','#full','#close','#themes')
+                    for button in tops:
                         pg.hover(button); pg.wait_for_timeout(200); looks.append(shot())
-                    n+=1; bad+=len(set(looks))<5
-                    if len(set(looks))<5: print(t,'a button does not react to the mouse')
+                    n+=1; bad+=len(set(looks))<=len(tops)
+                    if len(set(looks))<=len(tops): print(t,'a button does not react to the mouse')
                     for i,x in enumerate(looks): (SHOTS/f'h_{t}_{i}.png').write_bytes(x)
                     pg.mouse.move(200,300)
                 if w==520 and filled is True:  # and so does everything else you can click

@@ -35,9 +35,14 @@ try: app.describe_to_taskbar(window); check('a failure never stops the app', Tru
 except Exception as e: check('a failure never stops the app', False, e)
 # start-up wiring
 calls = {}
+class Event(list):
+    def __iadd__(self, what): self.append(what); return self
 class FakeView:
-    def create_window(self, *a, **k): w = Win(); calls['win'] = k; return w
+    screens = ['the first screen', 'the second one']
+    def create_window(self, *a, **k): w = Win(); w.events = Win(); w.events.shown, w.events.closing = Event(), Event(); calls['win'] = k; return w
     def start(self, **k): calls['start'] = k
 app.webview = FakeView(); app.main()
-check('window starts with the cat icon', calls['start'].get('icon', '').endswith('logo.ico') and app.ICON.exists(), calls['start'])
+check('window starts with the cat icon', calls['start'].get('icon', '').endswith('logo.icns' if app.MAC else 'logo.ico') and app.ICON.exists(), calls['start'])
+extra = 0 if os.name != 'nt' else 16
+check('window has the right size and screen', calls['win']['width'] == app.SIZE[0] + extra and calls['win']['screen'] == ('the first screen' if app.MAC else None), calls['win'])
 print(sum(ok), 'of', len(ok), 'passed')

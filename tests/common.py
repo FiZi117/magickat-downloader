@@ -11,6 +11,7 @@ SHOTS = TMP / 'pictures'
 PAGE = (APP / 'ui.html').as_uri()
 sys.path[:0] = [str(HERE), str(APP)]
 SHOTS.mkdir(parents=True, exist_ok=True)
+if os.name != 'nt': os.environ['LOCALAPPDATA'] = str(TMP / 'private')  # so that no test ever sees the folder of an installed app
 
 def folder(name):
     """A new, empty folder."""
@@ -21,7 +22,13 @@ def ffmpeg(*args): subprocess.run(['ffmpeg', '-v', 'error', '-y', *map(str, args
 def browser(p):
     for name in ('google-chrome', 'chromium', 'chromium-browser'):
         if shutil.which(name): return p.chromium.launch(executable_path=shutil.which(name))
+    if sys.platform == 'darwin' and os.path.exists('/Applications/Google Chrome.app'): return p.chromium.launch(channel='chrome')
     return p.chromium.launch()
+
+def press(page, button):
+    """Clicks one of the page's own window buttons. A Mac shows its own instead, and there window.py clicks #close like this."""
+    if sys.platform == 'darwin': page.evaluate("button => document.querySelector(button).click()", button)
+    else: page.click(button)
 
 def make_site():
     """The made-up website: test patterns and beeps, made here so that no videos sit in the repository."""

@@ -8,6 +8,7 @@
 It writes manifest.json, which the app's Update button works from. Never edit that by hand.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -17,11 +18,12 @@ sys.dont_write_bytecode = True
 import updater
 
 HERE = Path(__file__).resolve().parent
-PYTHON = "3.10"  # oldest Python the app runs on. Raising it means some people must run setup.bat again.
-APP_FILES = ("*.py", "*.html", "*.svg", "*.ico", "*.bat", "requirements.txt", "themes/*.css",
-             "Docs/*.txt")
+PYTHON = "3.10"  # oldest Python the app runs on. Raising it means some people must run setup again.
+APP_FILES = ("*.py", "*.html", "*.svg", "*.ico", "*.icns", "*.bat", "*.command", "requirements.txt",
+             "themes/*.css", "Docs/*.txt")
 NOT_APP = {"release.py", "README.md", ".gitignore", ".gitattributes", "manifest.json", "settings.json"}
 WINDOWS_LINES = (".bat", ".txt")  # these need Windows line endings (requirements.txt doesn't mind)
+PICTURES = (".ico", ".icns")
 PRIVATE = re.compile(rb"(?i)[a-z]:[\\/]+users[\\/]+\w|/home/\w|/Users/\w|gh[pousr]_\w{20}|github_pat_\w"
                      rb"|[\w.+-]+@[\w-]+\.[a-z]{2,}")
 
@@ -50,7 +52,12 @@ def problems(files, version):
                 yield f"{name}: {error}"
         if name.endswith(WINDOWS_LINES) and name != "requirements.txt" and re.search(rb"(?<!\r)\n", data):
             yield f"{name}: needs Windows line endings (CRLF)"
-        if not name.endswith(".ico") and (leak := PRIVATE.search(data)):
+        if name.endswith(".command"):
+            if b"\r" in data:
+                yield f"{name}: needs Mac line endings (LF)"
+            if os.name != "nt" and not os.access(path, os.X_OK):  # Windows can't tell
+                yield f"{name}: a Mac can't open it yet. Run this once: chmod +x {name}"
+        if not name.endswith(PICTURES) and (leak := PRIVATE.search(data)):
             yield f"{name}: looks like private information: {leak[0].decode(errors='replace')}"
     for path in extras():  # not in the app, but just as public
         if leak := PRIVATE.search(path.read_bytes()):

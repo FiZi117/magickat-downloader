@@ -15,8 +15,12 @@ import zlib
 from contextlib import contextmanager
 from pathlib import Path
 
+MAC = sys.platform == "darwin"
+COMPUTER, SETUP = ("Mac", "setup.command") if MAC else ("PC", "setup.bat")  # for messages
+
 HERE = Path(__file__).resolve().parent
-PRIVATE = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "MagickatDownloader"
+PRIVATE = Path(os.environ.get("LOCALAPPDATA")
+               or Path.home() / ("Library/Application Support" if MAC else ".cache")) / "MagickatDownloader"
 # Each copy of the app gets its own, in case someone has two.
 _KEY = f"update-{zlib.crc32(os.path.normcase(HERE).encode()):08x}"
 WORK = PRIVATE / _KEY
@@ -47,6 +51,8 @@ def write(target, data):
         file.write(data)
         file.flush()
         os.fsync(file.fileno())
+    if os.name != "nt" and target.suffix == ".command":
+        os.chmod(temporary, 0o755)  # a Mac only opens these with a double-click if they may be run
     if os.name == "nt" and target.exists():
         os.chmod(target, 0o666)  # Windows won't replace a read-only file
     patiently(os.replace, temporary, target)
@@ -167,7 +173,7 @@ def give_up():
 
 def _back(entry):
     undo(entry)
-    leave_note(f"Version {entry['new']} didn't start on this PC, so {entry['old']} is back.")
+    leave_note(f"Version {entry['new']} didn't start on this {COMPUTER}, so {entry['old']} is back.")
     return True
 
 
@@ -195,5 +201,9 @@ def leave_note(text):
 
 def launch(*args):
     """Opens the app again. Call this last, right before this one ends."""
-    subprocess.Popen([sys.executable, str(HERE / "app.py"), *args], cwd=HERE, close_fds=True,
+    command = [sys.executable, str(HERE / "app.py")]
+    launcher = os.environ.get("MAGICKAT_LAUNCHER", "")
+    if MAC and os.path.isfile(launcher) and os.access(launcher, os.X_OK):
+        command = [launcher]  # the app itself, so that the Dock doesn't show "Python"
+    subprocess.Popen([*command, *args], cwd=HERE, close_fds=True, start_new_session=MAC,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

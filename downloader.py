@@ -8,6 +8,7 @@ import glob
 import itertools
 import os
 import re
+import sys
 import threading
 from dataclasses import dataclass, replace
 from urllib.parse import urlparse
@@ -436,6 +437,8 @@ class DownloadQueue:
             title = os.path.basename(stem)
             if not title.strip(" ."):
                 return os.path.join(os.path.dirname(stem), str(info.get("id")))
+            if sys.platform == "darwin" and title.startswith("."):  # a Mac hides such files
+                stem = os.path.join(os.path.dirname(stem), title.lstrip(" ."))
             return stem + "_" if re.fullmatch(RESERVED, title) else stem
 
         def numbered(stem, quality, ending):

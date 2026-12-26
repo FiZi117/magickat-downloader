@@ -7,10 +7,10 @@ class FileDialog: FOLDER = 1
 class Event:
     def __iadd__(self, f): return self
 class Window:
-    class events: shown = Event()
+    class events: shown = closing = Event()
     def __init__(self, api): self.api, self.gone = api, threading.Event()
     def destroy(self): self.gone.set()
-made = []
+made, screens = [], [None]
 def create_window(name, url, js_api, **k):
     import window
     if hasattr(window, "CRASH"): raise RuntimeError("crash on start")

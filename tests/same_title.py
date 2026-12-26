@@ -56,4 +56,9 @@ for quality in ('1080','720','best','2160'): run(f'{B}/mix.rss', quality=quality
 run(f'{B}/mix.rss','mp3','720',folder=root, cover=True); run(f'{B}/mix.rss','mp3',folder=root)
 check('folder names', ls(root)==['Mix mp3','Mix mp3 - no cover','Mix mp4','Mix mp4 4K','Mix mp4 720p','Mix mp4 best'], ls(root))
 check('clean numbered names inside', ls(root+'/Mix mp4 720p')==['01 - first.mp4','02 - second.mp4'], ls(root+'/Mix mp4 720p'))
+# a Mac hides files whose name starts with a dot, and some songs do ("...Ready")
+os.makedirs(S+'/c'); shutil.copy(S+'/a/first.mp4', S+'/c/third.mp4'); open(S+'/c/p.html','w').write('<html><head><meta property="og:title" content="...Ready for it"></head><body><video src="third.mp4"></video></body></html>')
+dots=folder('names_dots'); r=run(f'{B}/c/p.html', folder=dots); hidden=[f for f in os.listdir(dots) if f.startswith('.')]
+check('a title that starts with dots is saved, and not hidden on a Mac', r['state']=='done' and len(os.listdir(dots))==1 and (sys.platform!='darwin' or not hidden), (os.listdir(dots), r['error']))
+r=run(f'{B}/c/p.html', folder=dots); check('and is recognised the next time', r['existed'] and len(os.listdir(dots))==1, os.listdir(dots))
 print(sum(ok),'of',len(ok),'passed')

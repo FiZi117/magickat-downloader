@@ -4,11 +4,13 @@ manifest.json lists every file of a version with its size and SHA-256. Only file
 list are ever written or deleted. The careful swapping and undoing is in recovery.py.
 
 Everyone gets the main branch. A copy with "channel": "test" in its settings.json gets the test branch.
+A Mac only takes versions that were made for it too: those have mac.py on the list.
 """
 import hashlib
 import http.client
 import json
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -119,12 +121,27 @@ def check_folder():
 
 # ---- GitHub ----
 
+def certificates():
+    """Python from python.org comes without any on a Mac, so use the ones that came with yt-dlp."""
+    if not recovery.MAC:
+        return None  # the usual ones
+    context = ssl.create_default_context()
+    if not context.cert_store_stats()["x509_ca"]:
+        try:
+            import certifi
+            context.load_verify_locations(certifi.where())
+        except (ImportError, OSError):
+            pass
+    return context
+
+
 def fetch(url, limit, accept="*/*"):
     request = urllib.request.Request(url, headers={"User-Agent": "MagickatDownloader", "Accept": accept})
+    context = certificates()
     for attempt in range(3):
         last = attempt == 2
         try:
-            with urllib.request.urlopen(request, timeout=20) as answer:
+            with urllib.request.urlopen(request, timeout=20, context=context) as answer:
                 data = answer.read(limit + 1)
                 promised = int(answer.headers.get("Content-Length") or 0)
             if len(data) < min(promised, limit):
@@ -218,7 +235,7 @@ def try_out(manifest):
     test = subprocess.run([sys.executable, str(recovery.NEW / "app.py"), "--check"], cwd=recovery.NEW,
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
     if test.returncode != 0:
-        raise Problem(f"Version {manifest['version']} doesn't work on this PC, so you still have the old one.")
+        raise Problem(f"Version {manifest['version']} doesn't work on this {recovery.COMPUTER}, so you still have the old one.")
 
 
 def swap(current, manifest, note):
@@ -289,17 +306,20 @@ def run(tell):
             return Result("Another Magickat Downloader window is already updating.", False)
         if recovery.journal():
             return Result("The update is ready. Close and reopen the app.", False)
-        current, found, trouble = installed(), None, ""
+        current, found, trouble, not_yet = installed(), None, "", ""
         branch = channel()
         extra = " " + branch if branch else ""  # "2.11 test"
         try:
             if REPO:
                 tell("Looking for a new version\u2026")
                 found = newer_version(current, branch)
+                if found and recovery.MAC and "mac.py" not in found[1]["files"]:
+                    # Made for Windows only. Installing it would leave an app that can't open here.
+                    not_yet, found = f"Version {found[1]['version']}{extra} isn't out for Mac yet.", None
                 if found:
                     if sys.version_info < number(found[1]["python"])[:2]:
                         raise Problem(f"Version {found[1]['version']} needs a newer Python. "
-                                      "Run setup.bat once, then click Update again.")
+                                      f"Run {recovery.SETUP} once, then click Update again.")
                     prepare(*found, tell)
         except Problem as problem:
             found, trouble = None, str(problem)
@@ -329,12 +349,14 @@ def run(tell):
             recovery.clear()
 
     if changed:
-        recovery.leave_note("Updated yt-dlp. " + (trouble or (
+        recovery.leave_note("Updated yt-dlp. " + (trouble or not_yet or (
             f"The app is already the newest version ({current['version']}{extra})." if REPO and current["version"] else "")))
         return Result("Updated yt-dlp. The app reopens by itself. If it doesn't, open it again.", True)
     if trouble:
         return Result(trouble, False)
     if not worked:
         return Result("Couldn't update yt-dlp. Check your internet, then try again.", False)
+    if not_yet:
+        return Result(not_yet, False)
     return Result(f"Everything is up to date (version {current['version']}{extra})." if REPO and current["version"]
                   else "yt-dlp is up to date.", False)

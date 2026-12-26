@@ -3,7 +3,10 @@ import json, os, sys
 sys.dont_write_bytecode = True
 app, opt = sys.argv[1], json.loads(sys.argv[2])
 sys.path.insert(0, app)
+import ssl, subprocess, urllib.request   # these have to see the real system
+real, sys.platform = sys.platform, opt.get("platform", sys.platform)   # "darwin" acts like a Mac, "linux" like everything else
 import recovery, updater
+sys.platform = real
 class Fake:
     def __init__(self, code, out="", err=""): self.returncode, self.stdout, self.stderr = code, out, err
 updater.REPO = opt.get("repo", "o/r")
@@ -47,6 +50,15 @@ elif do == "start":
     out = dict(back=recovery.start(), journal=(recovery.journal() or {}).get("state"))
 elif do == "arrived":
     out = dict(note=recovery.arrived())
+elif do == "launch":
+    recovery.launch(*opt["args"])
+elif do == "names":
+    out = dict(private=str(recovery.PRIVATE), computer=recovery.COMPUTER, setup=recovery.SETUP)
+elif do == "certificates":
+    if opt.get("without"): sys.modules["certifi"] = None
+    found = updater.certificates(); out = dict(roots=found and found.cert_store_stats()["x509_ca"])
+elif do == "commit":
+    out = dict(commit=updater.newest_commit())
 elif do == "lock":
     with recovery.lock() as mine: print("locked" if mine else "no", flush=True); sys.stdin.readline()
 print(json.dumps(dict(out, steps=steps, pips=pips, count=count[0], work=recovery.WORK.exists())))

@@ -9,6 +9,7 @@ TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by
  "Stopped. 112 saved, 13 failed, 375 not downloaded. Click \u21BB to download one.",
  "The update was interrupted, so you still have 10.11. Click Update to try again.",
  "Updated yt-dlp. The app's files couldn't be replaced, so you still have the old version. Try again later.","Version 10.12 needs a newer Python. Run setup.bat once, then click Update again.",
+ "Version 10.12 needs a newer Python. Run setup.command once, then click Update again.","Updated yt-dlp. Version 10.12 test isn't out for Mac yet.",
  "Updated yt-dlp. Part of the update arrived damaged, so nothing was changed. Try again later.","Updated yt-dlp. The app's page on GitHub can't be found. Ask whoever gave you the app."]
 bad=0; n=0
 with sync_playwright() as p:
@@ -32,7 +33,7 @@ with sync_playwright() as p:
                     if r[1] or r[0]!=x: bad+=1; print(w,h,t,mode,r)
             if w==520: pg.screenshot(path=str(SHOTS/f'u_{t}.png'))
             if t=='xp':
-                pg.evaluate("()=>{S={...S,updating:true};return refresh()}"); pg.click('#close'); q=pg.inner_text('#asktext'); pg.click('#askbuttons button:has-text("Keep")'); kept=not pg.evaluate("window.closed_"); pg.click('#close'); pg.click('#askbuttons button:has-text("Close anyway")'); pg.wait_for_timeout(100)
+                pg.evaluate("()=>{S={...S,updating:true};return refresh()}"); press(pg,'#close'); q=pg.inner_text('#asktext'); pg.click('#askbuttons button:has-text("Keep")'); kept=not pg.evaluate("window.closed_"); press(pg,'#close'); pg.click('#askbuttons button:has-text("Close anyway")'); pg.wait_for_timeout(100)
                 ok=('update is running' in q) and kept and pg.evaluate("window.closed_==1"); n+=1; bad+=not ok; print('close during update asks first:',ok)
             if errs: bad+=1; print(t,errs)
             pg.close()

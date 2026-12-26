@@ -1,6 +1,6 @@
 # Magickat Downloader
 
-A small Windows app that saves videos as MP4 or MP3. Paste a link, press Enter, done. It has a download queue, playlists, album covers and a pile of early-2000s themes.
+A small app for Windows and Mac that saves videos as MP4 or MP3. Paste a link, press Enter, done. It has a download queue, playlists, album covers and a pile of early-2000s themes.
 
 It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the downloading and FFmpeg for the converting.
 
@@ -8,12 +8,21 @@ It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the downloading and FFmpe
 
 ## Install
 
-You need Windows 10 or 11 and an internet connection.
+You need an internet connection, and Windows 10 or 11 or a Mac with macOS 12 or newer.
+
+### Windows
 
 1. Click **Code > Download ZIP** and unzip the folder somewhere permanent.
 2. Double-click `setup.bat` and accept the install prompts. If it asks you to run it again, do that.
 3. Restart the PC once.
 4. Open **Magickat Downloader** from the Desktop.
+
+### Mac
+
+1. Click **Code > Download ZIP** and unzip the folder.
+2. Double-click `setup.command`. macOS will probably refuse, because the file comes from the internet. If you trust where you got it, go to **System Settings > Privacy & Security** and click **Open Anyway**. Or open Terminal, type `bash `, drag `setup.command` into the window and press Enter.
+3. If it asks to install [Homebrew](https://brew.sh), type Y. Python, FFmpeg and Deno come from there.
+4. Open **Magickat Downloader** from Applications. You can delete the unzipped folder.
 
 `READ ME FIRST.txt`, in the `Docs` folder, explains what setup installs and how everything works.
 
@@ -23,7 +32,7 @@ Click **Update** in the app. It gets new versions from this page and reopens by 
 
 ## Remove
 
-Close the app, then double-click `uninstall.bat`. Your downloads are kept.
+Close the app, then double-click `uninstall.bat`. On a Mac, choose **Go > Go to Folder** in Finder, paste `~/Library/Application Support/MagickatDownloader/app` and double-click `uninstall.command` there. Your downloads are kept.
 
 ## Releasing a new version
 

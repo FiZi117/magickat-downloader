@@ -1,10 +1,10 @@
 MAGICKAT DOWNLOADER - READ THIS BEFORE RUNNING SETUP
 
 WHAT YOU NEED
-- Windows 10 or 11
+- Windows 10 or 11, or a Mac with macOS 12 or newer
 - An internet connection
 
-HOW TO INSTALL
+HOW TO INSTALL ON WINDOWS
 1. Unzip the whole folder somewhere permanent. Don't run it from inside the zip.
 2. Double-click setup.bat (it is in the main folder, not in this Docs folder).
    If Windows warns you, choose "More info", then "Run anyway".
@@ -13,11 +13,28 @@ HOW TO INSTALL
 4. Restart your PC once.
 5. Open "Magickat Downloader" from your Desktop (the cat icon).
 
-LOST THE DESKTOP ICON?
+HOW TO INSTALL ON A MAC
+1. Unzip the whole folder (a double-click does it).
+2. Double-click setup.command (it is in the main folder, not in this Docs folder).
+   Your Mac will probably refuse, because the file comes from the internet.
+   Only go on if you got the folder from someone you trust. Then either:
+   - open System Settings > Privacy & Security, scroll down, click "Open Anyway"
+     next to setup.command, and double-click it again if it doesn't start; or
+   - open Terminal, type bash and a space, drag setup.command into the window
+     and press Enter.
+3. If it asks to install Homebrew, type Y and press Enter. It then asks for
+   your Mac's password. Nothing shows while you type that.
+4. Open "Magickat Downloader" from your Applications folder (the cat icon).
+5. The first time it saves something, macOS asks whether the app may use your
+   Downloads folder. Click Allow.
+You can delete the unzipped folder afterwards. If the app ever breaks, run
+setup.command again. Your settings are kept.
+
+LOST THE DESKTOP ICON? (WINDOWS)
 The main folder has its own "Magickat Downloader" shortcut. Copy it and paste
 it on your Desktop. It appears there after you have run setup.bat.
 
-WHAT SETUP.BAT DOES
+WHAT SETUP.BAT DOES (WINDOWS)
 1. Installs these with winget (Windows' own installer), only if it can't find them:
    - Python 3.13   runs the app (3.11 and 3.12 are fine too)
    - FFmpeg        makes MP3s and joins video with audio
@@ -34,6 +51,16 @@ WHAT SETUP.BAT DOES
    in the main folder.
 5. If an older version left a "YouTubeDownloader" folder behind, moves its
    files to the Recycle Bin.
+
+WHAT SETUP.COMMAND DOES (MAC)
+1. Installs Python 3.13, FFmpeg and Deno with Homebrew (https://brew.sh), only
+   if it can't find them. Any Python from Homebrew or python.org is fine from
+   3.11 on. If Homebrew itself is needed and missing, it asks you first.
+2. Creates a private folder and copies the app into it:
+   ~/Library/Application Support/MagickatDownloader
+3. Downloads the same packages as on Windows into that folder.
+4. Puts "Magickat Downloader" in Applications. If you may not change that
+   folder, it goes in the Applications folder inside your home folder.
 
 USING IT
 - Paste a link, pick MP4 or MP3, then press Enter or click Download. It joins
@@ -56,8 +83,9 @@ USING IT
 - Works with YouTube, TikTok and Instagram videos. Photo posts and private
   accounts are not supported.
 - Quality: if a video doesn't have the one you picked, you get the closest.
-  4K files are very big. If Windows' own player won't open a 4K or 1440p
-  file, use VLC. "1080p Premium" is a paid YouTube tier and isn't included.
+  4K files are very big. If Windows' own player or QuickTime on a Mac won't
+  open a 4K or 1440p file, use VLC (or IINA on a Mac). "1080p Premium" is a
+  paid YouTube tier and isn't included.
 - MP3 covers: pick MP3 and leave "Save album cover" on. The video's picture
   is cut to a square and stored inside the song. A song you already saved is
   not changed, so delete it first if you want it with a cover.
@@ -67,6 +95,9 @@ USING IT
   bar for full size, and again to go back.
 - To pin it: with the app open, right-click the cat on the taskbar and
   choose "Pin to taskbar". Unpin it the same way before removing the app.
+  On a Mac, right-click the cat in the Dock: Options > Keep in Dock.
+- On a Mac, paste with Cmd+V. The red, yellow and green buttons work as in any
+  other Mac app: close, minimize and full screen.
 - If downloads stop working, click "Update".
 - Updates: "Update" gets everything that is new: the app itself, yt-dlp and
   the other packages it needs. The app then closes and opens again by itself.
@@ -74,16 +105,25 @@ USING IT
   anything goes wrong, you keep the version you had.
 - Update waits until the queue is finished, and nothing can be added to the
   queue while it runs.
-- Don't move this folder after setup, or the shortcut stops working.
+- Windows: don't move this folder after setup, or the shortcut stops working.
   If you do move it, run setup.bat again.
 
-HOW TO REMOVE IT
+HOW TO REMOVE IT FROM WINDOWS
 1. Close the app.
 2. Double-click uninstall.bat in the main folder, then type Y and press Enter.
 It removes the shortcuts, the app's files and the private Python
 packages. Your downloads are kept, and so is anything else you added to
 the folder. Python, FFmpeg and Deno stay installed. Remove them in
 Settings > Apps if nothing else on your PC uses them.
+
+HOW TO REMOVE IT FROM A MAC
+1. Close the app.
+2. In Finder, choose Go > Go to Folder, paste this and press Enter:
+   ~/Library/Application Support/MagickatDownloader/app
+3. Double-click uninstall.command, then type Y and press Enter.
+It removes the app, its settings and the private Python packages. Your
+downloads are kept, and so is anything you added to that folder. Python,
+FFmpeg, Deno and Homebrew stay installed.
 
 PLEASE NOTE
 Only download videos you made yourself or have permission to save.

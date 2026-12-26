@@ -26,12 +26,16 @@ import taskbar
 import updater
 from downloader import QUALITIES, DownloadQueue
 
+MAC = sys.platform == "darwin"
+if MAC:
+    import mac
+
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger")
 DEFAULT_THEME = "deck"  # ui.html starts with the same one
 SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
-ICON = HERE / "logo.ico"
+ICON = HERE / ("logo.icns" if MAC else "logo.ico")
 NAME = "Magickat Downloader"
 SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
 DARK = ("bubblegum", "nightamp", "deck")
@@ -51,6 +55,8 @@ class Api:
         self._step = ""        # what the update is doing
         self._reopen = False   # start the app again once the window is gone
         self._greeted = False
+        self._leaving = False  # the person said yes to closing
+        self._picking = False  # the folder picker is open
         self._before = None    # where the window was before it was made full size
         self._version = updater.installed()["version"]
         self._test = updater.channel() == "test"
@@ -102,15 +108,24 @@ class Api:
         return self._folder
 
     def choose_folder(self):
-        kind = webview.FileDialog.FOLDER if hasattr(webview, "FileDialog") else webview.FOLDER_DIALOG
-        picked = self._window.create_file_dialog(kind, directory=self._folder)
-        if picked:
-            self._folder = picked[0]
+        with self._lock:
+            if self._updating or self._picking:  # an open picker would keep the app from reopening
+                return self._folder
+            self._picking = True
+        try:
+            kind = webview.FileDialog.FOLDER if hasattr(webview, "FileDialog") else webview.FOLDER_DIALOG
+            picked = self._window.create_file_dialog(kind, directory=self._folder)
+            if picked:
+                self._folder = picked[0]
+        finally:
+            self._picking = False
         return self._folder
 
     def open_folder(self):
-        if os.name == "nt":
-            os.startfile(self._folder)
+        try:
+            open_file(self._folder)
+        except OSError:
+            self._queue.say("That folder isn't there anymore. Pick another one with Browse.")
 
     def _saved(self, item_id):
         """The file of a finished row, or "" (and a message) if it is gone."""
@@ -133,7 +148,7 @@ class Api:
             try:
                 open_file(path)
             except OSError:
-                self._queue.say("Windows couldn't open that file. Use the folder button instead.")
+                self._queue.say(f"{'Your Mac' if MAC else 'Windows'} couldn't open that file. Use the folder button instead.")
 
     def open_page(self):
         if updater.REPO:
@@ -166,11 +181,15 @@ class Api:
     def start_resize(self, edge):
         if os.name == "nt" and edge in EDGES:
             drag_edge(self._window, EDGES[edge])
+        elif MAC and edge in EDGES:
+            mac.drag_edge(self._window, edge)
 
     def switch_full(self):
         """Fills the screen (the taskbar stays visible), or goes back. Returns True if it is full now."""
         if os.name == "nt":
             self._before = fill_screen(self._window, self._before)
+        elif MAC:
+            self._before = mac.fill_screen(self._window, self._before)
         return self._before is not None
 
     def remember_size(self, width, height):
@@ -187,13 +206,34 @@ class Api:
         self._window.minimize()
 
     def close(self):
+        self._leaving = True
         self._window.destroy()
+
+    def _may_quit(self):
+        """The red button or Cmd+Q on a Mac: while something is running, it asks first."""
+        if self._leaving or not (self._updating or self._queue.busy()):
+            return True
+        threading.Thread(target=self._ask_to_close, daemon=True).start()  # the page can't answer until this returns
+        return False
+
+    def _ask_to_close(self):
+        self._window.restore()
+        self._window.show()
+        self._window.evaluate_js("document.getElementById('close').click()")
+
+    def _resized(self, width, height):
+        if self._before is None:
+            self.remember_size(width, height)
+
+    def _full_screen(self, on):
+        # The page can't answer until macOS has its thread back, so don't wait for it here.
+        threading.Thread(target=self._window.evaluate_js, args=(f"macFullScreen({json.dumps(on)})",), daemon=True).start()
 
     # ---- update ----
 
     def update(self):
         with self._lock:
-            if self._updating:
+            if self._updating or self._picking:
                 return
             if self._queue.busy():
                 self._queue.say("Let the queue finish (or press Stop all), then update.")
@@ -221,14 +261,20 @@ def show_in_folder(path):
     if os.name == "nt":
         # As one text: Explorer wants the quotes around the path only.
         subprocess.Popen(f'explorer /select,"{os.path.abspath(path)}"')
+    elif MAC:
+        mac.show_in_folder(os.path.abspath(path))
 
 
 def open_file(path):
     if os.name == "nt":
         os.startfile(os.path.abspath(path))
+    elif MAC:
+        mac.open_file(os.path.abspath(path))
 
 
 def screen_size():
+    if MAC:
+        return mac.screen_size()
     if os.name != "nt":
         return 10_000, 10_000
     area = wintypes.RECT()
@@ -298,13 +344,21 @@ def main():
         except (AttributeError, OSError):
             pass
     width, height = api._size()
+    if os.name == "nt":
+        width, height = width + 16, height + 39  # Windows takes about that much off for its hidden frame
     api._window = webview.create_window(
-        name, url=str(page), js_api=api,
-        width=width + 16, height=height + 39,  # Windows takes about that much off for its hidden frame
+        # On a Mac straight from the file: pywebview's little web server can take many seconds to start there.
+        name, url=page.resolve().as_uri() if MAC else str(page), js_api=api,
+        width=width, height=height,
         min_size=SMALLEST, frameless=True, easy_drag=False,
+        screen=webview.screens[0] if MAC else None,  # with two screens, dragging counts from the first one
         background_color="#101828" if api.get_theme() in DARK else "#ffffff",  # seen while it grows
     )
     if os.name == "nt":
         api._window.events.shown += lambda: describe_to_taskbar(api._window, name)
-    webview.start(icon=str(ICON))
+    if MAC:
+        api._window.events.closing += api._may_quit
+        api._window.events.shown += lambda: mac.show_buttons(api._window)
+        api._window.events.shown += lambda: mac.watch(api._window, api._resized, api._full_screen)
+    webview.start(icon=None if MAC and mac.in_bundle() else str(ICON))
     return api._reopen

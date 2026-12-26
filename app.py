@@ -20,9 +20,13 @@ import recovery
 
 
 def tell(text):
-    """A plain Windows message, for when there is no window of our own to say it in."""
+    """A plain system message, for when there is no window of our own to say it in."""
     if os.name == "nt":
         ctypes.windll.user32.MessageBoxW(None, text, "Magickat Downloader", 0x40)
+    elif sys.platform == "darwin":
+        subprocess.run(["osascript", "-e", "on run words", "-e", "activate", "-e",
+                        'display alert "Magickat Downloader" message (item 1 of words)', "-e", "end run", text],
+                       capture_output=True, stdin=subprocess.DEVNULL)
     else:
         print(text)
 
@@ -55,8 +59,9 @@ def main():
         elif isinstance(error, ImportError) and "--repaired" not in sys.argv and repair():
             recovery.launch("--repaired")
         else:
-            tell("Magickat Downloader couldn't start. Check your internet, then run setup.bat "
-                 f"in the app's folder. It won't touch your downloads.\n\n({error})")
+            place = recovery.HERE if sys.platform == "darwin" else "the app's folder"
+            tell(f"Magickat Downloader couldn't start. Check your internet, then run {recovery.SETUP} "
+                 f"in {place}. It won't touch your downloads.\n\n({error})")
         return
     if reopen:
         recovery.launch()
@@ -64,3 +69,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if sys.platform == "darwin":
+        os._exit(0)  # the closed window can leave a thread waiting forever, and with it a dead app in the Dock

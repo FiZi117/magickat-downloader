@@ -1,4 +1,4 @@
-"""Updater tests against a made-up GitHub on this PC."""
+"""Updater tests against a made-up GitHub on this computer."""
 from common import *
 import hashlib, http.server, json, os, re, shutil, socket, subprocess, sys, threading, time, urllib.parse
 from pathlib import Path
@@ -18,6 +18,7 @@ def tree(folder): return {p.relative_to(folder).as_posix(): p.read_bytes() for p
 def manifest_of(files, version, python='3.10'):
     return json.dumps(dict(version=version, python=python, files={n: dict(size=len(d), sha256=hashlib.sha256(d).hexdigest()) for n, d in files.items()})).encode()
 BASE = {n: d for n, d in tree(MASTER).items() if n not in ('settings.json', 'manifest.json') and '__pycache__' not in n}
+for name, data in (('mac.py', b'# stand-in\n'), ('setup.command', b'#!/bin/sh\n')): BASE.setdefault(name, data)  # a Mac refuses versions without mac.py
 def release(version, change={}, drop=(), python='3.10'):
     files = {n: d for n, d in {**BASE, **change}.items() if n not in drop}
     return {**files, 'manifest.json': manifest_of(files, version, python)}
@@ -118,6 +119,54 @@ for odd in (b'{"channel": "main"}', b'{"channel": ["test"]}', b'{"channel": "../
 serve(release('2.12', drop=[n for n in BASE if n.startswith('Docs/')], change={'Papers/Patch notes.txt': b'x'})); c = Copy(); c(); check('a renamed folder leaves nothing behind', not (c.app/'Docs').exists() and (c.app/'Papers/Patch notes.txt').exists())
 c = Copy(); c.put('Docs/my own.txt', b'mine'); c(); check('unless the person put something in it', sorted(p.name for p in (c.app/'Docs').iterdir()) == ['my own.txt'])
 
+print('--- Mac and Windows')   # both kinds are tried on any system
+MAC, OTHER = dict(platform='darwin'), dict(platform='linux')
+FOR_MAC = ('mac.py', 'setup.command', 'uninstall.command', 'logo.icns')
+WINDOWS = release('3.0', {'ui.html': b'Windows only', 'window.py': b''}, drop=FOR_MAC); BOTH = release('3.1', {'ui.html': b'for both'})
+serve(WINDOWS); c = Copy(); r = c(**MAC); check('Mac: a version without mac.py is refused, nothing changed', not r['reopen'] and c.untouched() and r['text'] == "Version 3.0 isn't out for Mac yet." and not r['work'], r)
+check('Mac: yt-dlp was still updated, and only the list was downloaded', [p[0] for p in r['pips']] == ['-U'] and [u.split('/')[-1] for u in Hub.seen if SHA in u] == ['manifest.json'], (r, Hub.seen))
+r = c(pip=[0, 'Successfully installed yt-dlp'], **MAC); n = c(do='arrived', **MAC)['note']; check('Mac: yt-dlp newer: reopens and says both', r['reopen'] and c.untouched() and n == "Updated yt-dlp. Version 3.0 isn't out for Mac yet.", (r, n))
+r = c(pip=[1], **MAC); check('Mac: yt-dlp fails: says that instead', "Couldn't update yt-dlp" in r['text'] and c.untouched(), r)
+serve(BOTH); r = c(**MAC); check('Mac: once a version has mac.py, it installs', r['reopen'] and c.now() == c.expected(BOTH), r); check('and says so', c(do='arrived', **MAC)['note'].startswith('Updated to version 3.1.'))
+serve(WINDOWS); now = c.now(); r = c(**MAC); check('Mac: an older one without mac.py is no news', r['text'] == 'Everything is up to date (version 3.1).' and c.now() == now, r)
+serve(WINDOWS); c = Copy(); c.put('manifest.json', b'{broken'); c.before = c.now(); r = c(**MAC); check('Mac: not even to repair a damaged manifest', "isn't out for Mac yet" in r['text'] and c.untouched(), r)
+serve(OLD); Hub.test = release('2.9', {'ui.html': b'test'}, drop=FOR_MAC); c = tester(); r = c(**MAC); check('Mac: the same for test builds', r['text'] == "Version 2.9 test isn't out for Mac yet." and c.untouched(), r)
+Hub.test = release('2.9', {'ui.html': b'test'}); r = c(**MAC); check('Mac: a test build with mac.py installs', r['reopen'] and c.now()['ui.html'] == b'test', r); Hub.test = None
+serve(WINDOWS); c = Copy(); r = c(**OTHER); check('elsewhere: a version without mac.py installs as always', r['reopen'] and c.now() == c.expected(WINDOWS), r)
+serve(release('3.0', python='3.99'))
+for system, setup in ((MAC, 'setup.command'), (OTHER, 'setup.bat')): c = Copy(); r = c(**system); check(f'newer Python needed: names {setup}', f'Run {setup} once' in r['text'] and c.untouched(), r)
+home = T/'home'; home.mkdir(); nowhere = dict(LOCALAPPDATA='', HOME=str(home), USERPROFILE=str(home))
+r = c(do='names', env=nowhere, **MAC); check('Mac: private folder in Application Support', r['private'] == str(home/'Library/Application Support/MagickatDownloader') and (r['computer'], r['setup']) == ('Mac', 'setup.command'), r)
+r = c(do='names', env=nowhere, **OTHER); check('elsewhere: private folder as before', r['private'] == str(home/'.cache/MagickatDownloader') and (r['computer'], r['setup']) == ('PC', 'setup.bat'), r)
+check('LOCALAPPDATA always wins', all(c(do='names', **s)['private'] == str(c.local/'MagickatDownloader') for s in (MAC, OTHER)))
+can_run = lambda c, name: os.access(c.app/name, os.X_OK)
+more = release('3.0', {'setup.command': b'#!/bin/sh\necho 3.0\n', 'more.command': b'#!/bin/sh\n'}); serve(more); c = Copy(); os.chmod(c.app/'setup.command', 0o755); r = c()
+check('.command files can be run after an update, new ones too', r['reopen'] and c.now() == c.expected(more) and can_run(c, 'setup.command') and can_run(c, 'more.command'), r)
+check('nothing else can', os.name == 'nt' or not can_run(c, 'ui.html') and not can_run(c, 'setup.bat'))
+c(do='start'); r = c(do='start', tried_ago=61); check('and when the old version comes back', r['back'] and c.untouched() and can_run(c, 'setup.command'), r)
+none = dict(SSL_CERT_FILE=str(T/'none'), SSL_CERT_DIR=str(T/'none'))
+r = c(do='certificates', env=none, **MAC); check('Mac: Python without certificates borrows those of yt-dlp', r['roots'], r)
+r = c(do='certificates', env=none, without=True, **MAC); check('Mac: no certifi either: no crash', r['roots'] == 0, r)
+check('elsewhere: Python decides by itself', c(do='certificates', env=none, **OTHER)['roots'] is None)
+
+print('--- opening again')
+if os.name != 'nt':
+    record = T/'record.py'; record.write_text('import json, os, sys\nout = os.environ["OUT"]\nopen(out + "x", "w").write(json.dumps([sys.argv[1:], os.getsid(0) == os.getpid(), os.getcwd()])); os.rename(out + "x", out)\n')
+    c = Copy(); c.put('app.py', b'import os, sys\nos.execv(sys.executable, [sys.executable, os.environ["RECORD"], "app.py", *sys.argv[1:]])\n')
+    launcher = c.root/'The App'; launcher.write_text('#!/bin/sh\nexec "$PYTHON" "$RECORD" launcher "$@"\n'); launcher.chmod(0o755)
+    plain = c.root/'plain'; plain.write_text('#!/bin/sh\n'); plain.chmod(0o644)
+    def opened(launcher, args=('--repaired', 'two words'), **system):
+        out = c.root/'out'; out.unlink(missing_ok=True); c(do='launch', args=args, env=dict(MAGICKAT_LAUNCHER=str(launcher), OUT=str(out), RECORD=str(record), PYTHON=PY), **system)
+        end = time.time() + 20
+        while time.time() < end and not out.exists(): time.sleep(.05)
+        return json.loads(out.read_text()) if out.exists() else None
+    here = str(c.app.resolve())
+    r = opened(launcher, **MAC); check('Mac: opens through its launcher, with the arguments, on its own', r == [['launcher', '--repaired', 'two words'], True, here], r)
+    r = opened(launcher, (), **MAC); check('Mac: and without arguments', r and r[0] == ['launcher'], r)
+    for label, odd in (('no launcher', ''), ('launcher is gone', c.root/'gone'), ('launcher is a folder', c.root), ('launcher can\'t be run', plain)):
+        r = opened(odd, **MAC); check(f'Mac: {label}: opens app.py, on its own', r == [['app.py', '--repaired', 'two words'], True, here], r)
+    r = opened(launcher, **OTHER); check('elsewhere: always app.py, as before', r == [['app.py', '--repaired', 'two words'], False, here], r)
+
 print('--- the person\'s own files')
 serve(GOOD); c = Copy(); c.put('themes/neon.css', b'I made this'); r = c()
 check('own file with a name the app now needs is kept as a copy', c.now().get('themes/neon (yours).css') == b'I made this' and c.now()['themes/neon.css'] == GOOD['themes/neon.css'])
@@ -160,7 +209,7 @@ for label, change in (('same file twice', lambda m: m['files'].update({'APP.PY':
 
 print('--- releases that don\'t work')
 for label, change in (('syntax error', {'window.py': b'def broken(:\n'}), ('crashes when loaded', {'updater.py': b'raise RuntimeError\n'}), ('needs a missing package', {'downloader.py': b'import not_there\n' + BASE['downloader.py']}), ('broken app.py', {'app.py': b'import nonsense_\n'})):
-    serve(release('3.0', change)); c = Copy(); r = c(); check(f'{label}: refused, nothing changed', not r['reopen'] and c.untouched() and "doesn't work on this PC" in r['text'], r)
+    serve(release('3.0', change)); c = Copy(); r = c(); check(f'{label}: refused, nothing changed', not r['reopen'] and c.untouched() and f"doesn't work on this {updater.recovery.COMPUTER}, so" in r['text'], r)
 serve(GOOD); c = Copy(); r = c(reqcode=1); check('new package can\'t be installed: nothing changed', not r['reopen'] and c.untouched() and 'part that' in r['text'], r)
 
 print('--- a file that can\'t be replaced')
@@ -192,7 +241,7 @@ check(f'cut again during the repair ({j - 1} places): still complete', not bad a
 print('--- a new version that never shows its window')
 serve(GOOD); c = Copy(); c(); c(do='start'); r = c(do='start'); check('second start within a minute: still trying', r['back'] is False and c.now() == c.expected(GOOD), r)
 r = c(do='start', tried_ago=61); check('after a minute: old version back', r['back'] is True and c.untouched(), r)
-check('and says so', "3.0 didn't start on this PC, so 2.9 is back" in c(do='arrived')['note'])
+check('and says so', f"3.0 didn't start on this {updater.recovery.COMPUTER}, so 2.9 is back" in c(do='arrived')['note'])
 
 print('--- yt-dlp only')
 c = Copy(); r = c(repo=''); check('no page set: speaks only about yt-dlp', r['text'] == 'yt-dlp is up to date.' and not r['reopen'], r)
@@ -237,6 +286,9 @@ sys.meta_path.insert(0, F())''')
     serve(GOOD); c = Copy(); l = play(c)
     check('2.9 opens, Update, closes, 3.0 opens by itself with a message', len(l) == 3 and l[0]['version'] == '2.9' and l[2]['version'] == '3.0' and l[2]['color'] == 'blue' and l[2]['notice'].startswith('Updated to version 3.0'), l)
     check('and it is final', not list(c.local.rglob('journal.json')) and c.now() == c.expected(GOOD))
+    serve(GOOD); c = Copy(); starts = c.root/'starts'; app = c.root/'The App'; app.write_text(f'#!/bin/sh\necho "$@" >> "{starts}"\ncd "{c.app}" && exec "{PY}" app.py "$@"\n'); app.chmod(0o755)
+    l = play(c, extra=dict(MAGICKAT_LAUNCHER=str(app))); n = starts.read_text().count('\n') if starts.exists() else 0
+    check('started from a Mac app: the same, and it reopens as that app', len(l) == 3 and l[2]['version'] == '3.0' and l[2]['notice'].startswith('Updated to version 3.0') and n == (sys.platform == 'darwin'), (l, n))
     serve(release('3.0', {'window.py': BASE['window.py'] + b'\nCRASH = 1\n'})); c = Copy(); l = play(c)
     check('3.0 crashes while opening: 2.9 comes back by itself and says so', len(l) == 3 and l[2]['version'] == '2.9' and "3.0 didn't start" in l[2]['notice'] and c.untouched(), l)
     serve(release('3.0', {'window.py': BASE['window.py'] + b'\nHANG = 1\n'})); c = Copy(); l = play(c)
@@ -253,6 +305,9 @@ sys.meta_path.insert(0, F())''')
     serve(release('3.0', {'requirements.txt': BASE['requirements.txt'] + b'snowballstemmer\n', 'downloader.py': b'import snowballstemmer\n' + BASE['downloader.py']}))
     had = subprocess.run([vp, '-c', 'import snowballstemmer'], capture_output=True).returncode
     c = Copy(); r = c(python=vp, realpip=True); check('a new Python package arrives with the update', had == 1 and r['reopen'] and subprocess.run([vp, '-c', 'import snowballstemmer']).returncode == 0, r)
+    # a Mac app starts Python itself and only names the venv in this variable
+    inner = Path(sys.base_prefix)/'Resources/Python.app/Contents/MacOS/Python'; subprocess.run([vp, '-m', 'pip', 'uninstall', '-qy', 'snowballstemmer'], check=True)
+    c = Copy(); r = c(python=str(inner) if inner.exists() else vp, realpip=True, env={'__PYVENV_LAUNCHER__': vp}); check('also when a Mac app started it', r['reopen'] and subprocess.run([vp, '-c', 'import snowballstemmer']).returncode == 0, r)
     c = Copy(); r = c(python=vp, realpip=True, repo='', env={'PIP_INDEX_URL': 'http://127.0.0.1:9/simple'}); check('real pip without internet: says so', "Couldn't update yt-dlp" in r['text'], r)
     c = Copy(); r = c(python=vp, realpip=True, repo=''); check('real pip with internet: up to date', r['text'] == 'yt-dlp is up to date.' or r['reopen'], r)
 
@@ -260,6 +315,7 @@ sys.meta_path.insert(0, F())''')
     updater.REPO = 'yt-dlp/yt-dlp'
     commit = updater.newest_commit(); check('finds the newest commit', re.fullmatch('[0-9a-f]{40}', commit), commit)
     check('reads a file of that commit', b'yt-dlp' in updater.fetch_file(commit, 'README.md', 1_000_000))
+    r = c(do='commit', base='https://github.com', repo='yt-dlp/yt-dlp', env=none, **MAC); check('Mac: also when Python has no certificates', re.fullmatch('[0-9a-f]{40}', r['commit']), r)
     updater.REPO = 'yt-dlp/there-is-no-such-project'
     try: updater.newest_commit(); check('unknown project', False)
     except updater.Problem as e: print('     unknown project says:', e); check('unknown project gives a message', True)
@@ -276,14 +332,17 @@ sys.meta_path.insert(0, F())''')
     window.updater.run = lambda tell: 1 / 0; api.update(); time.sleep(.3); s = api.get_state(); check('even a bug in the updater leaves the app usable', not s['updating'] and "didn't work" in s['notice']['text'], s)
 
     print('--- release.py')
-    f = T/'repo'; shutil.copytree(REPO, f); run = lambda *a: subprocess.run([PY, 'release.py', *a], cwd=f, capture_output=True, text=True)
-    r = run('99.0'); check('asks for patch notes first', r.returncode and 'no entry for 99.0' in r.stderr, r)
+    f = T/'repo'; shutil.copytree(REPO, f); (f/'mac.py').write_bytes(BASE['mac.py']); run = lambda *a: subprocess.run([PY, 'release.py', *a], cwd=f, capture_output=True, text=True)
+    run(); r = run('99.0'); check('asks for patch notes first', r.returncode and 'no entry for 99.0' in r.stderr, r)
     notes = f/'Docs/Patch notes.txt'; notes.write_bytes(notes.read_bytes().replace(b'Newest first.\r\n\r\n', b'Newest first.\r\n\r\n99.0 - 1 January 2027\r\nAdded\r\n- x\r\n\r\n', 1)); (f/'themes/new.css').write_text('x'); (f/'stray.mp4').write_text('x')
     r = run('99.0'); check('makes 99.0', r.returncode == 0 and json.loads((f/'manifest.json').read_text())['version'] == '99.0' and 'New: themes/new.css' in r.stdout and 'stray.mp4 is not part' in r.stdout, r)
     check('refuses to go back', run('2.9').returncode != 0)
     (f/'window.py').write_text('def x(:'); check('refuses broken Python', 'window.py' in run().stderr); shutil.copy(REPO/'window.py', f)
     (f/'ui.html').write_text('C:' + '\\Users\\' + 'someone'); check('refuses private paths', 'private' in run().stderr); shutil.copy(REPO/'ui.html', f)
-    (f/'setup.bat').write_bytes(b'a\nb'); check('refuses wrong line endings in .bat', 'CRLF' in run().stderr); shutil.copy(REPO/'setup.bat', f); run()
+    (f/'setup.bat').write_bytes(b'a\nb'); check('refuses wrong line endings in .bat', 'CRLF' in run().stderr); shutil.copy(REPO/'setup.bat', f)
+    extra = f/'extra.command'; extra.write_bytes(b'#!/bin/sh\r\n'); extra.chmod(0o755); check('refuses wrong line endings in .command', 'extra.command: needs Mac line endings' in run().stderr)
+    extra.write_bytes(b'#!/bin/sh\n'); extra.chmod(0o644); check('refuses a .command that can\'t be run', os.name == 'nt' or 'chmod +x extra.command' in run().stderr); extra.chmod(0o755)
+    (f/'extra.icns').write_bytes(b'icns\0' + b'C:' + b'\\Users\\' + b'x'); r = run(); check('takes .command and .icns files, and reads no secrets in a picture', r.returncode == 0 and {'extra.command', 'extra.icns'} <= set(json.loads((f/'manifest.json').read_text())['files']), r)
     serve({n: d for n, d in tree(f).items()}); c = Copy(); r = c(); check('what release.py made installs over 2.9', r['reopen'] and c.now()['themes/new.css'] == b'x', r)
     shutil.copy(REPO/'ui.html', f); go = f"import sys; sys.argv=['x']; import updater as u, release; u.RAW='{URL}/raw./{{repo}}/{{commit}}/{{path}}'; u.REFS='{URL}/{{repo}}/info/refs?service=x'; release.verify()"
     env = {**os.environ, 'no_proxy': '127.0.0.1'}; ask = lambda: subprocess.run([PY, '-c', go], cwd=f, env=env, capture_output=True, text=True)

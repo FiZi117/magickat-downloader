@@ -59,10 +59,10 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width':520,'height':570}); pg.wait_for_timeout(700)
     app.os.name='nt'; app.fill_screen=lambda w,before: None if before else 'old place'
     kept=api._settings().get('size'); look=lambda: pg.evaluate("[document.body.classList.contains('full'),document.getElementById('topbar').classList.contains('pywebview-drag-region'),getComputedStyle(document.querySelector('.edge')).display]")
-    pg.click('#full'); pg.wait_for_timeout(200); pg.set_viewport_size({'width':1600,'height':900}); pg.wait_for_timeout(700)
+    press(pg,'#full'); pg.wait_for_timeout(200); pg.set_viewport_size({'width':1600,'height':900}); pg.wait_for_timeout(700)
     check('full size: no dragging, no edges, size not remembered', look()==[True,False,'none'] and api._settings().get('size')==kept, (look(), api._settings()))
     pg.dblclick('#topbar'); pg.wait_for_timeout(200); pg.set_viewport_size({'width':520,'height':570}); pg.wait_for_timeout(700); check('double-click on the top bar goes back', look()==[False,True,'block'], look())
-    pg.dblclick('#topbar'); pg.wait_for_timeout(200); a=look()[0]; pg.click('#full'); pg.wait_for_timeout(200); check('and works the other way round', a and not look()[0], look())
+    pg.dblclick('#topbar'); pg.wait_for_timeout(200); a=look()[0]; press(pg,'#full'); pg.wait_for_timeout(200); check('and works the other way round', a and not look()[0], look())
     app.os.name=real
     was=app.screen_size; app.screen_size=lambda:(1366,728); sizes=[]
     for odd in ([5000,3000],[10,10],'big',[1,2,3],[700.5,600],None,[True,600]): api._remember(size=odd); sizes.append(api._size())
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500); pg.click('#clear'); pg.wait_for_timeout(500); check('Clear list removes finished and failed, leaves the rest running', [s for _,s in states()]==['downloading','waiting'] and pg.is_disabled('#clear') and bool(glob.glob(f'{OUT}/*.part')), states())
     pg.wait_for_timeout(5200)
     print('   status:', status())
-    pg.click('#close'); check('close asks first', pg.is_visible('#ask')); pg.keyboard.press('Escape'); check('escape keeps app open', not pg.evaluate('window.closed_||false') and pg.is_hidden('#ask'))
+    press(pg,'#close'); check('close asks first', pg.is_visible('#ask')); pg.keyboard.press('Escape'); check('escape keeps app open', not pg.evaluate('window.closed_||false') and pg.is_hidden('#ask'))
     pg.click('#list li.downloading .x'); idle()
     check('cancel removes row, next one runs', states()==[('three','done')], states())
     check('cancel leaves no partial file', not glob.glob(f'{OUT}/**/*.part', recursive=True) and not glob.glob(f'{OUT}/*big*'), os.listdir(OUT))
@@ -154,7 +154,8 @@ with sync_playwright() as p:
     pg.click('#clear'); pg.wait_for_timeout(400); check('Clear list removes the stopped ones', states()==[], states())
     # a playlist that is stopped keeps its folder and numbers
     [os.remove(f) for f in glob.glob(f'{OUT}/My*/*')]
-    add(f'{B}/list.rss'); pg.wait_for_timeout(250); pg.click('#stop'); pg.wait_for_timeout(1500); kept=[s for _,s in states()]
+    slow=(SITE/'list.rss').read_text(); [slow:=slow.replace(f'/{n}.mp4',f'/slow/{n}.mp4') for n in ('one','two','three')]; (SITE/'slowlist.rss').write_text(slow)  # a fast computer would be done before the click
+    add(f'{B}/slowlist.rss'); pg.wait_for_timeout(250); pg.click('#stop'); pg.wait_for_timeout(1500); kept=[s for _,s in states()]
     pg.locator('#list li.stopped .retry').last.click(); pg.wait_for_timeout(300); idle(); check('playlist: rows stay and can be started again', 'stopped' in kept, kept); pg.click('#clear'); pg.click('#stop') if pg.is_enabled('#stop') else None; pg.click('#clear') if pg.is_enabled('#clear') else None
 
     # MP3 of a video already saved as MP4 keeps the MP4; asking again is recognised

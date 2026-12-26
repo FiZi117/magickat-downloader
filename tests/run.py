@@ -5,7 +5,7 @@ into a temporary folder. Ends with "ALL GOOD" and exit code 0 only if everything
 """
 import os, re, subprocess, sys, time, venv
 from common import APP, HERE, TMP, make_site
-ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'themes', 'messages', 'cover', 'quality', 'cancel', 'window_ui', 'update')
+ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'themes', 'messages', 'cover', 'quality', 'cancel', 'window_ui', 'mac_window', 'update')
 home = TMP / 'venv'; python = home / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 print('Getting ready...', flush=True)
 if not python.exists(): venv.create(home, with_pip=True)
@@ -22,5 +22,5 @@ for name in sys.argv[1:] or ALL:
     good = code == 0 and len(score) == 1 and score[0][0] == score[0][1] != '0'
     print(f"{'ok    ' if good else 'FAILED'} {name:11} {' of '.join(score[0]) if score else 'no result'}  ({time.time() - began:.0f} s)", flush=True)
     if not good:
-        failed.append(name); lines = [l for l in out.splitlines() if not l.startswith('PASS')]; print('    ' + '\n    '.join(lines[-25:]))
+        failed.append(name); lines = [l for l in out.splitlines() if not l.startswith('PASS')]; print('    ' + '\n    '.join(lines[-25:]), flush=True)
 print('NOT GOOD: ' + ', '.join(failed) if failed else 'ALL GOOD'); sys.exit(bool(failed))
