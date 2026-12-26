@@ -1,10 +1,10 @@
 {
- "version": "2.11",
+ "version": "3.0",
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 5995,
-   "sha256": "18177059a0b2d18778c54c53fa1e2fae48d4660519df145d2174e87ea84282e6"
+   "size": 6087,
+   "sha256": "d121257d8ddb1d3e408b93b9265d369ea58edaf1711c99a1ba726780b699ff19"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 4816,
@@ -95,12 +95,12 @@
    "sha256": "65c983a080b9a109ef2fe8d40a90ba6aee610bb5efd99c97803687559c78fb87"
   },
   "updater.py": {
-   "size": 15072,
-   "sha256": "d2256f0651263f079fb61c0002017e6e76a0ee76243d91c796dde875d10d8ca8"
+   "size": 15269,
+   "sha256": "5df4005dc00ea81d070824c2b23c20bceb44bb977bd934700e741cc01263301c"
   },
   "window.py": {
-   "size": 11240,
-   "sha256": "d3ced8b0b439cf044008caacb16e68eec4b3ae51bc1881f862b873f13cbc67c5"
+   "size": 11338,
+   "sha256": "7f008906e8fd154152ca819930aede1e7fe767125ba7c373563afdc26d81310e"
   }
  }
 }

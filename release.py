@@ -3,7 +3,7 @@
   python release.py 3.0       makes this folder version 3.0
   python release.py           makes the list again without changing the version
   python release.py --verify       after uploading: checks what GitHub gives out against this folder
-  python release.py --verify test  the same for the test branch
+  python release.py --verify test  the same for the test branch, or v3 for the 3.0 one
 
 It writes manifest.json, which the app's Update button works from. Never edit that by hand.
 """
@@ -120,8 +120,8 @@ def verify(branch=""):
 
 if __name__ == "__main__":
     arguments = sys.argv[1:]
-    if arguments[:1] == ["--verify"] and arguments[1:] in ([], ["test"]):
-        verify(*arguments[1:])
+    if arguments[:1] == ["--verify"] and arguments[1:] in ([], *([name] for name in updater.CHANNELS)):
+        verify(*(updater.CHANNELS[name] for name in arguments[1:]))
     elif len(arguments) > 1 or (arguments and arguments[0].startswith("-")):
         sys.exit(__doc__)
     else:

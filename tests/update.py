@@ -2,13 +2,13 @@
 from common import *
 import hashlib, http.server, json, os, re, shutil, socket, subprocess, sys, threading, time, urllib.parse
 from pathlib import Path
-GITHUB = {'README.md', 'release.py', '.gitignore', '.gitattributes'}  # in the repository, but not in the app
+GITHUB = {'README.md', 'Docs/screenshot.png', 'release.py', '.gitignore', '.gitattributes'}  # in the repository, but not in the app
 E2E, T = HERE, Path(folder('update'))
 REPO, MASTER = T/'repository', T/'app'
 shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', '*.lnk'))
-shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*GITHUB))
+shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*(n.split('/')[-1] for n in GITHUB)))
 PY = sys.executable
-SHA, TEST = 'a' * 40, 'b' * 40
+SHA, TEST, V3 = 'a' * 40, 'b' * 40, 'd' * 40
 ok = []
 def check(label, cond, extra=''):
     ok.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
@@ -28,15 +28,15 @@ GOOD = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- 3.0 -->\n', 'window.p
 
 # ---- the made-up GitHub ----
 class Hub(http.server.BaseHTTPRequestHandler):
-    files, faults, seen, commit, test = {}, {}, [], SHA, None  # test: the files of a test branch
+    files, faults, seen, commit, test, v3 = {}, {}, [], SHA, None, None  # test, v3: the files of the test branches
     def log_message(self, *a): pass
     def do_GET(self):
         path = urllib.parse.unquote(self.path); Hub.seen.append(self.path)
-        if '/info/refs' in path: name, data = 'refs', f'001e# service=git-upload-pack\n00000155{Hub.commit} HEAD\0multi_ack\n003f{Hub.commit} refs/heads/main\n'.encode() + (f'003f{TEST} refs/heads/test\n0040{"c" * 40} refs/heads/test2\n0000' if Hub.test else '0000').encode()
+        if '/info/refs' in path: name, data = 'refs', f'001e# service=git-upload-pack\n00000155{Hub.commit} HEAD\0multi_ack\n003f{Hub.commit} refs/heads/main\n'.encode() + (f'003f{TEST} refs/heads/test\n0040{"c" * 40} refs/heads/test2\n0000' if Hub.test else '0000').encode() + (f'003f{V3} refs/heads/v3-temporary-beforetest\n'.encode() if Hub.v3 else b'')
         elif path.startswith('/api/'): name, data = 'api', (TEST if path.endswith('/test') else Hub.commit).encode() if Hub.test or not path.endswith('/test') else None
         else:
-            sha = TEST if TEST in path else Hub.commit
-            name = path.split(sha + '/', 1)[-1]; data = (Hub.test if sha == TEST else Hub.files).get(name)
+            sha = next((s for s in (TEST, V3) if s in path), Hub.commit)
+            name = path.split(sha + '/', 1)[-1]; data = {TEST: Hub.test, V3: Hub.v3}.get(sha, Hub.files).get(name)
         fault = Hub.faults.get(name)
         if isinstance(fault, int): self.send_error(fault); return
         if data is None: self.send_error(404); return
@@ -113,7 +113,10 @@ Hub.test = two; r = c(); check('a new build with the same number arrives too', r
 Hub.test = release('2.8', {'ui.html': b'old'}); now = c.now(); r = c(); check('but it never goes back', not r['reopen'] and c.now() == now, r)
 serve(OLD, refs=429); Hub.test = one; c = tester(); check('second address works for test builds', c()['reopen'] and c.now()['ui.html'] == b'test one')
 serve(GOOD); Hub.test = None; c = tester(); r = c(); check('no test branch: says so, does not take the normal version', 'no test version' in r['text'] and c.untouched(), r)
-for odd in (b'{"channel": "main"}', b'{"channel": ["test"]}', b'{"channel": "../test"}', b'[]', b'{broken', b'\xff'):
+Hub.test = one; Hub.v3 = release('3.0', {'ui.html': b'three'}); c = tester(); r = c(); check('a test copy does not get 3.0', r['reopen'] and c.now()['ui.html'] == b'test one', r)
+c = tester(); c.put('settings.json', b'{"channel": "v3"}'); r = c(); check('a 3.0 copy follows its own branch', r['reopen'] and c.now()['ui.html'] == b'three' and c.now()['settings.json'] == b'{"channel": "v3"}', r)
+Hub.v3 = None; c = tester(); c.put('settings.json', b'{"channel": "v3"}'); c.before = c.now(); r = c(); check('3.0 branch gone: says so, takes nothing else', 'no test version' in r['text'] and c.untouched(), r); Hub.test = None
+for odd in (b'{"channel": "main"}', b'{"channel": "v3-temporary-beforetest"}', b'{"channel": ["test"]}', b'{"channel": "../test"}', b'[]', b'{broken', b'\xff'):
     c = Copy(); c.put('settings.json', odd); check(f'settings {odd!r}: normal version', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'] and c.now()['settings.json'] == odd)
 serve(release('2.12', drop=[n for n in BASE if n.startswith('Docs/')], change={'Papers/Patch notes.txt': b'x'})); c = Copy(); c(); check('a renamed folder leaves nothing behind', not (c.app/'Docs').exists() and (c.app/'Papers/Patch notes.txt').exists())
 c = Copy(); c.put('Docs/my own.txt', b'mine'); c(); check('unless the person put something in it', sorted(p.name for p in (c.app/'Docs').iterdir()) == ['my own.txt'])
@@ -292,5 +295,5 @@ sys.meta_path.insert(0, F())''')
     one = [l for p in MASTER.glob('*.py') for l in p.read_text().splitlines() if 'FiZi117' in l]
     check('the page is written in exactly one place', one == ['REPO = "FiZi117/magickat-downloader"  # the app\'s public GitHub page, "owner/name"'], one)
     a, b = ({n: d for n, d in tree(x).items() if n != 'settings.json' and '__pycache__' not in n} for x in (MASTER, REPO))
-    check('upload folder has exactly the app plus the four GitHub files', set(a) == set(json.loads(a['manifest.json'])['files']) | {'manifest.json'} and set(b) - set(a) == GITHUB, set(a) ^ set(b))
+    check('upload folder has exactly the app plus the GitHub-only files', set(a) == set(json.loads(a['manifest.json'])['files']) | {'manifest.json'} and set(b) - set(a) == GITHUB, set(a) ^ set(b))
 print(sum(ok), 'of', len(ok), 'passed')

@@ -33,7 +33,7 @@ Close the app, then double-click `uninstall.bat`. Your downloads are kept.
 
 ## Releasing a new version
 
-New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`.
+New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`. Copies with `"channel": "v3"` follow `v3-temporary-beforetest`, where 3.0 is being built one feature at a time.
 
 1. On `test`, change the files and add an entry for the new version at the top of `Docs/Patch notes.txt`.
 2. Run `python tests/run.py`. It needs Linux or a Mac, FFmpeg and Chrome, and must end with "ALL GOOD".

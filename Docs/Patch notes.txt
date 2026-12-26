@@ -1,6 +1,9 @@
 MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
+3.0 - not finished yet
+This is a test build. New features are added here one at a time.
+
 2.11 - 25 December 2026
 Added
 - Double-clicking a finished download opens the video or song itself. The

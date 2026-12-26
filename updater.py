@@ -3,7 +3,7 @@
 manifest.json lists every file of a version with its size and SHA-256. Only files on that
 list are ever written or deleted. The careful swapping and undoing is in recovery.py.
 
-Everyone gets the main branch. A copy with "channel": "test" in its settings.json gets the test branch.
+Everyone gets the main branch. A copy with a "channel" from CHANNELS in its settings.json gets that test branch.
 """
 import hashlib
 import http.client
@@ -22,6 +22,7 @@ import recovery
 
 REPO = "FiZi117/magickat-downloader"  # the app's public GitHub page, "owner/name"
 
+CHANNELS = {"test": "test", "v3": "v3-temporary-beforetest"}  # "channel" in settings.json: the branch it follows
 COMPONENTS = ("yt-dlp[default,curl-cffi]",)  # always brought to the newest version
 MANIFEST = "manifest.json"
 REFS = "https://github.com/{repo}/info/refs?service=git-upload-pack"
@@ -90,12 +91,13 @@ def installed():
 
 
 def channel():
-    """"test" for a copy that follows the test builds, "" for everyone else."""
+    """The name from CHANNELS for a copy that follows test builds, "" for everyone else."""
     try:
         settings = json.loads((recovery.HERE / "settings.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    return "test" if isinstance(settings, dict) and settings.get("channel") == "test" else ""
+    name = settings.get("channel") if isinstance(settings, dict) else ""
+    return name if isinstance(name, str) and name in CHANNELS else ""
 
 
 def matches(data, entry):
@@ -290,8 +292,8 @@ def run(tell):
         if recovery.journal():
             return Result("The update is ready. Close and reopen the app.", False)
         current, found, trouble = installed(), None, ""
-        branch = channel()
-        extra = " " + branch if branch else ""  # "2.11 test"
+        branch = CHANNELS.get(channel(), "")
+        extra = " test" if branch else ""  # "2.11 test"
         try:
             if REPO:
                 tell("Looking for a new version\u2026")

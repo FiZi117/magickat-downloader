@@ -53,7 +53,7 @@ class Api:
         self._greeted = False
         self._before = None    # where the window was before it was made full size
         self._version = updater.installed()["version"]
-        self._test = updater.channel() == "test"
+        self._channel = updater.channel()
 
     # ---- queue ----
 
@@ -94,7 +94,7 @@ class Api:
             if news:
                 self._queue.say(news, sticky=True)
         return {**self._queue.snapshot(), "updating": self._updating, "step": self._step, "version": self._version,
-                "test": self._test}
+                "test": bool(self._channel)}
 
     # ---- folder, theme, window ----
 
@@ -288,9 +288,9 @@ def main():
     """Returns True if the app should open again."""
     api = Api()
     name = NAME
-    if api._test:  # so that it never gets mixed up with the normal app
-        name += " TEST"
-        taskbar.APP_ID += ".Test"
+    if api._channel:  # so that it never gets mixed up with the normal app, or with the other test app
+        name += " 3.0 TEST" if api._channel == "v3" else " TEST"
+        taskbar.APP_ID += "." + api._channel.capitalize()
     page = Path(__file__).with_name("ui.html")
     if os.name == "nt":
         try:
