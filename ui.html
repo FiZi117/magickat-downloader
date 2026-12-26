@@ -32,7 +32,7 @@
   /* a proper link is in the box: Enter will work */
   #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
   #url { transition: box-shadow .2s; }
-  label { display: flex; align-items: center; gap: 4px; margin-right: 8px; white-space: nowrap; }
+  label { display: flex; align-items: center; gap: 4px; margin-right: 3px; white-space: nowrap; }
 
   /* the on/off switch; each theme sets its own --on colour */
   .sw { position: relative; gap: 6px; margin: 0 0 0 4px; --on: #2f9e44; }
@@ -45,17 +45,22 @@
   .sw input:checked + span { background: var(--on); }
   .sw input:checked + span::after { left: 16px; }
   .sw input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
-  #quality { min-width: 0; }  /* gives way first when the window is narrow */
-  #quality.short { width: 84px; }
+  .sw.off { opacity: .5; }
+  .sw b { font-weight: inherit; }
+  .sw .brief { display: none; }
+  #quality, #rate { min-width: 0; }  /* these give way first when the window is narrow */
+  #sound, #rate { padding: 0 2px 0 5px; }
+  #rate { width: 84px; }
+  #sound:has(+ #rate:not([hidden])) { width: 58px; }  /* "MP3" is short, which leaves room for the quality */
   main > fieldset { min-width: 0; }
-  #type[hidden], .help[hidden] { display: none; }
+  .row select[hidden] { display: none; }
   /* the small question mark, and what it opens: white in every theme */
   .help { width: 16px; height: 16px; flex: none; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
           font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
   .help:hover, .help[aria-expanded=true] { opacity: 1; box-shadow: 0 0 6px var(--hover); }
   #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid #c3cad4; border-radius: 8px; background: #fff; color: #1c2430;
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
-  #about[hidden] { display: none; }
+  #about[hidden], #about dl[hidden] { display: none; }
   #about::before { content: ""; position: absolute; top: -6px; left: var(--tip); width: 10px; height: 10px; transform: rotate(45deg);
           border: solid #c3cad4; border-width: 1px 0 0 1px; background: #fff; }
   #about dt { font-weight: bold; }
@@ -71,8 +76,8 @@
   input[type=radio] { border-radius: 50%; transition: box-shadow .15s; }
   label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
   .sw:hover span { filter: brightness(1.12); }
-  #quality, #type { transition: box-shadow .15s, border-color .15s; }
-  #quality:hover:enabled, #type:hover { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
+  .row select { transition: box-shadow .15s, border-color .15s; }
+  .row select:hover { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
   /* the progress line, written like in a terminal; each theme sets its own colours */
   .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
@@ -191,7 +196,8 @@
 <style>
   /* after the theme, so it wins: small windows give the queue the room */
   @media (max-width: 510px) {
-    #quality.short { display: none; }  /* switched off for MP3 anyway */
+    .sw .long { display: none; }
+    .sw .brief { display: inline; }
     .actions button.b { min-width: 0; padding: 0 8px; white-space: nowrap; }
   }
   @media (max-height: 555px) {
@@ -236,15 +242,27 @@
       <legend>Options</legend>
       <div class="row" style="margin-bottom:8px">
         <label><input type="radio" name="kind" value="mp4" checked> Video</label>
-        <label><input type="radio" name="kind" value="mp3"> MP3 audio</label>
-        <label class="sw" id="coverbox" title="Put the video's picture inside the MP3" hidden>
-          <input type="checkbox" id="cover" role="switch" checked><span></span>Save album cover</label>
+        <label><input type="radio" name="kind" value="mp3"> Audio</label>
+        <label class="sw" id="coverbox" title="Put the video's picture inside the song" hidden>
+          <input type="checkbox" id="cover" role="switch" checked><span></span><b class="long">Save album cover</b><b class="brief">Cover</b></label>
         <span style="flex:1"></span>
         <button class="help" id="help" aria-label="About the file types" title="About the file types" aria-expanded="false" aria-controls="about">?</button>
         <select id="type" aria-label="File type">
           <option value="mp4" selected>MP4</option>
           <option value="mkv">MKV</option>
           <option value="original">Original</option>
+        </select>
+        <select id="sound" aria-label="File type" hidden>
+          <option value="mp3" selected>MP3</option>
+          <option value="m4a">M4A</option>
+          <option value="wav">WAV</option>
+          <option value="audio">Original</option>
+        </select>
+        <select id="rate" aria-label="MP3 quality" hidden>
+          <option value="320">320 kbps</option>
+          <option value="256">256 kbps</option>
+          <option value="192" selected>192 kbps</option>
+          <option value="128">128 kbps</option>
         </select>
         <select id="quality" aria-label="Quality">
           <option value="best">Best available</option>
@@ -322,10 +340,15 @@
   <div class="edge" data-edge="w"></div><div class="edge" data-edge="e"></div>
   <div class="edge" data-edge="nw"></div><div class="edge" data-edge="ne"></div>
   <div class="edge" data-edge="sw"></div><div class="edge" data-edge="se"></div>
-  <div id="about" role="note" hidden><dl>
+  <div id="about" role="note" hidden><dl id="aboutvideo">
     <dt>MP4</dt><dd>Plays on almost any device or app. Pick this one if you're not sure.</dd>
     <dt>MKV</dt><dd>Uses the newest formats the site has, often in a smaller file. Best opened in VLC.</dd>
     <dt>Original</dt><dd>Like MKV, but keeps the site's own file type. On YouTube that's usually WebM, which some players and editors can't open.</dd>
+  </dl><dl id="aboutaudio" hidden>
+    <dt>MP3</dt><dd>Plays on everything. Pick this one if you're not sure.</dd>
+    <dt>M4A</dt><dd>Smaller than MP3, and plays on phones, PCs and most cars.</dd>
+    <dt>WAV</dt><dd>For editing programs. Very big files that don't sound better, and no cover.</dd>
+    <dt>Original</dt><dd>The site's own sound, never converted, so the best you can get. On YouTube that's usually Opus, best opened in VLC.</dd>
   </dl></div>
   <div id="ask" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="asktext">
@@ -383,14 +406,15 @@
     } catch { return false; }
   }
 
+  const audio = () => document.querySelector("[name=kind]:checked").value === "mp3";
   let asking = false;
   async function start() {
     if (asking) return;
     const text = $("url").value;
     const links = text.split(/\s+/).filter(Boolean);
     if (!links.length) { flash("Paste a link first."); return; }
-    const kind = document.querySelector("[name=kind]:checked").value === "mp3" ? "mp3" : $("type").value;
-    const quality = $("quality").value;
+    const kind = $(audio() ? "sound" : "type").value;
+    const quality = $(audio() ? "rate" : "quality").value;
     let whole = false;
     if (links.some(inPlaylist)) {
       asking = true;
@@ -670,22 +694,29 @@
     if (grabbed && !full && !switching) settle = setTimeout(() => api().remember_size(innerWidth, innerHeight), 400);
   });
 
-  // MP3 has no quality to pick, so the box shrinks and makes room for the cover switch.
-  document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => {
-    const mp3 = r.value === "mp3";
-    $("quality").disabled = mp3;
-    $("quality").classList.toggle("short", mp3);
-    $("coverbox").hidden = !mp3;
-    $("type").hidden = $("help").hidden = mp3;
-  });
-
   // ---- file types ----
+  let cover = true;  // what the person wants; a WAV shows the switch as off, but doesn't change this
+  function showOptions() {
+    const sound = audio(), wav = $("sound").value === "wav";
+    $("type").hidden = $("quality").hidden = $("aboutvideo").hidden = sound;
+    $("sound").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
+    $("rate").hidden = !sound || $("sound").value !== "mp3";  // only an MP3 has a quality to pick
+    $("cover").disabled = wav;
+    $("cover").checked = cover && !wav;
+    $("coverbox").classList.toggle("off", wav);
+    $("coverbox").title = wav ? "A WAV file has no place for a cover" : "Put the video's picture inside the song";
+  }
+  document.querySelectorAll("[name=kind]").forEach(r => r.onchange = showOptions);
   const TIPS = {
     mp4: "MP4: plays almost everywhere.",
     mkv: "MKV: the newest formats the site has. Best opened in VLC.",
     original: "Original: keeps the file type the site uses. On YouTube that is usually WebM.",
+    mp3: "MP3: plays on everything.",
+    m4a: "M4A: smaller than MP3, and plays almost everywhere.",
+    wav: "WAV: for editing programs. Very big files, no cover.",
+    audio: "Original: the site's own sound, nothing converted. On YouTube that is usually Opus.",
   };
-  $("type").onchange = () => flash(TIPS[$("type").value], true);
+  $("type").onchange = $("sound").onchange = e => { showOptions(); flash(TIPS[e.target.value], true); };
   function showAbout(open) {
     $("about").hidden = !open;
     $("help").setAttribute("aria-expanded", open);
@@ -701,11 +732,12 @@
   document.addEventListener("pointerdown", e => { if (!e.target.closest("#about, #help")) showAbout(false); }, true);
   document.addEventListener("keydown", e => { if (e.key === "Escape") showAbout(false); });
   addEventListener("resize", () => showAbout(false));
-  $("cover").onchange = () => api().set_cover($("cover").checked);
+  $("cover").onchange = () => { cover = $("cover").checked; api().set_cover(cover); };
 
   window.addEventListener("pywebviewready", async () => {
     showTheme(await api().get_theme());
-    $("cover").checked = await api().get_cover();
+    cover = await api().get_cover();
+    showOptions();
     $("folder").value = await api().get_folder();
     const poll = async () => { try { await refresh(); } finally { setTimeout(poll, 400); } };
     poll();

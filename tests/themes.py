@@ -37,21 +37,20 @@ with sync_playwright() as p:
                     if dead: print(t,'does not react to the mouse:',dead)
                 if filled: pg.check('[value=mp3]'); pg.wait_for_timeout(150)
                 r=pg.evaluate("""()=>{const out=[];const box=s=>document.querySelector(s).getBoundingClientRect();
-                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url',...(video?['#help','#type']:[]),'#quality','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
-                  const gone=getComputedStyle(document.querySelector('#quality')).display=='none'; if(gone&&(innerWidth>510||document.querySelector('#coverbox').hidden)) out.push('quality missing');
-                  for(const n of names){if(n=='#quality'&&gone) continue; const b=box(n); if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1) out.push(n+' outside window'); if(b.width<8||b.height<4) out.push(n+' collapsed '+Math.round(b.width)+'x'+Math.round(b.height));}
+                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url','#help',...(video?['#type','#quality']:['#sound','#rate']),'#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
+                  for(const n of names){const b=box(n); if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1) out.push(n+' outside window'); if(b.width<8||b.height<4) out.push(n+' collapsed '+Math.round(b.width)+'x'+Math.round(b.height));}
                   const hit=(a,b)=>{const x=box(a),y=box(b);return x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1};
                   for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#mascot',o)) out.push('cat overlaps '+o);
                   for(const [a,b] of [['#queue','.bar'],['#queue','#status'],['#queue','#go'],['.bar','#status'],['#status','#go'],['#clear','#list']]) if(hit(a,b)) out.push(a+' overlaps '+b);
                   for(const b of document.querySelectorAll('button.b')) if(b.scrollHeight>b.clientHeight+3||b.scrollWidth>b.clientWidth+1) out.push('button text cut off: '+b.textContent);
-                  if(video){ const labels=[...document.querySelectorAll('fieldset label')].filter(l=>l.offsetWidth); const last=labels.pop().getBoundingClientRect(), q=box('#quality'), t=box('#type'), h=box('#help'); document.querySelector('#type').value='original'; const w=box('#help');
+                  { const labels=[...document.querySelectorAll('fieldset label')].filter(l=>l.offsetWidth); const last=labels.pop().getBoundingClientRect(), T=document.querySelector(video?'#type':'#sound'); if(video) T.selectedIndex=T.options.length-1; const q=box(video?'#quality':'#rate'), t=T.getBoundingClientRect(), h=box('#help'); const w=box('#help');
                     if(last.height>24||w.left<last.right-6) out.push('no room for the question mark'); if(t.right>q.left||h.right>t.left) out.push('file type overlaps');
                     if(new Set([...document.querySelectorAll('main fieldset')].map(f=>Math.round(f.getBoundingClientRect().right))).size>1) out.push('boxes uneven');
                     document.querySelector('#help').click(); const a=box('#about'), m=box('#help'); if(a.left<0||a.right>innerWidth||a.bottom>innerHeight||a.width<250||a.top<m.bottom) out.push('explanation outside window');
                     if(getComputedStyle(document.querySelector('#about')).backgroundColor!='rgb(255, 255, 255)') out.push('explanation not white'); }
                   if(document.querySelector('#clear').getBoundingClientRect().bottom>box('#queue').bottom+1) out.push('queue buttons spill out');
-                  if(!document.querySelector('#coverbox').hidden){const c=box('#coverbox'), q=box('#quality'), fs=[...document.querySelectorAll('main fieldset')].map(f=>Math.round(f.getBoundingClientRect().right));
-                    if(new Set(fs).size>1) out.push('boxes uneven '+fs); if(!gone&&c.right>q.left+1) out.push('switch hits quality');
+                  if(!document.querySelector('#coverbox').hidden){const c=box('#coverbox'), q=box('#help'), fs=[...document.querySelectorAll('main fieldset')].map(f=>Math.round(f.getBoundingClientRect().right));
+                    if(new Set(fs).size>1) out.push('boxes uneven '+fs); if(c.right>q.left-3) out.push('switch hits the question mark'); if(box('#rate').width<83) out.push('MP3 quality too narrow'); if(document.querySelector('#coverbox').innerText.trim()!=(innerWidth>510?'Save album cover':'Cover')) out.push('switch text');
                     for(const l of document.querySelectorAll('fieldset label')) if(l.getBoundingClientRect().height>24) out.push('label wraps: '+l.textContent.trim());}
                   { const v=box('#ver'), m=box('#mascot'); if(v.left<m.right || v.bottom>m.bottom || m.bottom-v.bottom>14) out.push('version not beside the cat');
                     if(v.right>innerWidth||v.bottom>innerHeight||v.width<10) out.push('version cut off'); for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#ver',o)) out.push('version overlaps '+o); }

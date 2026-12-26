@@ -20,8 +20,11 @@ MAX_LIST = 500  # most videos taken from a single playlist link
 NAME = "%(title,id).150B.%(ext)s"                    # what a saved file is called
 WORKING_NAME = "%(title,id).150B [%(id)s].%(ext)s"   # what it is called until it is finished
 QUALITIES = ("best", "2160", "1440", "1080", "720", "480", "360", "240", "144")
-KINDS = ("mp4", "mkv", "original", "mp3")  # "original" is a video in whatever file type the site uses
-TYPE_NAMES = {"original": "Original", "webm": "WebM"}  # the others are written in capitals
+VIDEO = ("mp4", "mkv", "original")    # "original" is a video in whatever file type the site uses
+AUDIO = ("mp3", "m4a", "wav", "audio")  # and "audio" is its sound, not converted
+TYPE_NAMES = {"original": "Original", "audio": "Original", "webm": "WebM", "opus": "Opus"}  # the others are written in capitals
+BITRATES = ("320", "256", "192", "128")  # what an MP3 can have, in kbps
+DEFAULT_BITRATE = "192"  # what every MP3 had before 3.0
 DEFAULT_QUALITY = "1080"  # playlist folders only mention the quality when it isn't this one
 # Downloads happen under working names, so they can never overwrite or delete a file you already have.
 TEMP = ".temp-audio"
@@ -83,7 +86,7 @@ def quality_label(info):
 
 
 class SquareCover(FFmpegPostProcessor):
-    """Cuts the middle square out of the video's picture and puts it in the MP3.
+    """Cuts the middle square out of the video's picture and puts it in the song.
 
     A missing or broken picture never fails the song: it is just saved without one.
     """
@@ -117,19 +120,36 @@ def video_of(info):
     return f"{site}:{info.get('id')}"
 
 
+def song_details(info):
+    """Title, artist and album, but only if the site says which song it is. Nothing is ever guessed."""
+    artist = ", ".join(info.get("artists") or []) or info.get("artist")
+    details = {"title": info.get("track"), "artist": artist, "album": info.get("album")}
+    return details if all(details.values()) else {}
+
+
 class Stamp(FFmpegPostProcessor):
-    """Writes inside the file which video (and quality) it is.
+    """Writes inside the file which video (and quality) it is, and for a real song its details.
 
     File names are only the title, so this is how two videos with the same title are told apart.
     """
 
+    USUAL_MP3 = DEFAULT_BITRATE + " kbps"  # not noted, so that MP3s from before 3.0 count as the same
+
+    def __init__(self, downloader, song=False):
+        super().__init__(downloader)
+        self._song = song
+
     def run(self, info):
         path = info["filepath"]
         working = prepend_extension(path, "temp")
-        note = f"{video_of(info)}|{info.get('label') or ''}"
-        extra = {".mp3": ["-id3v2_version", "3"], ".mp4": ["-movflags", "+faststart"]}.get(os.path.splitext(path)[1], [])
+        label = info.get("label") or ""
+        tags = {**(song_details(info) if self._song else {}),
+                "comment": f"{video_of(info)}|{'' if label == self.USUAL_MP3 else label}"}
+        extra = {".mp3": ["-id3v2_version", "3"], ".mp4": ["-movflags", "+faststart"], ".m4a": ["-movflags", "+faststart"],
+                 ".wav": BIG_WAV}.get(os.path.splitext(path)[1], [])
         try:
-            self.run_ffmpeg(path, working, [*self.stream_copy_opts(), "-metadata", "comment=" + note, *extra])
+            self.run_ffmpeg(path, working, [*self.stream_copy_opts(), *extra,
+                                            *(part for key, text in tags.items() for part in ("-metadata", f"{key}={text}"))])
             os.replace(working, path)
         except Exception:  # the file itself is fine, it just goes without the note
             if os.path.exists(working):
@@ -139,12 +159,16 @@ class Stamp(FFmpegPostProcessor):
     def read(self, path):
         """(video, quality) from a saved file, or (None, None) if it wasn't noted."""
         try:
-            tags = self.get_metadata_object(path)["format"].get("tags") or {}
+            about = self.get_metadata_object(path)
+            places = [about["format"], *about["streams"]]  # Opus keeps its notes with the sound
         except Exception:
             return None, None
-        note = next((value for key, value in tags.items() if key.lower() == "comment"), "")
-        video, found, quality = note.rpartition("|")
-        return (video, quality) if found else (None, None)
+        for place in places:
+            for key, note in (place.get("tags") or {}).items():
+                video, found, quality = note.rpartition("|")
+                if key.lower() == "comment" and found:
+                    return video, quality or (self.USUAL_MP3 if path.endswith(".mp3") else "")
+        return None, None
 
 
 class Logger:
@@ -154,6 +178,7 @@ class Logger:
     def error(self, msg): pass
 
 
+BIG_WAV = ["-rf64", "auto"]  # a WAV of many hours is too big for the usual kind
 QUIET = {"quiet": True, "no_warnings": True, "noprogress": True, "logger": Logger()}
 
 
@@ -161,8 +186,8 @@ QUIET = {"quiet": True, "no_warnings": True, "noprogress": True, "logger": Logge
 class Item:
     id: int
     url: str
-    kind: str                # one of KINDS
-    quality: str             # one of QUALITIES: the most the person wants
+    kind: str                # one of VIDEO or AUDIO
+    quality: str             # one of QUALITIES: the most the person wants. For an MP3 one of BITRATES
     folder: str
     name: str
     state: str = "reading"   # reading, waiting, downloading, processing, done, failed, stopped
@@ -179,19 +204,23 @@ class Item:
     fetched: bool = False    # stays False when the file was already there
     got: str = ""            # the quality actually saved, once known
     ext: str = ""            # the file type actually saved, once known
-    cover: bool = False      # put a picture inside the MP3
+    cover: bool = False      # put a picture inside the song
     bare: bool = False       # a cover was wanted, but there was none to use
     batch: int = 0           # which run of downloads the row belongs to
     path: str = ""           # the saved file (the first one, if the row is several videos)
 
+    @property
+    def sound(self):
+        return self.kind in AUDIO
+
     def public(self):
-        asked = {"best": "best", "2160": "4K"}.get(self.quality, self.quality + "p")
+        asked = self.quality if self.sound else {"best": "best", "2160": "4K"}.get(self.quality, self.quality + "p")
         if self.state == "done":
             asked = ""  # a bare video file may not say its size, so don't claim one
         kind = self.ext or self.kind
         tag = f"{TYPE_NAMES.get(kind, kind.upper())} {self.got or asked}".strip()
-        if self.kind == "mp3":
-            tag = "MP3, no cover" if self.bare else "MP3"
+        if self.bare:
+            tag += ", no cover"
         return {"id": self.id, "name": self.name, "tag": tag, "state": self.state, "percent": self.percent,
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
                 "existed": self.state == "done" and not self.fetched,
@@ -217,10 +246,12 @@ class DownloadQueue:
     def add(self, links, kind, quality, folder, cover=False):
         """links is a list of (url, whole_playlist) pairs."""
         skipped = 0
+        if kind in AUDIO:
+            quality = "" if kind != "mp3" else quality if quality in BITRATES else DEFAULT_BITRATE
+        picture = cover and kind in AUDIO and kind != "wav"  # a WAV has no place for one
         with self._changed:
             self._new_batch_if_idle()
             for url, whole in links:
-                picture = cover and kind == "mp3"
                 same = (url, kind, quality, whole, picture)
                 if any((i.url, i.kind, i.quality, i.whole, i.cover) == same and i.state in UNFINISHED for i in self._items):
                     skipped += 1
@@ -334,11 +365,13 @@ class DownloadQueue:
         cut = len(found) > MAX_LIST
         found = found[:MAX_LIST]
         tail = ""  # a playlist inside a playlist is already inside a labelled folder
-        if not item.depth:  # "Angel mp4", "Angel mp4 720p", "Angel mkv", "Angel mp3", "Angel mp3 - no cover"
-            tail = " " + item.kind
-            if item.kind == "mp3" and not item.cover:
+        if not item.depth:  # "Angel mp4", "Angel mp4 720p", "Angel mkv", "Angel mp3 320", "Angel mp3 - no cover"
+            tail = " original audio" if item.kind == "audio" else " " + item.kind
+            if item.kind == "mp3" and item.quality != DEFAULT_BITRATE:
+                tail += " " + item.quality
+            if item.sound and item.kind != "wav" and not item.cover:
                 tail += " - no cover"
-            if item.kind != "mp3" and item.quality != DEFAULT_QUALITY:
+            if not item.sound and item.quality != DEFAULT_QUALITY:
                 tail += " " + {"best": "best", "2160": "4K"}.get(item.quality, item.quality + "p")
         folder = os.path.join(item.folder, folder_name(title, tail))
         width = max(2, len(str(len(found))))
@@ -420,9 +453,9 @@ class DownloadQueue:
             else:
                 share = d.get("fragment_index", 0) / (d.get("fragment_count") or 1) if d.get("fragment_count") else 0
             percent = max(0, min(share, 1)) * 100
-            if item.kind != "mp3" and info.get("acodec") == "none":    # picture: first 90%
+            if not item.sound and info.get("acodec") == "none":    # picture: first 90%
                 percent *= 0.9
-            elif item.kind != "mp3" and info.get("vcodec") == "none":  # sound: last 10%
+            elif not item.sound and info.get("vcodec") == "none":  # sound: last 10%
                 percent = 90 + percent * 0.1
             item.state, item.percent = "downloading", int(percent)
             item.speed, item.eta = d.get("speed") or 0, int(d.get("eta") or 0)
@@ -454,21 +487,42 @@ class DownloadQueue:
             """Runs once the formats are chosen, just before each video is saved."""
             if incomplete:
                 return None
-            if item.kind != "mp3":
+            codec = info.get("acodec") or ""
+            endings = [item.kind]
+            if not item.sound:
                 item.got = info["label"] = quality_label(info)
-                item.ext = info["ext"] if item.kind == "original" else item.kind
-            quality, ending = info.get("label") or "", "." + (item.ext or item.kind)
+                endings = [info["ext"] if item.kind == "original" else item.kind]
+            elif item.kind == "mp3":
+                ready = codec == "mp3" or info.get("ext") == "mp3"  # taken over as it is, whatever was asked
+                item.got = "" if ready else item.quality
+                info["label"] = Stamp.USUAL_MP3 if ready else f"{item.quality} kbps"
+            elif item.kind == "audio":
+                info["label"] = "original"
+                endings = ["opus", "m4a", "mp3", "ogg", "flac", "wav"]  # which one shows only afterwards
+            quality = info.get("label") or ""
+            # The site's own M4A is the same file, whether it was asked for as M4A or as Original.
+            same = {(quality, ending) for ending in endings}
+            if item.kind == "m4a":
+                same.add(("original", "m4a"))
+            if item.kind == "audio" and codec.startswith("mp4a"):
+                same.add(("", "m4a"))
             working = os.path.splitext(ydl.prepare_filename(info))[0]
-            older = working[:-len(temp)] + ending
-            if os.path.exists(older):  # saved by an earlier version, with the code in its name
-                item.path = item.path or older
-                return "already saved"
-            for path in numbered(clean_name(info), quality, ending):
-                if os.path.exists(path) and stamp.read(path) == (video_of(info), quality):
-                    item.path = item.path or path
+            item.ext = "" if item.kind == "audio" else endings[0]
+            if item.kind == "mp4" or quality == Stamp.USUAL_MP3:
+                older = f"{working[:-len(temp)]}.{item.kind}"
+                if os.path.exists(older):  # saved by an earlier version, with the code in its name
+                    item.path = item.path or older
                     return "already saved"
+            for ending in endings:
+                for path in numbered(clean_name(info), quality, "." + ending):
+                    if not os.path.exists(path):
+                        continue
+                    video, saved = stamp.read(path)
+                    if video == video_of(info) and (saved, ending) in same:
+                        item.ext, item.path = ending, item.path or path
+                        return "already saved"
             wanted[os.path.basename(working)] = info
-            if item.kind == "mp3":
+            if item.sound:
                 files.add(working)  # so a cancel can find the picture, saved before the sound
             return None
 
@@ -487,13 +541,14 @@ class DownloadQueue:
                 target = next(n for n in names if not os.path.exists(n))
             os.replace(path, target)
             item.fetched, item.path = True, item.path or target
-            if item.kind != "mp3":
-                item.ext = ending[1:]
+            item.ext = ending[1:]
 
         wanted = {}  # working name -> what is known about that video
         # Working names carry the video's code (and videos their quality and type), so two downloads can't mix.
-        temp = {"mp3": TEMP, "mp4": TEMP_VIDEO}.get(item.kind, f".{item.kind}{TEMP_VIDEO}")
-        label = "" if item.kind == "mp3" else "%(label& {}|)s"
+        temp = TEMP if item.sound else TEMP_VIDEO
+        if item.kind not in ("mp3", "mp4"):
+            temp = f".{item.kind}{temp}"
+        label = "" if item.sound else "%(label& {}|)s"
         working_name = WORKING_NAME.replace(".%(ext)s", label + temp + ".%(ext)s")
         name = NAME
         if item.prefix:  # playlist files sit one folder deeper: stay under Windows' path limit
@@ -508,11 +563,16 @@ class DownloadQueue:
             "post_hooks": [final_name],
             "match_filter": check,
         }
-        if item.kind == "mp3":
-            options["format"] = "bestaudio/best"
+        if item.sound:
+            # An M4A is best taken from the site as it is. Only without one, it is made from the best sound.
+            ready = "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/" if item.kind == "m4a" else ""
+            options["format"] = ready + "bestaudio/best"
             options["postprocessors"] = [
-                {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}
+                {"key": "FFmpegExtractAudio", "preferredcodec": "best" if item.kind == "audio" else item.kind,
+                 "preferredquality": item.quality or DEFAULT_BITRATE}
             ]
+            if item.kind == "wav":
+                options["postprocessor_args"] = {"extractaudio": BIG_WAV}
             if item.cover:
                 options["writethumbnail"] = True
                 options["allow_playlist_files"] = False
@@ -527,21 +587,22 @@ class DownloadQueue:
                 options["merge_output_format"] = item.kind
                 options["postprocessors"] = [{"key": "FFmpegVideoRemuxer", "preferedformat": item.kind}]
         with yt_dlp.YoutubeDL(options) as ydl:
-            if item.cover:
-                ydl.add_post_processor(SquareCover(ydl, item))  # runs after the MP3 is made
-            stamp = Stamp(ydl)
+            stamp = Stamp(ydl, song=item.sound)
             ydl.add_post_processor(stamp)
+            if item.cover:  # comes last: an Opus file with a picture can't be written again
+                ydl.add_post_processor(SquareCover(ydl, item))
             ydl.download([item.url])
 
 
 def remove_pictures(files):
-    """Deletes the working pictures of an MP3 cover."""
+    """Deletes the working pictures of a song's cover."""
     for name in files:
         if TEMP in name:
             stem = name[:name.index(TEMP)] + TEMP
-            for ending in (".jpg", ".jpeg", ".png", ".webp", ".cover.jpg", ".temp.mp3"):
+            pictures = [stem + ending for ending in (".jpg", ".jpeg", ".png", ".webp", ".cover.jpg")]
+            for piece in pictures + glob.glob(glob.escape(stem) + ".temp.*"):
                 try:
-                    os.remove(stem + ending)
+                    os.remove(piece)
                 except OSError:
                     pass
 
@@ -553,11 +614,9 @@ def remove_leftovers(files):
         pieces = [name + ".part", name + ".ytdl"] + glob.glob(glob.escape(name) + "-Frag*")
         if name.endswith(".part") or TEMP in name or TEMP_VIDEO in name:  # only ever working files
             pieces.append(name)
-        if TEMP in name:  # an MP3 that was half converted
-            pieces.append(name[:name.index(TEMP)] + TEMP + ".mp3")
-        if TEMP_VIDEO in name:  # a video that was half joined together
-            stem = name[:name.index(TEMP_VIDEO)] + TEMP_VIDEO
-            pieces += glob.glob(glob.escape(stem) + ".*")
+        for temp in (TEMP, TEMP_VIDEO):  # what was half converted or half joined together
+            if temp in name:
+                pieces += glob.glob(glob.escape(name[:name.index(temp)] + temp) + ".*")
         for piece in pieces:
             try:
                 os.remove(piece)

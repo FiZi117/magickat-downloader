@@ -36,7 +36,7 @@ WHAT SETUP.BAT DOES
    files to the Recycle Bin.
 
 USING IT
-- Paste a link, pick Video or MP3, then press Enter or click Download. It joins
+- Paste a link, pick Video or Audio, then press Enter or click Download. It joins
   the queue, so you can paste the next one straight away. Several links can
   be pasted at once.
 - Playlists: paste the playlist's link. If your video is part of a playlist,
@@ -44,11 +44,20 @@ USING IT
   its own folder (up to 500 videos), named after the playlist and the
   format, such as "Angel mp3" or "Angel mp4". With "Save album cover" off,
   it is "Angel mp3 - no cover". A video quality other than 1080p is added,
-  such as "Angel mp4 720p".
+  such as "Angel mp4 720p", and so is an MP3 quality other than 192 kbps, such
+  as "Angel mp3 320".
 - File types for video: MP4 plays almost everywhere. MKV uses the newest
   formats the site has and is best opened in VLC. Original does too, but keeps
   the site's own file type, on YouTube usually WebM. The queue shows what was
   saved. The same video can be saved once in each type.
+- File types for audio: MP3 plays on everything. M4A is smaller and plays
+  almost everywhere. WAV is for editing programs: very big, not better, and
+  without a cover. Original is the site's own sound, never converted, on
+  YouTube usually Opus. It is best opened in VLC.
+- MP3 quality: 192 kbps is the usual one. A higher number makes a bigger file,
+  but hardly a better sound, because the site's own sound is smaller than that.
+- Song details: if the site knows the title, artist and album, as with official
+  songs on YouTube, they are put inside the file. Nothing is guessed.
 - File names are the video's title. "(2)" means a different video had the
   same title. The video's source is noted inside the file, under Comments.
 - In the queue: the X removes or cancels, the round arrow tries a failed one
@@ -62,7 +71,7 @@ USING IT
 - Quality: if a video doesn't have the one you picked, you get the closest.
   4K files are very big. If Windows' own player won't open a 4K or 1440p
   file, use VLC. "1080p Premium" is a paid YouTube tier and isn't included.
-- MP3 covers: pick MP3 and leave "Save album cover" on. The video's picture
+- Covers: pick Audio and leave "Save album cover" on. The video's picture
   is cut to a square and stored inside the song. A song you already saved is
   not changed, so delete it first if you want it with a cover.
 - Files go to your Downloads folder unless you pick another with "Browse".

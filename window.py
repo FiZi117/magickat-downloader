@@ -24,7 +24,7 @@ import webview
 import recovery
 import taskbar
 import updater
-from downloader import KINDS, QUALITIES, DownloadQueue
+from downloader import AUDIO, BITRATES, QUALITIES, VIDEO, DownloadQueue
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger")
@@ -61,7 +61,7 @@ class Api:
         """links is a list of [url, whole_playlist] pairs. Returns True if anything was accepted."""
         good = [(url.strip(), bool(whole)) for url, whole in links
                 if url.strip().lower().startswith(("http://", "https://"))]
-        if not good or kind not in KINDS or quality not in QUALITIES:
+        if not good or kind not in VIDEO + AUDIO or quality not in QUALITIES + BITRATES:
             self._queue.say("Paste a full link that starts with https://")
             return False
         with self._lock:

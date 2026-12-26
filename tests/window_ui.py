@@ -176,7 +176,7 @@ with sync_playwright() as p:
     check('switch hidden for MP4', pg.is_hidden('#coverbox'))
     pg.check('[value=mp3]'); check('switch appears for MP3, on by default', pg.is_visible('#coverbox') and pg.is_checked('#cover'))
     pg.click('#coverbox'); pg.wait_for_timeout(300); check('clicking turns it off and remembers', not pg.is_checked('#cover') and api.get_cover() is False)
-    add(f'{B}/c_jpg.html'); idle(); check('off: row is MP3 with no cover asked', api._queue.snapshot()['items'][-1]['tag']=='MP3' and not api._queue._items[-1].cover)
+    add(f'{B}/c_jpg.html'); idle(); check('off: row is MP3 with no cover asked', api._queue.snapshot()['items'][-1]['tag']=='MP3 192' and not api._queue._items[-1].cover)
     pg.click('#clear'); os.remove(glob.glob(f'{OUT}/Cover jpg*.mp3')[0])
     pg.click('#coverbox'); add(f'{B}/c_jpg.html'); idle(); check('on: cover asked and saved', api._queue._items[-1].cover and not api._queue._items[-1].bare and api._queue._items[-1].state=='done', states())
     pg.check('[value=mp4]'); check('switch hides again for MP4', pg.is_hidden('#coverbox')); pg.click('#clear')
@@ -190,7 +190,7 @@ with sync_playwright() as p:
     for kind, tip in (('mkv','MKV: the newest'),('original','Original: keeps the file type'),('mp4','MP4: plays almost')):
         pg.select_option('#type',kind); check(f'{kind}: short tip below', status().startswith(tip), status())
         add(f'{B}/clip.mp4'); check(f'{kind}: asks for that type, and the tip makes room', kinds()[-1]==kind and not status().startswith(tip), (kinds(), status())); idle(); pg.click('#clear')
-    pg.select_option('#type','mkv'); pg.check('[value=mp3]'); check('no file type or question mark for MP3', pg.is_hidden('#type') and pg.is_hidden('#help'))
+    pg.select_option('#type','mkv'); pg.check('[value=mp3]'); check('audio has its own file types and MP3 quality', pg.is_hidden('#type') and pg.is_hidden('#quality') and pg.is_visible('#sound') and pg.is_visible('#rate') and pg.input_value('#sound')=='mp3' and pg.input_value('#rate')=='192')
     add(f'{B}/clip.mp4'); check('MP3 stays MP3', kinds()[-1]=='mp3', kinds()); idle(); pg.click('#clear')
     pg.check('[value=mp4]'); check('back to video: the type is still there', pg.is_visible('#type') and pg.input_value('#type')=='mkv'); pg.select_option('#type','mp4')
     check('nothing explained until asked', not about()); pg.click('#help'); text=pg.inner_text('#about') if about() else ''
@@ -198,6 +198,18 @@ with sync_playwright() as p:
     pg.click('#about'); check('clicking inside keeps it open', about()); pg.click('#help'); check('the question mark closes it too', not about())
     pg.click('#help'); pg.keyboard.press('Escape'); check('Esc closes it', not about() and pg.get_attribute('#help','aria-expanded')=='false')
     for place in ('#list','#url','#type','#status'): pg.click('#help'); pg.click(place, position=dict(x=2,y=8)); check(f'a click on {place} closes it', not about()); pg.keyboard.press('Escape')
+
+    # the audio types
+    pg.check('[value=mp3]'); asked=lambda: [(i.kind, i.quality, i.cover) for i in api._queue._items][-1]
+    for kind, tip, want in (('m4a','M4A: smaller',('m4a','',True)),('wav','WAV: for editing',('wav','',False)),('audio',"Original: the site's own sound",('audio','',True)),('mp3','MP3: plays on everything',('mp3','192',True))):
+        pg.select_option('#sound',kind); check(f'{kind}: short tip below', status().startswith(tip), status()); check(f'{kind}: quality box only for MP3', pg.is_visible('#rate')==(kind=='mp3'))
+        check(f'{kind}: cover switch', pg.is_checked('#cover')==(kind!='wav') and pg.is_disabled('#cover')==(kind=='wav'))
+        add(f'{B}/clip.mp4'); check(f'{kind}: asks for exactly that', asked()==want, asked()); idle(); pg.click('#clear')
+    pg.select_option('#rate','320'); add(f'{B}/clip.mp4'); check('MP3 at 320', asked()[:2]==('mp3','320'), asked()); idle(); pg.click('#clear'); pg.select_option('#rate','192')
+    check('a WAV does not change the cover setting', api.get_cover() is True)
+    pg.click('#coverbox'); pg.select_option('#sound','wav'); pg.select_option('#sound','m4a'); check('nor turns it back on', not pg.is_checked('#cover') and api.get_cover() is False); pg.click('#coverbox'); pg.select_option('#sound','mp3')
+    pg.click('#help'); text=pg.inner_text('#about'); check('the question mark explains the audio types', all(t in text for t in ('MP3','M4A','WAV','Original','Opus')) and 'MKV' not in text, text); pg.keyboard.press('Escape')
+    pg.check('[value=mp4]'); check('and video again', pg.is_visible('#type') and pg.is_visible('#quality') and pg.is_hidden('#sound') and pg.is_hidden('#rate') and pg.is_hidden('#coverbox'))
 
     # the link box turns green for links only
     def green(text): pg.fill('#url',text); return pg.evaluate("document.getElementById('url').classList.contains('ready')")
