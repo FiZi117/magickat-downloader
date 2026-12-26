@@ -2,8 +2,6 @@
 
 A small Windows app that saves videos as MP4 or MP3. Paste a link, press Enter, done. It has a download queue, playlists, album covers and a pile of early-2000s themes.
 
-**On a Mac?** Use the [Mac version](https://github.com/penicius-code/magickat-downloader), made by a friend.
-
 <p align="center">
   <img src="Docs/screenshot.png" width="520" alt="The Magickat Downloader window: two downloads are done, one is running and one is waiting">
 </p>
@@ -11,6 +9,8 @@ A small Windows app that saves videos as MP4 or MP3. Paste a link, press Enter, 
 It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the downloading and FFmpeg for the converting.
 
 **Only download videos you made yourself or have permission to save.** YouTube's terms generally don't allow downloading without permission.
+
+If you are interested in a Mac version, you can check out [the Mac port](https://github.com/penicius-code/magickat-downloader).
 
 ## Install
 
