@@ -49,15 +49,14 @@
   .sw b { font-weight: inherit; }
   .sw .brief { display: none; }
   #quality, #rate { min-width: 0; }  /* these give way first when the window is narrow */
-  #sounds { display: flex; gap: 6px; width: 148px; min-width: 0; }  /* always as wide as with an MP3, so nothing moves */
   #sound, #rate { padding: 0 2px 0 5px; }
+  #sound { flex: none; }
   #rate { width: 84px; }
-  #sound { width: 58px; flex: none; }
-  #sound:has([value=audio]:checked) { width: auto; }
+  #rate:disabled { opacity: .45; }
   main > fieldset { min-width: 0; }
-  .row select[hidden], #sounds[hidden] { display: none; }
+  .row select[hidden] { display: none; }
   /* the small question mark, and what it opens: white in every theme */
-  .help { width: 16px; height: 16px; flex: none; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
+  .help { width: 16px; height: 16px; flex: none; margin-left: auto; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
           font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
   .help:hover, .help[aria-expanded=true] { opacity: 1; box-shadow: 0 0 6px var(--hover); }
   #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid #c3cad4; border-radius: 8px; background: #fff; color: #1c2430;
@@ -79,7 +78,7 @@
   label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
   .sw:hover span { filter: brightness(1.12); }
   .row select { transition: box-shadow .15s, border-color .15s; }
-  .row select:hover { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
+  .row select:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
   /* the progress line, written like in a terminal; each theme sets its own colours */
   .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
@@ -197,7 +196,7 @@
 <link rel="stylesheet" id="theme" href="themes/deck.css">
 <style>
   /* after the theme, so it wins: small windows give the queue the room */
-  @media (max-width: 510px) {
+  @media (max-width: 519px) {
     .sw .long { display: none; }
     .sw .brief { display: inline; }
     .actions button.b { min-width: 0; padding: 0 8px; white-space: nowrap; }
@@ -247,15 +246,13 @@
         <label><input type="radio" name="kind" value="mp3"> Audio</label>
         <label class="sw" id="coverbox" title="Put the video's picture inside the song" hidden>
           <input type="checkbox" id="cover" role="switch" checked><span></span><b class="long">Save album cover</b><b class="brief">Cover</b></label>
-        <span style="flex:1"></span>
         <button class="help" id="help" aria-label="About the file types" title="About the file types" aria-expanded="false" aria-controls="about">?</button>
         <select id="type" aria-label="File type">
           <option value="mp4" selected>MP4</option>
           <option value="mkv">MKV</option>
           <option value="original">Original</option>
         </select>
-        <span id="sounds" hidden>
-        <select id="sound" aria-label="File type">
+        <select id="sound" aria-label="File type" hidden>
           <option value="mp3" selected>MP3</option>
           <option value="m4a">M4A</option>
           <option value="wav">WAV</option>
@@ -267,7 +264,6 @@
           <option value="192" selected>192 kbps</option>
           <option value="128">128 kbps</option>
         </select>
-        </span>
         <select id="quality" aria-label="Quality">
           <option value="best">Best available</option>
           <option value="2160">4K (2160p)</option>
@@ -703,8 +699,9 @@
   function showOptions() {
     const sound = audio(), wav = $("sound").value === "wav";
     $("type").hidden = $("quality").hidden = $("aboutvideo").hidden = sound;
-    $("sounds").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
-    $("rate").hidden = !sound || $("sound").value !== "mp3";  // only an MP3 has a quality to pick
+    $("sound").hidden = $("rate").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
+    $("rate").disabled = $("sound").value !== "mp3";
+    $("rate").title = $("rate").disabled ? "Only an MP3 has a quality to pick" : "";
     $("cover").disabled = wav;
     $("cover").checked = cover && !wav;
     $("coverbox").classList.toggle("off", wav);

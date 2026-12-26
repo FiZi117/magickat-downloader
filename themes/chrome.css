@@ -17,3 +17,5 @@ button.b{border:1px solid #3c4450;border-radius:4px;text-transform:uppercase;fon
 .sw{--on:#0a7a14}
 .title{--glow:#ff9417}.cap:hover{background:linear-gradient(#fff,#ffd9a3);border-color:#c96a0c}.cap.x:hover{color:#fff;background:linear-gradient(#ff9d8a,#c6361a);border-color:#7a1c0c}
 body{--hover:#ff9417}
+/* the options are wider here, so the cover switch gets its short name sooner */
+@media (max-width:550px){.sw .long{display:none}.sw .brief{display:inline}}

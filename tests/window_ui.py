@@ -202,7 +202,7 @@ with sync_playwright() as p:
     # the audio types
     pg.check('[value=mp3]'); asked=lambda: [(i.kind, i.quality, i.cover) for i in api._queue._items][-1]
     for kind, tip, want in (('m4a','M4A: smaller',('m4a','',True)),('wav','WAV: for editing',('wav','',False)),('audio',"Original: the site's own sound",('audio','',True)),('mp3','MP3: plays on everything',('mp3','192',True))):
-        pg.select_option('#sound',kind); check(f'{kind}: short tip below', status().startswith(tip), status()); check(f'{kind}: quality box only for MP3', pg.is_visible('#rate')==(kind=='mp3'))
+        pg.select_option('#sound',kind); check(f'{kind}: short tip below', status().startswith(tip), status()); check(f'{kind}: quality box grey unless MP3', pg.is_visible('#rate') and pg.is_enabled('#rate')==(kind=='mp3'))
         check(f'{kind}: cover switch', pg.is_checked('#cover')==(kind!='wav') and pg.is_disabled('#cover')==(kind=='wav'))
         add(f'{B}/clip.mp4'); check(f'{kind}: asks for exactly that', asked()==want, asked()); idle(); pg.click('#clear')
     pg.select_option('#rate','320'); add(f'{B}/clip.mp4'); check('MP3 at 320', asked()[:2]==('mp3','320'), asked()); idle(); pg.click('#clear'); pg.select_option('#rate','192')
