@@ -184,6 +184,21 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1700); check('cat is back to normal when nothing runs', not pg.evaluate("document.body.classList.contains('busy')"))
     place=lambda: pg.evaluate("(()=>{const b=document.getElementById('themes'),c=getComputedStyle(b),r=b.getBoundingClientRect();return [r.x,r.y,c.transform,c.filter,c.boxShadow]})()")
     pg.hover('#themes'); pg.wait_for_timeout(300); still=place(); pg.mouse.down(); pg.wait_for_timeout(300); check('Theme button stays put when pressed', place()==still, (still,place())); pg.mouse.up(); pg.click('#themes')
+    # the file types
+    kinds=lambda: [i.kind for i in api._queue._items]; about=lambda: pg.is_visible('#about')
+    check('MP4 is the first choice', pg.input_value('#type')=='mp4' and pg.evaluate("document.querySelector('#type').options[0].value")=='mp4')
+    for kind, tip in (('mkv','MKV: the newest'),('original','Original: keeps the file type'),('mp4','MP4: plays almost')):
+        pg.select_option('#type',kind); check(f'{kind}: short tip below', status().startswith(tip), status())
+        add(f'{B}/clip.mp4'); check(f'{kind}: asks for that type, and the tip makes room', kinds()[-1]==kind and not status().startswith(tip), (kinds(), status())); idle(); pg.click('#clear')
+    pg.select_option('#type','mkv'); pg.check('[value=mp3]'); check('no file type or question mark for MP3', pg.is_hidden('#type') and pg.is_hidden('#help'))
+    add(f'{B}/clip.mp4'); check('MP3 stays MP3', kinds()[-1]=='mp3', kinds()); idle(); pg.click('#clear')
+    pg.check('[value=mp4]'); check('back to video: the type is still there', pg.is_visible('#type') and pg.input_value('#type')=='mkv'); pg.select_option('#type','mp4')
+    check('nothing explained until asked', not about()); pg.click('#help'); text=pg.inner_text('#about') if about() else ''
+    check('the question mark explains all three', all(t in text for t in ('MP4','MKV','Original','WebM')) and pg.get_attribute('#help','aria-expanded')=='true', text)
+    pg.click('#about'); check('clicking inside keeps it open', about()); pg.click('#help'); check('the question mark closes it too', not about())
+    pg.click('#help'); pg.keyboard.press('Escape'); check('Esc closes it', not about() and pg.get_attribute('#help','aria-expanded')=='false')
+    for place in ('#list','#url','#type','#status'): pg.click('#help'); pg.click(place, position=dict(x=2,y=8)); check(f'a click on {place} closes it', not about()); pg.keyboard.press('Escape')
+
     # the link box turns green for links only
     def green(text): pg.fill('#url',text); return pg.evaluate("document.getElementById('url').classList.contains('ready')")
     seen={x:green(x) for x in ('https://youtu.be/abc','https://www.youtube.com/playlist?list=PL1&si=2',' https://a.example/1  http://b.example/2 ','hello','https://','https://x','youtube.com/watch?v=1','https://a.example/1 and this','ftp://a.example/x','')}

@@ -3,6 +3,11 @@ Newest first.
 
 3.0 - not finished yet
 This is a test build. New features are added here one at a time.
+Added
+- A file type for videos: MP4, MKV or Original. MP4 is still the first choice.
+  The question mark beside it explains all three.
+Fixed
+- "Open folder" is no longer cut off in small windows.
 
 2.11 - 25 December 2026
 Added

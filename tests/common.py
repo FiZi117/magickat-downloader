@@ -35,3 +35,8 @@ def make_site():
     streams = [x for i, h in enumerate(heights) for x in ('-map', '0:v', f'-filter:v:{i}', f'scale={round(h * 16 / 9 / 2) * 2}:{h}', f'-b:v:{i}', f'{h * 8}k')]
     ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=2:r=30,noise=alls=40:allf=t', '-f', 'lavfi', '-i', 'sine=d=2', *streams, '-map', '1:a', '-c:v', 'libx264',
            '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-f', 'dash', '-adaptation_sets', 'id=0,streams=v id=1,streams=a', SITE / 'dash' / 'movie.mpd')
+    # like YouTube: the old formats and the new ones side by side, each in its own kind of file
+    (SITE / 'mixed').mkdir()
+    sizes = [x for i, h in enumerate((360, 720, 360, 720)) for x in ('-map', '0:v', f'-filter:v:{i}', f'scale={h * 16 // 9}:{h}', f'-c:v:{i}', 'libx264' if i < 2 else 'libvpx-vp9', f'-b:v:{i}', f'{h}k')]
+    ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=1280x720:d=2:r=30', '-f', 'lavfi', '-i', 'sine=d=2', *sizes, '-map', '1:a', '-map', '1:a', '-c:a:0', 'aac', '-c:a:1', 'libopus', '-pix_fmt', 'yuv420p',
+           '-preset', 'ultrafast', '-deadline', 'realtime', '-cpu-used', '8', '-f', 'dash', '-dash_segment_type', 'auto', '-adaptation_sets', 'id=0,streams=0,1 id=1,streams=2,3 id=2,streams=4 id=3,streams=5', SITE / 'mixed' / 'film.mpd')

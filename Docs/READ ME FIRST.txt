@@ -36,15 +36,19 @@ WHAT SETUP.BAT DOES
    files to the Recycle Bin.
 
 USING IT
-- Paste a link, pick MP4 or MP3, then press Enter or click Download. It joins
+- Paste a link, pick Video or MP3, then press Enter or click Download. It joins
   the queue, so you can paste the next one straight away. Several links can
   be pasted at once.
 - Playlists: paste the playlist's link. If your video is part of a playlist,
   the app asks whether you want just that one or all of them. A playlist gets
   its own folder (up to 500 videos), named after the playlist and the
   format, such as "Angel mp3" or "Angel mp4". With "Save album cover" off,
-  it is "Angel mp3 - no cover". An MP4 quality other than 1080p is added,
+  it is "Angel mp3 - no cover". A video quality other than 1080p is added,
   such as "Angel mp4 720p".
+- File types for video: MP4 plays almost everywhere. MKV uses the newest
+  formats the site has and is best opened in VLC. Original does too, but keeps
+  the site's own file type, on YouTube usually WebM. The queue shows what was
+  saved. The same video can be saved once in each type.
 - File names are the video's title. "(2)" means a different video had the
   same title. The video's source is noted inside the file, under Comments.
 - In the queue: the X removes or cancels, the round arrow tries a failed one

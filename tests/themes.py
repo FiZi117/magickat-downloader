@@ -29,20 +29,26 @@ with sync_playwright() as p:
                     for i,x in enumerate(looks): (SHOTS/f'h_{t}_{i}.png').write_bytes(x)
                     pg.mouse.move(200,300)
                 if w==520 and filled is True:  # and so does everything else you can click
-                    pg.mouse.move(200,12); pg.wait_for_timeout(250); shot=lambda: pg.evaluate("['#go','#update','#clear','#quality','#list li','[value=mp3]'].map(s=>{const c=getComputedStyle(document.querySelector(s));return c.filter+c.boxShadow+c.backgroundColor+c.backgroundImage+c.borderColor})"); calm=shot(); dead=[]
-                    for i,s in enumerate(('#go','#update','#clear','#quality','#list li','label:has([value=mp3])')):
+                    pg.mouse.move(200,12); pg.wait_for_timeout(250); shot=lambda: pg.evaluate("['#go','#update','#clear','#quality','#list li','[value=mp3]','#type','#help'].map(s=>{const c=getComputedStyle(document.querySelector(s));return c.filter+c.boxShadow+c.backgroundColor+c.backgroundImage+c.borderColor})"); calm=shot(); dead=[]
+                    for i,s in enumerate(('#go','#update','#clear','#quality','#list li','label:has([value=mp3])','#type','#help')):
                         pg.hover(s,position=dict(x=9,y=9)); pg.wait_for_timeout(220); now=shot(); dead+=[s] if now[i]==calm[i] else []
                         pg.screenshot(path=str(SHOTS/f'm_{t}_{i}.png'))
                     n+=1; bad+=bool(dead); pg.mouse.move(200,12)
                     if dead: print(t,'does not react to the mouse:',dead)
                 if filled: pg.check('[value=mp3]'); pg.wait_for_timeout(150)
                 r=pg.evaluate("""()=>{const out=[];const box=s=>document.querySelector(s).getBoundingClientRect();
-                  const names=['#url','#quality','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
+                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url',...(video?['#help','#type']:[]),'#quality','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
                   const gone=getComputedStyle(document.querySelector('#quality')).display=='none'; if(gone&&(innerWidth>510||document.querySelector('#coverbox').hidden)) out.push('quality missing');
                   for(const n of names){if(n=='#quality'&&gone) continue; const b=box(n); if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1) out.push(n+' outside window'); if(b.width<8||b.height<4) out.push(n+' collapsed '+Math.round(b.width)+'x'+Math.round(b.height));}
                   const hit=(a,b)=>{const x=box(a),y=box(b);return x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1};
                   for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#mascot',o)) out.push('cat overlaps '+o);
                   for(const [a,b] of [['#queue','.bar'],['#queue','#status'],['#queue','#go'],['.bar','#status'],['#status','#go'],['#clear','#list']]) if(hit(a,b)) out.push(a+' overlaps '+b);
+                  for(const b of document.querySelectorAll('button.b')) if(b.scrollHeight>b.clientHeight+3||b.scrollWidth>b.clientWidth+1) out.push('button text cut off: '+b.textContent);
+                  if(video){ const labels=[...document.querySelectorAll('fieldset label')].filter(l=>l.offsetWidth); const last=labels.pop().getBoundingClientRect(), q=box('#quality'), t=box('#type'), h=box('#help'); document.querySelector('#type').value='original'; const w=box('#help');
+                    if(last.height>24||w.left<last.right-6) out.push('no room for the question mark'); if(t.right>q.left||h.right>t.left) out.push('file type overlaps');
+                    if(new Set([...document.querySelectorAll('main fieldset')].map(f=>Math.round(f.getBoundingClientRect().right))).size>1) out.push('boxes uneven');
+                    document.querySelector('#help').click(); const a=box('#about'), m=box('#help'); if(a.left<0||a.right>innerWidth||a.bottom>innerHeight||a.width<250||a.top<m.bottom) out.push('explanation outside window');
+                    if(getComputedStyle(document.querySelector('#about')).backgroundColor!='rgb(255, 255, 255)') out.push('explanation not white'); }
                   if(document.querySelector('#clear').getBoundingClientRect().bottom>box('#queue').bottom+1) out.push('queue buttons spill out');
                   if(!document.querySelector('#coverbox').hidden){const c=box('#coverbox'), q=box('#quality'), fs=[...document.querySelectorAll('main fieldset')].map(f=>Math.round(f.getBoundingClientRect().right));
                     if(new Set(fs).size>1) out.push('boxes uneven '+fs); if(!gone&&c.right>q.left+1) out.push('switch hits quality');

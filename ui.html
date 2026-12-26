@@ -45,7 +45,21 @@
   .sw input:checked + span { background: var(--on); }
   .sw input:checked + span::after { left: 16px; }
   .sw input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
-  #quality.short { width: 84px; min-width: 0; }
+  #quality { min-width: 0; }  /* gives way first when the window is narrow */
+  #quality.short { width: 84px; }
+  main > fieldset { min-width: 0; }
+  #type[hidden], .help[hidden] { display: none; }
+  /* the small question mark, and what it opens: white in every theme */
+  .help { width: 16px; height: 16px; flex: none; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
+          font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
+  .help:hover, .help[aria-expanded=true] { opacity: 1; box-shadow: 0 0 6px var(--hover); }
+  #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid #c3cad4; border-radius: 8px; background: #fff; color: #1c2430;
+          box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
+  #about[hidden] { display: none; }
+  #about::before { content: ""; position: absolute; top: -6px; left: var(--tip); width: 10px; height: 10px; transform: rotate(45deg);
+          border: solid #c3cad4; border-width: 1px 0 0 1px; background: #fff; }
+  #about dt { font-weight: bold; }
+  #about dd + dt { margin-top: 8px; }
   button.b { font: inherit; min-width: 75px; height: 23px; padding: 0 10px; border: 1px solid #003c74;
              border-radius: 3px; background: linear-gradient(#fff, #ecebe5 85%, #d6d0c5); }
   /* what can be clicked answers softly to the mouse; each theme picks its --hover colour */
@@ -57,8 +71,8 @@
   input[type=radio] { border-radius: 50%; transition: box-shadow .15s; }
   label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
   .sw:hover span { filter: brightness(1.12); }
-  #quality { transition: box-shadow .15s, border-color .15s; }
-  #quality:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
+  #quality, #type { transition: box-shadow .15s, border-color .15s; }
+  #quality:hover:enabled, #type:hover { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
   /* the progress line, written like in a terminal; each theme sets its own colours */
   .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
@@ -176,7 +190,10 @@
 <link rel="stylesheet" id="theme" href="themes/deck.css">
 <style>
   /* after the theme, so it wins: small windows give the queue the room */
-  @media (max-width: 510px) { #quality.short { display: none; } }  /* switched off for MP3 anyway */
+  @media (max-width: 510px) {
+    #quality.short { display: none; }  /* switched off for MP3 anyway */
+    .actions button.b { min-width: 0; padding: 0 8px; white-space: nowrap; }
+  }
   @media (max-height: 555px) {
     main { padding-top: 7px; gap: 5px; }
     fieldset { padding-top: 4px; padding-bottom: 6px; }
@@ -218,11 +235,17 @@
     <fieldset>
       <legend>Options</legend>
       <div class="row" style="margin-bottom:8px">
-        <label><input type="radio" name="kind" value="mp4" checked> MP4 video</label>
+        <label><input type="radio" name="kind" value="mp4" checked> Video</label>
         <label><input type="radio" name="kind" value="mp3"> MP3 audio</label>
         <label class="sw" id="coverbox" title="Put the video's picture inside the MP3" hidden>
           <input type="checkbox" id="cover" role="switch" checked><span></span>Save album cover</label>
         <span style="flex:1"></span>
+        <button class="help" id="help" aria-label="About the file types" title="About the file types" aria-expanded="false" aria-controls="about">?</button>
+        <select id="type" aria-label="File type">
+          <option value="mp4" selected>MP4</option>
+          <option value="mkv">MKV</option>
+          <option value="original">Original</option>
+        </select>
         <select id="quality" aria-label="Quality">
           <option value="best">Best available</option>
           <option value="2160">4K (2160p)</option>
@@ -299,6 +322,11 @@
   <div class="edge" data-edge="w"></div><div class="edge" data-edge="e"></div>
   <div class="edge" data-edge="nw"></div><div class="edge" data-edge="ne"></div>
   <div class="edge" data-edge="sw"></div><div class="edge" data-edge="se"></div>
+  <div id="about" role="note" hidden><dl>
+    <dt>MP4</dt><dd>Plays on almost any device or app. Pick this one if you're not sure.</dd>
+    <dt>MKV</dt><dd>Uses the newest formats the site has, often in a smaller file. Best opened in VLC.</dd>
+    <dt>Original</dt><dd>Like MKV, but keeps the site's own file type. On YouTube that's usually WebM, which some players and editors can't open.</dd>
+  </dl></div>
   <div id="ask" hidden>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="asktext">
       <p id="asktext"></p>
@@ -361,7 +389,7 @@
     const text = $("url").value;
     const links = text.split(/\s+/).filter(Boolean);
     if (!links.length) { flash("Paste a link first."); return; }
-    const kind = document.querySelector("[name=kind]:checked").value;
+    const kind = document.querySelector("[name=kind]:checked").value === "mp3" ? "mp3" : $("type").value;
     const quality = $("quality").value;
     let whole = false;
     if (links.some(inPlaylist)) {
@@ -374,6 +402,7 @@
     }
     const added = await api().add(links.map(l => [l, whole && inPlaylist(l)]), kind, quality, $("cover").checked);
     if (added && $("url").value === text) $("url").value = "";
+    if (added && notice.tip) notice.until = 0;
     checkLink();
     $("url").focus();
     refresh();
@@ -406,8 +435,8 @@
   let selected = null, lastActive = null;
   let notice = { id: 0, text: "", until: 0 };
 
-  function flash(text) {
-    notice = { ...notice, text, until: Date.now() + 5000 };
+  function flash(text, tip = false) {
+    notice = { ...notice, text, tip, until: Date.now() + (tip ? 10000 : 5000) };
     draw();
   }
 
@@ -647,7 +676,31 @@
     $("quality").disabled = mp3;
     $("quality").classList.toggle("short", mp3);
     $("coverbox").hidden = !mp3;
+    $("type").hidden = $("help").hidden = mp3;
   });
+
+  // ---- file types ----
+  const TIPS = {
+    mp4: "MP4: plays almost everywhere.",
+    mkv: "MKV: the newest formats the site has. Best opened in VLC.",
+    original: "Original: keeps the file type the site uses. On YouTube that is usually WebM.",
+  };
+  $("type").onchange = () => flash(TIPS[$("type").value], true);
+  function showAbout(open) {
+    $("about").hidden = !open;
+    $("help").setAttribute("aria-expanded", open);
+    if (!open) return;
+    const mark = $("help").getBoundingClientRect(), middle = mark.left + mark.width / 2, wide = $("about").offsetWidth;
+    const left = Math.max(8, Math.min(middle - wide / 2, innerWidth - wide - 8));
+    $("about").style.left = left + "px";
+    $("about").style.top = mark.bottom + 9 + "px";
+    $("about").style.setProperty("--tip", middle - left - 6 + "px");
+  }
+  $("help").onclick = () => showAbout($("about").hidden);
+  // Any click elsewhere closes it, also on things that keep their clicks to themselves.
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#about, #help")) showAbout(false); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") showAbout(false); });
+  addEventListener("resize", () => showAbout(false));
   $("cover").onchange = () => api().set_cover($("cover").checked);
 
   window.addEventListener("pywebviewready", async () => {
