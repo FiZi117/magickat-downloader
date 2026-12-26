@@ -49,11 +49,13 @@
   .sw b { font-weight: inherit; }
   .sw .brief { display: none; }
   #quality, #rate { min-width: 0; }  /* these give way first when the window is narrow */
+  #sounds { display: flex; gap: 6px; width: 148px; min-width: 0; }  /* always as wide as with an MP3, so nothing moves */
   #sound, #rate { padding: 0 2px 0 5px; }
   #rate { width: 84px; }
-  #sound:has(+ #rate:not([hidden])) { width: 58px; }  /* "MP3" is short, which leaves room for the quality */
+  #sound { width: 58px; flex: none; }
+  #sound:has([value=audio]:checked) { width: auto; }
   main > fieldset { min-width: 0; }
-  .row select[hidden] { display: none; }
+  .row select[hidden], #sounds[hidden] { display: none; }
   /* the small question mark, and what it opens: white in every theme */
   .help { width: 16px; height: 16px; flex: none; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
           font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
@@ -252,7 +254,8 @@
           <option value="mkv">MKV</option>
           <option value="original">Original</option>
         </select>
-        <select id="sound" aria-label="File type" hidden>
+        <span id="sounds" hidden>
+        <select id="sound" aria-label="File type">
           <option value="mp3" selected>MP3</option>
           <option value="m4a">M4A</option>
           <option value="wav">WAV</option>
@@ -264,6 +267,7 @@
           <option value="192" selected>192 kbps</option>
           <option value="128">128 kbps</option>
         </select>
+        </span>
         <select id="quality" aria-label="Quality">
           <option value="best">Best available</option>
           <option value="2160">4K (2160p)</option>
@@ -699,7 +703,7 @@
   function showOptions() {
     const sound = audio(), wav = $("sound").value === "wav";
     $("type").hidden = $("quality").hidden = $("aboutvideo").hidden = sound;
-    $("sound").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
+    $("sounds").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
     $("rate").hidden = !sound || $("sound").value !== "mp3";  // only an MP3 has a quality to pick
     $("cover").disabled = wav;
     $("cover").checked = cover && !wav;
