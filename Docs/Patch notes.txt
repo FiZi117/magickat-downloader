@@ -10,6 +10,8 @@ Added
 - MP3s can be 128, 192, 256 or 320 kbps. 192 is still the first choice.
 - Songs get their title, artist and album, if the site knows them.
 - The question mark beside the file types explains them all.
+- The app remembers your folder, and what you picked under Options. If the
+  folder isn't there next time, files go to Downloads.
 Fixed
 - "Open folder" is no longer cut off in small windows.
 

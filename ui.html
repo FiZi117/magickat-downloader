@@ -709,6 +709,18 @@
     $("coverbox").title = wav ? "A WAV file has no place for a cover" : "Put the video's picture inside the song";
   }
   document.querySelectorAll("[name=kind]").forEach(r => r.onchange = showOptions);
+  // The app opens with what was picked last time.
+  const BOXES = ["type", "sound", "quality", "rate"];
+  function showChoices(last) {
+    for (const box of BOXES) if (last[box]) $(box).value = last[box];
+    if (last.kind) document.querySelector(`[name=kind][value=${last.kind}]`).checked = true;
+  }
+  document.querySelector("main").addEventListener("change", e => {
+    if (e.target.name !== "kind" && !BOXES.includes(e.target.id)) return;
+    const now = { kind: audio() ? "mp3" : "mp4" };
+    for (const box of BOXES) now[box] = $(box).value;
+    api().set_choices(now);
+  });
   const TIPS = {
     mp4: "MP4: plays almost everywhere.",
     mkv: "MKV: the newest formats the site has. Best opened in VLC.",
@@ -739,6 +751,7 @@
   window.addEventListener("pywebviewready", async () => {
     showTheme(await api().get_theme());
     cover = await api().get_cover();
+    showChoices(await api().get_choices());
     showOptions();
     $("folder").value = await api().get_folder();
     const poll = async () => { try { await refresh(); } finally { setTimeout(poll, 400); } };

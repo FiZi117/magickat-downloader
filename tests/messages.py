@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by itself. If it doesn't, open it again.","Updated yt-dlp. The app is already the newest version (10.12).",
  "Updated to version 10.12, but yt-dlp couldn't update. Click Update again later.","Updated to version 10.12. See Patch notes for what's new.",
  "Stopped. 112 saved, 13 failed, 375 not downloaded. Click \u21BB to download one.",
+ "Your last folder isn't there, so files go to Downloads for now.",
  "The update was interrupted, so you still have 10.11. Click Update to try again.",
  "Updated yt-dlp. The app's files couldn't be replaced, so you still have the old version. Try again later.","Version 10.12 needs a newer Python. Run setup.bat once, then click Update again.",
  "Updated yt-dlp. Part of the update arrived damaged, so nothing was changed. Try again later.","Updated yt-dlp. The app's page on GitHub can't be found. Ask whoever gave you the app."]
@@ -16,7 +17,7 @@ with sync_playwright() as p:
     for w,h in ((520,570),SMALLEST,(1200,800)):
         for t in THEMES:
             pg=br.new_page(viewport={'width':w,'height':h}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-            pg.add_init_script("window.S={items:[],notice:{id:0,text:''},updating:true,step:'x',version:'10.12',test:true};window.pywebview={api:{get_state:async()=>S,get_cover:async()=>true,get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Downloads',close:async()=>{window.closed_=1}}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
+            pg.add_init_script("window.S={items:[],notice:{id:0,text:''},updating:true,step:'x',version:'10.12',test:true};window.pywebview={api:{get_state:async()=>S,get_cover:async()=>true,get_choices:async()=>({}),get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Downloads',close:async()=>{window.closed_=1}}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
             pg.goto(PAGE); pg.wait_for_timeout(500)
             for mode in ('step','notice'):
                 for i,x in enumerate(TEXTS):

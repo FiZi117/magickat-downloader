@@ -5,7 +5,7 @@ into a temporary folder. Ends with "ALL GOOD" and exit code 0 only if everything
 """
 import os, re, subprocess, sys, time, venv
 from common import APP, HERE, TMP, make_site
-ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'cancel', 'window_ui', 'update')
+ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'choices', 'cancel', 'window_ui', 'update')
 home = TMP / 'venv'; python = home / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 print('Getting ready...', flush=True)
 if not python.exists(): venv.create(home, with_pip=True)

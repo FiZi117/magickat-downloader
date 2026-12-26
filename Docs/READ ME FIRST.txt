@@ -75,6 +75,9 @@ USING IT
   is cut to a square and stored inside the song. A song you already saved is
   not changed, so delete it first if you want it with a cover.
 - Files go to your Downloads folder unless you pick another with "Browse".
+- The app opens with the folder and the options you used last. If that folder
+  isn't there, such as on a USB stick you took out, files go to Downloads
+  until it is back.
 - "Theme" changes the look.
 - Drag any edge or corner of the window to resize it. Double-click the top
   bar for full size, and again to go back.

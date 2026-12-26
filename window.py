@@ -37,6 +37,9 @@ SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smalle
 DARK = ("bubblegum", "nightamp", "deck")
 # What Windows calls each edge of a window.
 EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
+# What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
+CHOICES = {"kind": ("mp4", "mp3"), "type": VIDEO, "sound": AUDIO, "quality": QUALITIES, "rate": BITRATES}
+WRITING = threading.Lock()  # the window can ask for two things at once: one change to the settings at a time
 # What a double-click may open. "Original" can be any of these.
 PLAYABLE = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".flv", ".avi", ".3gp", ".ts",
             ".mp3", ".m4a", ".wav", ".opus", ".ogg", ".flac", ".aac", ".mka")
@@ -47,7 +50,7 @@ class Api:
 
     def __init__(self):
         self._window = None
-        self._folder = str(Path.home() / "Downloads")
+        self._folder = ""      # where files go, once get_folder has looked it up
         self._queue = DownloadQueue()
         self._lock = threading.Lock()  # so nothing can join the queue while an update begins
         self._updating = False
@@ -71,7 +74,7 @@ class Api:
             if self._updating:
                 self._queue.say("Wait for the update to finish.")
                 return False
-            self._queue.add(good, kind, quality, self._folder, bool(cover))
+            self._queue.add(good, kind, quality, self.get_folder(), bool(cover))
         if len(good) < len(links):
             self._queue.say("Some of that wasn't a link, so I skipped it.")
         return True
@@ -102,18 +105,26 @@ class Api:
     # ---- folder, theme, window ----
 
     def get_folder(self):
+        """The folder from last time, or Downloads if there is none or it's gone (a USB stick, for example)."""
+        if not self._folder:
+            last = self._settings().get("folder")
+            there = isinstance(last, str) and os.path.isabs(last) and os.path.isdir(last)
+            if last and not there:  # it stays in the settings, so it's used again once it is back
+                self._queue.say("Your last folder isn't there, so files go to Downloads for now.", sticky=True)
+            self._folder = last if there else str(Path.home() / "Downloads")
         return self._folder
 
     def choose_folder(self):
         kind = webview.FileDialog.FOLDER if hasattr(webview, "FileDialog") else webview.FOLDER_DIALOG
-        picked = self._window.create_file_dialog(kind, directory=self._folder)
+        picked = self._window.create_file_dialog(kind, directory=self.get_folder())
         if picked:
             self._folder = picked[0]
-        return self._folder
+            self._remember(folder=self._folder)
+        return self.get_folder()
 
     def open_folder(self):
         if os.name == "nt":
-            os.startfile(self._folder)
+            os.startfile(self.get_folder())
 
     def _saved(self, item_id):
         """The file of a finished row, or "" (and a message) if it is gone."""
@@ -153,7 +164,8 @@ class Api:
         return data if isinstance(data, dict) else {}
 
     def _remember(self, **changes):
-        SETTINGS.write_text(json.dumps({**self._settings(), **changes}), encoding="utf-8")
+        with WRITING:
+            SETTINGS.write_text(json.dumps({**self._settings(), **changes}), encoding="utf-8")
 
     def get_theme(self):
         theme = self._settings().get("theme")
@@ -168,6 +180,17 @@ class Api:
 
     def set_cover(self, on):
         self._remember(cover=bool(on))
+
+    def get_choices(self):
+        """What was picked under Options last time. Anything this version doesn't know is left out."""
+        return self._known(self._settings().get("choices"))
+
+    def set_choices(self, choices):
+        self._remember(choices=self._known(choices))
+
+    def _known(self, choices):
+        choices = choices if isinstance(choices, dict) else {}
+        return {name: choices[name] for name, allowed in CHOICES.items() if choices.get(name) in allowed}
 
     def start_resize(self, edge):
         if os.name == "nt" and edge in EDGES:
