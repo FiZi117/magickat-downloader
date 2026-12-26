@@ -207,6 +207,7 @@
     #mascot { width: 50px; height: 50px; }
     #ver { margin-bottom: 3px; }
     #queue { gap: 4px; }
+    #about { padding: 8px 13px; line-height: 16px; }
   }
 </style>
 </head>
@@ -287,7 +288,7 @@
       <div class="qfoot">
         <span id="count"></span>
         <button class="b" id="clear" disabled title="Removes everything that is finished. Downloads still to do stay.">Clear list</button>
-        <button class="b" id="stop" disabled>Stop all</button>
+        <button class="b" id="stop" disabled title="Stops every download, but keeps the list. The round arrow starts one again.">Stop all</button>
       </div>
     </fieldset>
     <div class="bar" id="bar" role="progressbar" aria-label="Progress"><span>[</span><i></i><b></b><i></i><span></span></div>
@@ -331,7 +332,7 @@
         <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
         </svg>
       </div><a id="ver" href="#" draggable="false" title="Open the app's page on GitHub"></a></div>
-      <button class="b" id="update">Update</button>
+      <button class="b" id="update" title="Gets the newest version of the app and its download tools. Try this if downloads stop working.">Update</button>
       <button class="b" id="open">Open folder</button>
       <button class="b" id="go">Download</button>
     </div>
@@ -345,7 +346,7 @@
     <dt>MKV</dt><dd>Uses the newest formats the site has, often in a smaller file. Best opened in VLC.</dd>
     <dt>Original</dt><dd>Like MKV, but keeps the site's own file type. On YouTube that's usually WebM, which some players and editors can't open.</dd>
   </dl><dl id="aboutaudio" hidden>
-    <dt>MP3</dt><dd>Plays on everything. Pick this one if you're not sure.</dd>
+    <dt>MP3</dt><dd>Plays on everything. Pick this one if you're not sure. More kbps makes a bigger file, but hardly a better sound.</dd>
     <dt>M4A</dt><dd>Smaller than MP3, and plays on phones, PCs and most cars.</dd>
     <dt>WAV</dt><dd>For editing programs. Very big files that don't sound better, and no cover.</dd>
     <dt>Original</dt><dd>The site's own sound, never converted, so the best you can get. On YouTube that's usually Opus, best opened in VLC.</dd>

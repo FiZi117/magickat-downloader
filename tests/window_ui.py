@@ -39,6 +39,10 @@ with sync_playwright() as p:
     check('double-click opens the video itself, not the folder', [os.path.basename(x) for x in played]==['clip.mp4'] and len(shown)==1, (played,shown))
     row.locator('.show').dblclick(); pg.wait_for_timeout(300); check('two quick clicks on the folder button play nothing', len(played)==1, played); del shown[1:]
     def broken(path): raise OSError('no player')
+    real, played[:] = api._saved, []; endings='mp4 mkv webm mov mp3 m4a wav opus ogg flac'.split()
+    for e in endings: api._saved=lambda i,e=e: f'C:/x/Song.{e}'; api.play_file(1)
+    check('a double-click opens every type', [f.split('.')[-1] for f in played]==endings, played)
+    api._saved=lambda i:'C:/x/Song.exe'; api.play_file(1); pg.wait_for_timeout(600); check('but nothing that is not a video or a song, and says so', len(played)==len(endings) and "couldn't open that file" in status(), (played, status())); api._saved=real; played[:]=['one']; api._queue.say('')
     app.open_file=broken; row.dblclick(); pg.wait_for_timeout(300); check('no player: says so', "couldn't open that file" in status(), status()); app.open_file=played.append
     os.rename(shown[0], shown[0]+'x'); row.locator('.show').click(); pg.wait_for_timeout(300); check('moved file: says so, opens nothing', len(shown)==1 and "isn't there anymore" in status(), status()); row.dblclick(); pg.wait_for_timeout(200); check('nor plays it', len(played)==1, played); os.rename(shown[0]+'x', shown[0])
     check('unknown row is harmless', api.show_file(12345) is None and api.play_file(12345) is None and len(shown)==1 and len(played)==1)
@@ -154,7 +158,9 @@ with sync_playwright() as p:
     pg.click('#clear'); pg.wait_for_timeout(400); check('Clear list removes the stopped ones', states()==[], states())
     # a playlist that is stopped keeps its folder and numbers
     [os.remove(f) for f in glob.glob(f'{OUT}/My*/*')]
-    add(f'{B}/list.rss'); pg.wait_for_timeout(250); pg.click('#stop'); pg.wait_for_timeout(1500); kept=[s for _,s in states()]
+    add(f'{B}/list.rss'); end=time.time()+10
+    while len(api._queue.snapshot()['items'])<2 and time.time()<end: time.sleep(.01)  # these are tiny: stop as soon as they are listed
+    pg.click('#stop'); pg.wait_for_timeout(1500); kept=[s for _,s in states()]
     pg.locator('#list li.stopped .retry').last.click(); pg.wait_for_timeout(300); idle(); check('playlist: rows stay and can be started again', 'stopped' in kept, kept); pg.click('#clear'); pg.click('#stop') if pg.is_enabled('#stop') else None; pg.click('#clear') if pg.is_enabled('#clear') else None
 
     # MP3 of a video already saved as MP4 keeps the MP4; asking again is recognised
@@ -208,7 +214,7 @@ with sync_playwright() as p:
     pg.select_option('#rate','320'); add(f'{B}/clip.mp4'); check('MP3 at 320', asked()[:2]==('mp3','320'), asked()); idle(); pg.click('#clear'); pg.select_option('#rate','192')
     check('a WAV does not change the cover setting', api.get_cover() is True)
     pg.click('#coverbox'); pg.select_option('#sound','wav'); pg.select_option('#sound','m4a'); check('nor turns it back on', not pg.is_checked('#cover') and api.get_cover() is False); pg.click('#coverbox'); pg.select_option('#sound','mp3')
-    pg.click('#help'); text=pg.inner_text('#about'); check('the question mark explains the audio types', all(t in text for t in ('MP3','M4A','WAV','Original','Opus')) and 'MKV' not in text, text); pg.keyboard.press('Escape')
+    pg.click('#help'); text=pg.inner_text('#about'); check('the question mark explains the audio types', all(t in text for t in ('MP3','M4A','WAV','Original','Opus')) and 'More kbps' in text and 'MKV' not in text, text); check('tooltips for Stop all and Update', 'keeps the list' in pg.get_attribute('#stop','title') and 'download tools' in pg.get_attribute('#update','title')); pg.keyboard.press('Escape')
     pg.check('[value=mp4]'); check('and video again', pg.is_visible('#type') and pg.is_visible('#quality') and pg.is_hidden('#sound') and pg.is_hidden('#rate') and pg.is_hidden('#coverbox'))
 
     # the link box turns green for links only

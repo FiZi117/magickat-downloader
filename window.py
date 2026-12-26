@@ -37,6 +37,9 @@ SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smalle
 DARK = ("bubblegum", "nightamp", "deck")
 # What Windows calls each edge of a window.
 EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
+# What a double-click may open. "Original" can be any of these.
+PLAYABLE = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".flv", ".avi", ".3gp", ".ts",
+            ".mp3", ".m4a", ".wav", ".opus", ".ogg", ".flac", ".aac", ".mka")
 
 
 class Api:
@@ -129,11 +132,14 @@ class Api:
     def play_file(self, item_id):
         """Opens a finished download in the person's own player."""
         path = self._saved(item_id)
-        if path.lower().endswith((".mp4", ".mp3")):  # the only kinds this app makes
-            try:
-                open_file(path)
-            except OSError:
-                self._queue.say("Windows couldn't open that file. Use the folder button instead.")
+        if not path:
+            return
+        try:
+            if not path.lower().endswith(PLAYABLE):  # never start anything that isn't a video or a song
+                raise OSError
+            open_file(path)
+        except OSError:
+            self._queue.say("Windows couldn't open that file. Use the folder button instead.")
 
     def open_page(self):
         if updater.REPO:

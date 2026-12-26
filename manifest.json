@@ -87,8 +87,8 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 46340,
-   "sha256": "bb534a0e938f4f84c47202b1629ea6e4487ce37c62d567f8a3dc452abc610294"
+   "size": 46638,
+   "sha256": "b4a83922bbae3fa2319275137d62d150ad4892afc6e2e9db12f762043c9dc75f"
   },
   "uninstall.bat": {
    "size": 2776,
@@ -99,8 +99,8 @@
    "sha256": "5df4005dc00ea81d070824c2b23c20bceb44bb977bd934700e741cc01263301c"
   },
   "window.py": {
-   "size": 11372,
-   "sha256": "fc1b49f0ce41d31c95f2994167df163569eb1cce6a00c1762f1ac01fbfb77026"
+   "size": 11672,
+   "sha256": "a1ad260fac33b31b1ecff820c215d2f65fd0808fddf1f88d0a28e1fb0971db36"
   }
  }
 }
