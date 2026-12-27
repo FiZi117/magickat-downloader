@@ -25,6 +25,7 @@ Changed
 - Lighter: the window only draws what has changed, and nothing while it is
   minimized.
 - Clearer messages when something goes wrong, with what you can do about it.
+- If YouTube refuses a video, the app tries it once more at the end by itself.
 - If a site blocks your PC for a while, the app stops asking it again and
   again, and says so.
 Fixed

@@ -78,14 +78,24 @@ check('without the parts nobody needs', not any('automatic_captions' in i.look.i
 out = fresh(refuse=['/h360.mp4', '/aac.m4a']); add(out, 'both'); r = done(); check('one hiccup of the site: tried again by itself', states() == ['done'] and looks() == ['both'], (r, looks()))
 VIDEOS['live'] = dict(VIDEOS['both'], is_live=True); out = fresh(); add(out, 'live'); r = done(); check('a stream that is still live is refused at once', states() == ['failed'] and 'live right now' in r[0]['error'] and len(looks()) == 1, (r, looks()))
 VIDEOS['p2'] = dict(VIDEOS['live']); out = fresh(); q.add([(f'http://127.0.0.1:{Site.port}/list/n3', True)], 'mp3', '192', str(out)); r = done(); check('also inside a playlist', states() == ['done', 'failed', 'done'] and 'live right now' in r[1]['error'], (r, looks())); VIDEOS['p2'] = dict(VIDEOS['p1'], title='Playlist song 2')
+downloader.SECOND_TRY = .5
 bot = "Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser"
-out = fresh(broken={f'p{n}': [bot] * 3 for n in range(2, 10)}); q.add([(f'http://127.0.0.1:{Site.port}/list/n9', True)], 'mp3', '192', str(out)); q.add([(f'http://localhost:{Site.port}/full.mp4', False)], 'mp4', '1080', str(out)); r = done()
-check('a site that blocks us: after three rows the rest of that site is stopped', states() == ['done'] + ['failed'] * 3 + ['stopped'] * 5 + ['done'] and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) <= 5, (states(), looks()))
+out = fresh(broken={f'p{n}': [bot] * 9 for n in range(2, 10)}); q.add([(f'http://127.0.0.1:{Site.port}/list/n9', True)], 'mp3', '192', str(out)); q.add([(f'http://localhost:{Site.port}/full.mp4', False)], 'mp4', '1080', str(out)); r = done()
+check('a site that blocks us: after six in a row the rest of that site is stopped', states() == ['done'] + ['failed'] * 6 + ['stopped'] * 2 + ['done'] and all('VPN' in x['error'] for x in r[1:7]) and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) <= 8, (states(), looks()))
 
 out = fresh(broken={f'p{n}': [bot] * 3 for n in range(1, 10)}); add(out, *(f'p{n}' for n in range(1, 10)), kind='mp3'); r = done()
-check('the same with nine separate links: asked three times, not nine', states() == ['failed'] * 3 + ['stopped'] * 6 and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) == 3, (states(), looks()))
-out = fresh(broken={f'p{n}': [bot] * 3 for n in (1, 2, 3)}); add(out, 'p1', 'p2', kind='mp3'); done(); q.add([(f'http://localhost:{Site.port}/full.mp4', False)], 'mp4', '1080', str(out)); done(); add(out, 'p3', 'p4', kind='mp3'); r = done()
-check('another site in between does not make it forget', states() == ['failed'] * 2 + ['done', 'failed', 'stopped'], (states(), looks()))
+check('the same with nine separate links: asked six times, not nine', states() == ['failed'] * 6 + ['stopped'] * 3 and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) == 6, (states(), looks()))
+out = fresh(broken={f'p{n}': [bot] * 9 for n in (1, 2, 3)}); add(out, 'p1', 'p2', kind='mp3'); done(); q.add([(f'http://localhost:{Site.port}/full.mp4', False)], 'mp4', '1080', str(out)); done(); add(out, 'p3', kind='mp3'); r = done()
+check('another site in between does not make it forget', states() == ['failed'] * 2 + ['done', 'failed'] and 'blocking' in q.snapshot()['notice']['text'], (states(), looks()))
+# YouTube often refuses one video and gives the next: a refused one gets one more try, after all the others
+out = fresh(broken={'p2': [bot] * 2, 'p4': [bot] * 2}); q.add([(f'http://127.0.0.1:{Site.port}/list/n5', True)], 'mp3', '192', str(out)); until(lambda: any(i.again for i in q._items)); said = q.snapshot()['notice']['text']; r = done()
+check('refused now and then: tried once more at the end, by itself', states() == ['done'] * 5 and looks()[-2:] == ['p2', 'p4'] and 'once more' in said, (states(), looks(), said))
+out = fresh(broken={'p1': [bot]}); add(out, 'p1', 'p2', 'p3'); r = done(); check('the same with separate links', states() == ['done'] * 3 and looks().count('p1') == 2 and looks()[-1] == 'p1', (states(), looks()))
+out = fresh(broken={'p1': [bot] * 9}); add(out, 'p1'); r = done(); check('refused twice: failed, with the reason', states() == ['failed'] and 'VPN' in r[0]['error'] and looks() == ['p1'] * 2, (r, looks()))
+Site.broken = {'p1': [bot]}; q.retry(r[0]['id']); r = done(); check('the round arrow gives it both tries again', states() == ['done'] and looks() == ['p1'] * 4, (r, looks()))
+downloader.SECOND_TRY = 3; out = fresh(broken={'p1': [bot]}); add(out, 'p1'); until(lambda: any(i.again for i in q._items)); waits = states(); add(out, 'p2'); began = time.time(); until(lambda: states()[1] == 'done'); took = time.time() - began; q.stop_all(); time.sleep(3.2)
+check('meanwhile a new link goes first, and Stop all ends the waiting too', waits == ['reading'] and took < 2.5 and states() == ['stopped', 'done'] and looks() == ['p1', 'p2'], (waits, took, states(), looks())); q.start_all(); check('and Start all goes on', done() and states() == ['done'] * 2, rows())
+out = fresh(broken={'p1': [bot]}); add(out, 'p1'); until(lambda: any(i.again for i in q._items)); saved = q.save_rows(); q.remove(rows()[0]['id']); check('closed meanwhile: it is there next time', len(saved) == 1 and saved[0]['url'].endswith('p1') and not q.busy(), saved); downloader.SECOND_TRY = .5
 
 # the block rule: only the site that blocks, all of its addresses, and never the download that is running
 for one, two in (('https://youtu.be/a', 'https://www.youtube.com/watch?v=b'), ('https://m.youtube.com/watch?v=a', 'https://music.youtube.com/watch?v=b'), ('HTTPS://WWW.YouTube.com/a', 'https://youtube.com?x=1'), ('https://vm.tiktok.com/x/', 'https://www.tiktok.com/@a'), ('https://twitter.com/a', 'https://x.com/a')):
@@ -97,8 +107,8 @@ def tubes(ydl, url):  # the first youtube.com row is a real one, the others are 
     if 'youtu' not in url: return usual_look(ydl, url)
     raise ValueError(bot)
 downloader.look_up = tubes; out = fresh(drip=.15); add(out, 'both'); until(lambda: 'downloading' in states()); q._items[0].url = 'https://www.youtube.com/watch?v=1'  # so it counts as one of them
-q.add([(u, False) for u in ('https://youtu.be/2', 'https://m.youtube.com/watch?v=3', 'https://www.youtube.com/watch?v=4', 'https://youtu.be/5', f'http://localhost:{Site.port}/full.mp4')], 'mp4', '1080', str(out)); until(lambda: 'stopped' in states()); running = states()[0]; r = done(); downloader.look_up = usual_look
-check('three refusals on three addresses of one site: its other rows stop, the running one and other sites go on', running in ('downloading', 'processing') and states() == ['done'] + ['failed'] * 3 + ['stopped', 'done'] and 'youtube.com is blocking' in q.snapshot()['notice']['text'], (running, r, q.snapshot()['notice']))
+q.add([(u, False) for u in ('https://youtu.be/2', 'https://m.youtube.com/watch?v=3', 'https://www.youtube.com/watch?v=4', *(f'https://youtu.be/{n}' for n in range(5, 9)), f'http://localhost:{Site.port}/full.mp4')], 'mp4', '1080', str(out)); until(lambda: 'stopped' in states()); running = states()[0]; r = done(); downloader.look_up = usual_look
+check('six refusals on three addresses of one site: its other rows stop, the running one and other sites go on', running in ('downloading', 'processing') and states() == ['done'] + ['failed'] * 6 + ['stopped', 'done'] and 'youtube.com is blocking' in q.snapshot()['notice']['text'], (running, r, q.snapshot()['notice']))
 
 # videos in pieces: HLS and DASH, with pieces that fail once, stay away, or an internet that is gone for a moment
 def frames(path): return int(subprocess.run(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.split()[0].strip(','))

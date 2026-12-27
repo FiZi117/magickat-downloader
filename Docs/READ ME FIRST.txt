@@ -89,8 +89,10 @@ USING IT
 - Works with YouTube, TikTok and Instagram videos, and with many other sites
   such as X, Facebook, SoundCloud and Twitch clips. Photo posts and private
   accounts are not supported.
-- If a site blocks your PC because it got too many requests, the app stops its
-  other downloads and says so. Wait a few hours, then click "Start all".
+- YouTube sometimes refuses a video and asks for proof that you're not a bot. The
+  app tries it once more at the end by itself. A VPN makes this worse, so turn it
+  off. If a site refuses everything, the app stops its other downloads and says
+  so. Wait a few hours, then click "Start all".
 - Files go to your Downloads folder unless you pick another with "Browse".
 - The app opens with the folder and the options you used last. If that folder
   isn't there, such as on a USB stick you took out, new files go to Downloads

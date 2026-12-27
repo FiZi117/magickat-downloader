@@ -55,9 +55,10 @@ UNFINISHED = ("reading", "waiting", "downloading", "processing")
 KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover")  # what save_rows() keeps
 MAX_ROWS = 5000  # most rows taken back from a file
 
-BOT = "The site wants proof that you're not a bot, so it is blocking this PC for now. Wait a few hours, then try again."
+BOT = "The site wants proof that you're not a bot, so it refused this one. Turn off your VPN if you use one, and try again later."
 TOO_MUCH = "The site got too many requests from here and wants a break. Wait an hour or two, then try again."
-BLOCKED = (BOT, TOO_MUCH)
+BLOCKED = {BOT: 6, TOO_MUCH: 3}  # after so many in a row, the app leaves that site alone
+SECOND_TRY = 20  # seconds before a refused video is tried once more. YouTube often refuses one and gives the next.
 UNKNOWN = "Something went wrong that the app doesn't know. Click Update, then try again."
 FULL = "The drive is full. Make some room and try again, or pick another folder and paste the link again."
 NO_FFMPEG = "FFmpeg is missing, and the app can't work without it. Close the app, run setup.bat in its folder, then try again."
@@ -453,6 +454,7 @@ class Item:
     look: Look | None = None  # what the reader found out, until the download uses it
     looking: bool = False    # the reader is looking ahead at this row right now
     looked: bool = False     # it did that once already
+    again: bool = False      # the site refused it, so it gets a second try after everything else
     known: bool = False      # the site has answered for this download, so the reader may ask about the next row
 
     def tag(self):
@@ -507,6 +509,7 @@ class DownloadQueue:
         self._closing = False      # the app is about to end, so nothing long may begin
         self._litter = set()       # working files of rows that are gone
         self._look_ahead = True    # off after an error, until something was saved again
+        self._calm = 0             # no second tries before this moment
         self._refused = {}         # site -> how often in a row it blocked us
         self._saver = threading.Thread(target=self._work, args=(self._save_next,), daemon=True)
         threading.Thread(target=self._work, args=(self._read_next,), daemon=True).start()
@@ -548,12 +551,15 @@ class DownloadQueue:
         """Stops everything, but leaves the rows, so each can still be downloaded with its retry button."""
         self._stop(lambda i: True)
 
-    def _stop(self, matches):
+    def _stop(self, matches, reason=""):
+        """The reason is for rows that a site has refused already."""
         with self._changed:
             for at, i in enumerate(self._items):
                 if i.state in UNFINISHED and matches(i):
                     # The workers let go of the old item; the list keeps a fresh one in its place.
-                    self._items[at] = replace(i, state="stopped", percent=0, speed=0, eta=0, part="", error="",
+                    refused = reason if i.again else ""
+                    self._items[at] = replace(i, state="failed" if refused else "stopped", again=False,
+                                              percent=0, speed=0, eta=0, part="", error=refused,
                                               got="", ext="", fetched=False, bare=False, path="", look=None,
                                               looking=False, looked=False, known=False)
                     self._let_go(i)
@@ -594,7 +600,7 @@ class DownloadQueue:
             for i in self._items:
                 if matches(i) and i.state in ("failed", "stopped"):
                     i.state, i.error, i.percent, i.got, i.ext = ("waiting" if i.read else "reading"), "", 0, "", ""
-                    i.bare, i.path, i.look, i.looked, i.fetched = False, "", None, False, False
+                    i.bare, i.path, i.look, i.looked, i.fetched, i.again = False, "", None, False, False, False
                     self._new_batch_if_idle(besides=i)
                     i.batch = self._batch
             self._changed.notify_all()
@@ -652,6 +658,33 @@ class DownloadQueue:
                 item.percent = 100
             self._changed.notify_all()
 
+    def _second_chance(self, item, reason):
+        """Puts a refused row back, for one more try when the others are done. False if it had that already."""
+        with self._changed:
+            if reason != BOT or item.again or item.cancelled or self._closing:
+                return False
+            item.again, item.state = True, "waiting" if item.read else "reading"
+            item.percent, item.speed, item.eta, item.part, item.look, item.looked = 0, 0, 0, "", None, False
+            self._calm = time.monotonic() + SECOND_TRY
+            self.say(f"{site_of(item.url)} refused a video. I'll try it once more at the end.")
+            self._changed.notify_all()
+        wake = threading.Timer(SECOND_TRY + 0.1, self._wake)
+        wake.daemon = True
+        wake.start()
+        return True
+
+    def _wake(self):
+        with self._changed:
+            self._changed.notify_all()
+
+    def _next_in_line(self):
+        """The first row still to do. Refused ones come last, and not right away."""
+        to_do = [i for i in self._items if i.state in UNFINISHED]
+        first = next((i for i in to_do if not i.again and i.state in ("reading", "waiting")), None)
+        if first or not to_do or not all(i.again for i in to_do) or time.monotonic() < self._calm:
+            return first
+        return next((i for i in to_do if i.state in ("reading", "waiting")), None)
+
     def _work(self, step):
         """A worker never ends, whatever goes wrong: without it the list would stand still until the app is opened again."""
         while True:
@@ -664,6 +697,7 @@ class DownloadQueue:
         with self._changed:
             item = self._changed.wait_for(self._next_look)
             ahead = item.looking = item.state == "waiting"
+        again = False
         try:
             if ahead:
                 self._read_ahead(item)
@@ -674,13 +708,15 @@ class DownloadQueue:
                 self._look_ahead = False
             else:
                 reason = explain(str(error))
-                self._finish(item, "failed", reason)
+                again = self._second_chance(item, reason)
+                if not again:
+                    self._finish(item, "failed", reason)
                 if not item.cancelled:
                     self._mind_blocks(item, reason)  # separate links are refused here, not in the download
         finally:
             with self._changed:
                 item.looking = False
-                if item.state == "reading":  # nothing above has settled it, and it must not be read for ever
+                if item.state == "reading" and not again:  # nothing above has settled it, and it must not be read for ever
                     self._finish(item, "failed", UNKNOWN)
                 self._changed.notify_all()
 
@@ -688,10 +724,13 @@ class DownloadQueue:
         """A new link, or else the row that comes after the one that is downloading."""
         ahead = None
         for i in self._items:
-            if i.state == "reading":
+            if i.state == "reading" and not i.again:
                 return i
-            if i.state == "waiting" and not ahead:
+            if i.state == "waiting" and not i.again and not ahead:
                 ahead = i
+        last = self._next_in_line()
+        if last and last.state == "reading":  # a link that was refused, and now gets its second try
+            return last
         now = self._saving
         if not (ahead and now and now.known and self._look_ahead) or ahead.looked or ahead.whole or ahead.look and ahead.look.fresh():
             return None
@@ -782,7 +821,7 @@ class DownloadQueue:
         """The first row still to do, but only once the reader has finished with it."""
         if self._closing:
             return None
-        first = next((i for i in self._items if i.state in ("reading", "waiting")), None)
+        first = self._next_in_line()
         return first if first and first.state == "waiting" else None
 
     def _save_next(self):
@@ -823,7 +862,8 @@ class DownloadQueue:
                 self._saving = None
                 if item.cancelled:  # perhaps only just now, and then something was kept for a retry
                     self._litter |= files
-                self._finish(item, state, reason)  # nobody sees this one if it was cancelled
+                if not (state == "failed" and self._second_chance(item, reason)):
+                    self._finish(item, state, reason)  # nobody sees this one if it was cancelled
         if not item.cancelled:
             self._look_ahead = self._look_ahead or state == "done"
             self._mind_blocks(item, reason)
@@ -833,11 +873,11 @@ class DownloadQueue:
         site = site_of(item.url)
         with self._changed:  # the reader and the downloader both count
             self._refused[site] = self._refused.get(site, 0) + 1 if reason in BLOCKED else 0
-            if self._refused[site] < 3:
+            if self._refused[site] < BLOCKED.get(reason, 1):
                 return
             self._refused[site] = 0
-            self._stop(lambda i: site_of(i.url) == site and i is not self._saving)  # that one did get through
-            self.say(f"{site} is blocking this PC for now, so I stopped its other downloads. Try again in a few hours.")
+            self._stop(lambda i: site_of(i.url) == site and i is not self._saving, reason)  # that one did get through
+            self.say(f"{site} is blocking this PC for now, so I stopped its other downloads. Turn off your VPN if you use one, or wait a few hours.")
 
     def _download(self, item, files, look=None):
         def unwanted():

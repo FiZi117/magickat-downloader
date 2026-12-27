@@ -72,7 +72,7 @@ TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by
  "The update was interrupted, so you still have 10.11. Click Update to try again. Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
  "Your settings couldn't be saved. Try again in a moment.",
  "That isn't a video or a song, so it wasn't opened. Use the folder button instead.","Windows couldn't open that file. Use the folder button instead.",
- "www.instagram.com is blocking this PC for now, so I stopped its other downloads. Try again in a few hours.",
+ "www.instagram.com is blocking this PC for now, so I stopped its other downloads. Turn off your VPN if you use one, or wait a few hours.",
  "Instagram wouldn't share this post. It may be private or need a login. Try Update, then again.",*(text for _,text in REASONS)]
 # far too long for the line: the box must stay as it is, and all of it is in the explanation
 TOO_LONG=["Something the site said that nobody has seen before, word for word. "*4,"x"*250]
