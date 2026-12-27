@@ -55,8 +55,8 @@
    "sha256": "80f970c14230bcf182dff10beed1f0c38105aa7d59dac3071ee55f42cbb2f1f6"
   },
   "themes/bubblegum.css": {
-   "size": 2033,
-   "sha256": "9a099084fb2049f09e4fa5f930adbaf2bd3ada0f76c5996acf676eac9ab66d90"
+   "size": 2416,
+   "sha256": "0887939eca7b982cf9126a6daf0708a96260f05c964334435539249ac9466e1f"
   },
   "themes/chrome.css": {
    "size": 2260,
@@ -67,8 +67,8 @@
    "sha256": "04519a0e20fb8909e20736cceba0c05da33c22178c126b2cd064cfb94986c42c"
   },
   "themes/deck.css": {
-   "size": 1398,
-   "sha256": "11dcb30fe33f269192d371c05ee96ab3f16b1255fd988d757e33e2926aca58d5"
+   "size": 1781,
+   "sha256": "31aef17183ad34748e92c71867b615f1082e438cf2eca9d0511f22812c7232c4"
   },
   "themes/lime.css": {
    "size": 1814,
@@ -79,8 +79,8 @@
    "sha256": "a896acc631b281c45a514ab50417a6112f3fb17731600e6af3dc09fae525d3b1"
   },
   "themes/nightamp.css": {
-   "size": 1846,
-   "sha256": "7271970a67391ed927a64d4a91e34135f06ca9e61198fabd018f98fc9e678d1b"
+   "size": 2229,
+   "sha256": "9fa28e986fb87391fdc833fa63f73741fe7cdd7b76e20dbbc08e04685571bbb4"
   },
   "themes/plain.css": {
    "size": 1155,
@@ -95,8 +95,8 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 109056,
-   "sha256": "3ca96712c5b717e165dc117774850472e2282edfae8a3da6c8b43f5e38a63c2a"
+   "size": 110082,
+   "sha256": "491c46353d5c6fd34012955977916104c09b1ea1525b5fbfad195ec4babc69ab"
   },
   "uninstall.bat": {
    "size": 2833,

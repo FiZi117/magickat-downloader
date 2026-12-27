@@ -16,3 +16,5 @@ button.b{border-radius:14px;height:28px;color:#fff;border-color:#6d8fc8;backgrou
 #ver{--ver:#a3a9b4}
 .title{--glow:#39a0ff;--glow-x:#ff5a3c}
 body{--hover:#39a0ff}
+/* what opens on top of the window is dark too */
+body{--pop:#12203a;--pop-ink:#e8f0fc;--pop-text:#e8f0fc;--pop-soft:#a3b6d3;--pop-edge:#4a6ca5;--pop-rim:#4a6ca5;--pop-frame:#4a6ca5;--pop-ask:#12203a;--pop-line:#4a6ca5;--pop-rule:#2a3c5e;--pop-box:#0a1426;--pop-key:#1d3054;--pop-over:#294471;--pop-down:#365891;--pop-low:#0c172b;--pop-main:#2f7de0;--pop-pick:#2a68bd;--pop-on:#fff}

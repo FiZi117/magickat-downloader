@@ -5,6 +5,10 @@
 <title>Magickat Downloader</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* what opens on top of the window: panels, explanations, the menu, notes and questions. The dark themes have their own colors for them */
+  :root { --pop: #fff; --pop-ink: #1c2430; --pop-text: #000; --pop-soft: #5a6675; --pop-edge: #c3cad4; --pop-rim: #667; --pop-frame: #334; --pop-ask: #f4f4f4;
+          --pop-line: #9aa7b8; --pop-rule: #e3e7ec; --pop-box: #fff; --pop-key: #f3f6fa; --pop-over: #dce9fb; --pop-down: #b9d3f7; --pop-low: #eef4fc;
+          --pop-main: #2f7de0; --pop-pick: #316ac5; --pop-on: #fff; }
   html, body { height: 100%; overflow: hidden; }
   body { font: 12px Tahoma, "DejaVu Sans", sans-serif; color: #000; background: #0855dd;
          padding: 0 3px 3px; display: flex; flex-direction: column; user-select: none; }
@@ -37,37 +41,37 @@
           transition: box-shadow .15s, background-color .15s; }
   #cut svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; pointer-events: none; }
   #cut:hover { box-shadow: 0 0 6px var(--hover); }
-  #cut.on { background: #2f7de0; border-color: #2f7de0; color: #fff; box-shadow: 0 0 8px 1px #2f7de0; }
-  #trim { position: fixed; z-index: 11; width: 300px; padding: 12px 14px; border: 1px solid #c3cad4; border-radius: 8px; background: #fff; color: #1c2430;
+  #cut.on { background: var(--pop-main); border-color: var(--pop-main); color: var(--pop-on); box-shadow: 0 0 8px 1px var(--pop-main); }
+  #trim { position: fixed; z-index: 11; width: 300px; padding: 12px 14px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
   #trim[hidden] { display: none; }
   #trim::before { content: ""; position: absolute; top: -6px; left: var(--tip); width: 10px; height: 10px; transform: rotate(45deg);
-          border: solid #c3cad4; border-width: 1px 0 0 1px; background: #fff; }
+          border: solid var(--pop-edge); border-width: 1px 0 0 1px; background: var(--pop); }
   #trim h2 { display: flex; justify-content: space-between; margin-bottom: 9px; font-size: 13px; }
-  #trim h2 span { font-weight: normal; font-size: 12px; color: #5a6675; }
+  #trim h2 span { font-weight: normal; font-size: 12px; color: var(--pop-soft); }
   #trim .times { display: flex; align-items: center; gap: 7px; }
   #trim .times label { display: contents; }
-  #trim .times input { all: unset; box-sizing: border-box; width: 62px; height: 26px; border: 1px solid #9aa7b8; border-radius: 4px; background: #fff; color: #1c2430;
+  #trim .times input { all: unset; box-sizing: border-box; width: 62px; height: 26px; border: 1px solid var(--pop-line); border-radius: 4px; background: var(--pop-box); color: var(--pop-ink);
           text-align: center; font: 13px/24px "Segoe UI", "Open Sans", sans-serif; cursor: text; }
-  #trim .times input.here { border-color: #2f7de0; box-shadow: 0 0 0 2px #2f7de044; }
+  #trim .times input.here { border-color: var(--pop-main); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pop-main) 27%, #0000); }
   #trim .times input.odd { border-color: #c0271a; box-shadow: 0 0 0 2px #c0271a33; }
-  #length { margin-left: auto; color: #5a6675; white-space: nowrap; }
+  #length { margin-left: auto; color: var(--pop-soft); white-space: nowrap; }
   #trim .steps { display: flex; gap: 14px; margin-top: 10px; }
   #trim .steps > div { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-  #trim .steps button { all: unset; display: block; box-sizing: border-box; width: 17px; height: 14px; border: 1px solid #b4bfcc; border-radius: 3px 3px 0 0; background: #f3f6fa; color: #1c2430;
+  #trim .steps button { all: unset; display: block; box-sizing: border-box; width: 17px; height: 14px; border: 1px solid var(--pop-line); border-radius: 3px 3px 0 0; background: var(--pop-key); color: var(--pop-ink);
           text-align: center; font: bold 12px/11px "Segoe UI", "Open Sans", sans-serif; }
   #trim .steps button + button { border-top: 0; border-radius: 0 0 3px 3px; }
-  #trim .steps button:hover { background: #dce9fb; }
-  #trim .steps button:active { background: #b9d3f7; }
-  #trim p { margin: 8px 0 10px; color: #5a6675; }
-  #trim .foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; border-top: 1px solid #e3e7ec; padding-top: 10px; }
-  #trim .sw { margin: 0 auto 0 0; color: inherit; font: inherit; --on: #2f7de0; }
-  #trim .foot button { all: unset; box-sizing: border-box; height: 25px; padding: 0 12px; border: 1px solid #9aa7b8; border-radius: 4px; background: #fff; color: #1c2430;
+  #trim .steps button:hover { background: var(--pop-over); }
+  #trim .steps button:active { background: var(--pop-down); }
+  #trim p { margin: 8px 0 10px; color: var(--pop-soft); }
+  #trim .foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; border-top: 1px solid var(--pop-rule); padding-top: 10px; }
+  #trim .sw { margin: 0 auto 0 0; color: inherit; font: inherit; --on: var(--pop-main); }
+  #trim .foot button { all: unset; box-sizing: border-box; height: 25px; padding: 0 12px; border: 1px solid var(--pop-line); border-radius: 4px; background: var(--pop); color: var(--pop-ink);
           font: 12px/23px "Segoe UI", "Open Sans", sans-serif; }
-  #trim .foot button:hover { background: #eef3fa; }
-  #trim .foot #trimok { background: #2f7de0; border-color: #2f7de0; color: #fff; }
-  #trim .foot #trimok:hover { background: #2469c4; }
-  #trim button:focus-visible { outline: 2px solid #2f7de0; outline-offset: 1px; }
+  #trim .foot button:hover { background: var(--pop-over); }
+  #trim .foot #trimok { background: var(--pop-main); border-color: var(--pop-main); color: var(--pop-on); }
+  #trim .foot #trimok:hover { background: color-mix(in srgb, var(--pop-main) 82%, #000); }
+  #trim button:focus-visible { outline: 2px solid var(--pop-main); outline-offset: 1px; }
   /* a link is being dragged over the window: this is where it will land */
   #url.drop { outline: 2px dashed var(--hover); outline-offset: 1px; box-shadow: 0 0 12px 2px var(--hover); }
   label { display: flex; align-items: center; gap: 4px; margin-right: 3px; white-space: nowrap; }
@@ -98,11 +102,11 @@
   .help { width: 16px; height: 16px; flex: none; margin-left: auto; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
           font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
   .help:hover, .help[aria-expanded=true] { opacity: 1; box-shadow: 0 0 6px var(--hover); }
-  #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid #c3cad4; border-radius: 8px; background: #fff; color: #1c2430;
+  #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
   #about[hidden], #about dl[hidden] { display: none; }
   #about::before { content: ""; position: absolute; top: -6px; left: var(--tip); width: 10px; height: 10px; transform: rotate(45deg);
-          border: solid #c3cad4; border-width: 1px 0 0 1px; background: #fff; }
+          border: solid var(--pop-edge); border-width: 1px 0 0 1px; background: var(--pop); }
   #about dt { font-weight: bold; }
   #about dd + dt { margin-top: 8px; }
   button.b { font: inherit; min-width: 75px; height: 23px; padding: 0 10px; border: 1px solid #003c74;
@@ -130,14 +134,14 @@
   .actions { justify-content: flex-end; margin-top: auto; }
   .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid #7a8899;
                border-radius: 4px; background: #fffffff0; color: #123; text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
-  #menu { position: fixed; top: 32px; right: 73px; z-index: 10; background: #fff; border: 1px solid #667; box-shadow: 2px 3px 8px #0006; padding: 2px; }
+  #menu { position: fixed; top: 32px; right: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
   #menu[hidden] { display: none; }
-  #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: #000; padding: 5px 8px; }
-  #menu button:hover { background: #316ac5; color: #fff; }
+  #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
+  #menu button:hover { background: var(--pop-pick); color: var(--pop-on); }
   #menu button[aria-checked=true]::after { content: "\2713"; float: right; }
-  #menu button:focus-visible { background: #316ac5; color: #fff; outline: none; }
+  #menu button:focus-visible { background: var(--pop-pick); color: var(--pop-on); outline: none; }
   /* the list of file types and the small explanations look like the theme menu */
-  #tip { position: fixed; z-index: 10; background: #fff; color: #000; border: 1px solid #667; box-shadow: 2px 3px 8px #0006; padding: 2px;
+  #tip { position: fixed; z-index: 10; background: var(--pop); color: var(--pop-text); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px;
                  font: 12px Tahoma, "DejaVu Sans", sans-serif; }
   #tip[hidden] { display: none; }
   #tip { z-index: 15; max-width: 290px; max-height: calc(100vh - 8px); overflow: hidden; padding: 4px 8px 5px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
@@ -292,10 +296,10 @@
   .goals .not .badge { filter: grayscale(1); opacity: .42; }
   .goals .not b { opacity: .75; }
   /* what is earned is told once, above the line for messages: no button is under it */
-  #toast { position: fixed; z-index: 14; right: 14px; width: 262px; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid #c3cad4; border-radius: 8px;
-          background: linear-gradient(#fff, #eef4fc); color: #1c2430; box-shadow: 0 5px 20px #0008; font: 11px/14px "Segoe UI", "Open Sans", sans-serif; cursor: pointer; animation: arrive .35s ease-out; }
+  #toast { position: fixed; z-index: 14; right: 14px; width: 262px; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid var(--pop-edge); border-radius: 8px;
+          background: linear-gradient(var(--pop), var(--pop-low)); color: var(--pop-ink); box-shadow: 0 5px 20px #0008; font: 11px/14px "Segoe UI", "Open Sans", sans-serif; cursor: pointer; animation: arrive .35s ease-out; }
   #toast[hidden] { display: none; }
-  #toast small { display: block; font-size: 10px; line-height: 13px; color: #5a6675; }
+  #toast small { display: block; font-size: 10px; line-height: 13px; color: var(--pop-soft); }
   #toast b { display: block; font-size: 13px; line-height: 17px; }
   #toast .badge { width: 40px; height: 40px; }
   @keyframes arrive { from { transform: translateY(14px); opacity: 0; } }
@@ -318,7 +322,7 @@
   /* small question box */
   #ask { position: fixed; inset: 0; z-index: 20; background: #0006; display: flex; align-items: center; justify-content: center; }
   #ask[hidden] { display: none; }
-  .dialog { width: 360px; background: #f4f4f4; color: #111; border: 1px solid #334; border-radius: 6px;
+  .dialog { width: 360px; background: var(--pop-ask); color: var(--pop-text); border: 1px solid var(--pop-frame); border-radius: 6px;
           box-shadow: 0 8px 26px #0008; padding: 14px; font: 12px Tahoma, "DejaVu Sans", sans-serif; }
   .dialog p { margin-bottom: 14px; line-height: 17px; }
   .dialog .row { justify-content: flex-end; }
