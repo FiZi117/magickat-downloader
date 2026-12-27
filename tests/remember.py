@@ -11,7 +11,7 @@ def settings(): return json.loads(app.SETTINGS.read_text(encoding='utf-8')) if a
 def write(**what): app.SETTINGS.write_text(json.dumps(what), encoding='utf-8')
 
 print('--- the types and qualities')
-check('the names both sides agreed on', VIDEO == ('mp4', 'mkv', 'original') and AUDIO == ('mp3', 'm4a', 'wav', 'audio') and SOUNDS == ('320', '256', '192', '128') and downloader.DEFAULT_SOUND == '192' and downloader.DEFAULT_QUALITY == '1080', (VIDEO, AUDIO, SOUNDS))
+check('the names both sides agreed on', VIDEO == ('mp4', 'mkv', 'original', 'gif') and AUDIO == ('mp3', 'm4a', 'wav', 'audio') and SOUNDS == ('320', '256', '192', '128') and downloader.DEFAULT_SOUND == '192' and downloader.DEFAULT_QUALITY == '1080', (VIDEO, AUDIO, SOUNDS))
 api = app.Api(); check('at first: nothing remembered, so the page shows its usual ones', api.get_choices() == {}, api.get_choices())
 write(theme='xp', cover=False); api.set_choices(dict(kind='mp3', sound='audio')); check('a choice is remembered, and the rest stays', app.Api().get_choices() == dict(kind='mp3', sound='audio') and settings()['theme'] == 'xp' and settings()['cover'] is False, settings())
 odd = [dict(kind=k) for k in ('exe', '', None, 5, ['mp4'], {}, 'MP4', 'mkv')] + [dict(type='mp3'), dict(sound='mkv'), dict(quality='999'), dict(quality=720), dict(quality=['720']), dict(rate='192k'), dict(rate={'a': 1}), dict(something='else')]

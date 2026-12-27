@@ -166,7 +166,7 @@ check('an older way of naming the artist', downloader.song_details(dict(title='S
 # ---- names and "already saved", all in one folder
 title = 'Žuti Čamac - Little Song (Official Video)'; out = Path(folder('kinds/names'))
 first = {kind: run('both', kind, out=out) for kind in VIDEO + AUDIO}
-want = [f'{title}.{e}' for e in ('m4a', 'mkv', 'mp3', 'mp4', 'opus', 'wav', 'webm')]
+want = [f'{title} (0.00-0.15).gif'] + [f'{title}.{e}' for e in ('m4a', 'mkv', 'mp3', 'mp4', 'opus', 'wav', 'webm')]
 check('one clean name per type', names(out) == want and not any(r['existed'] for r in first.values()), (names(out), first))
 again = {kind: run('both', kind, out=out) for kind in VIDEO + AUDIO}
 check('everything again: already saved, nothing added', all(r['existed'] and r['saved'] for r in again.values()) and names(out) == want, {k: r['existed'] for k, r in again.items()})
@@ -201,7 +201,7 @@ for kind, quality, name, yes in (('mp4', '1080', ' 360p.mp4', True), ('mp3', '19
 twin = Path(folder('kinds/twins')); VIDEOS['twin'] = dict(VIDEOS['both'])
 for kind in VIDEO + AUDIO: run('both', kind, out=twin)
 rows = {kind: run('twin', kind, out=twin) for kind in VIDEO + AUDIO}
-check('another video with the same title is numbered in every type', names(twin) == sorted(want + [w.replace(title, title + ' (2)') for w in want]), names(twin))
+check('another video with the same title is numbered in every type', names(twin) == sorted(want + [' (2).'.join(w.rsplit('.', 1)) for w in want]), names(twin))
 # more than 99 files with one title (Instagram calls every video "Video by <name>")
 many = Path(folder('kinds/many')); mine = {f'{title}{n}.mp4' for n in [''] + [f' ({n})' for n in range(2, 100)]}
 for name in mine: (many / name).write_text('mine')
@@ -228,7 +228,7 @@ for kind, quality, cover in [(k, '1080', True) for k in VIDEO + AUDIO] + [('mp3'
     q.stop_all(); q.clear_list(); q.add([(url, True)], kind, quality, str(lists), cover)
     while q.busy(): time.sleep(.02)
     rows = q.snapshot()['items']; check(f'playlist as {kind} {quality}', len(rows) == 2 and all(r['state'] == 'done' for r in rows), rows)
-check('playlist folders', names(lists) == sorted(['Made-up list ' + n for n in ('mp4', 'mkv', 'original', 'mp3', 'm4a', 'wav', 'original audio', 'mp3 320 - no cover', 'original 720p', 'original audio - no cover')]), names(lists))
+check('playlist folders', names(lists) == sorted(['Made-up list ' + n for n in ('mp4', 'mkv', 'original', 'gif (0.00-0.15)', 'mp3', 'm4a', 'wav', 'original audio', 'mp3 320 - no cover', 'original 720p', 'original audio - no cover')]), names(lists))
 check('numbered names in them, no pieces left', names(lists / 'Made-up list original') == ['01 - Playlist song 1.webm', '02 - Playlist song 2.webm'] and names(lists / 'Made-up list mp3 320 - no cover') == ['01 - Playlist song 1.mp3', '02 - Playlist song 2.mp3'], names(lists / 'Made-up list original'))
 # 2.12 called them "source": a list that began in such a folder goes on in it
 old = Path(folder('kinds/lists212')); (old / 'Made-up list source').mkdir(); (old / 'Made-up list source audio').mkdir(); (old / 'Made-up list original audio').mkdir()

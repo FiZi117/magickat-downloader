@@ -68,6 +68,7 @@ shown = [round((sum(raw[at:at + 256]) / 256 * 219 / 255 - 4) / 6, 1) for at in r
 row, files = run('short', 'gif', 20, 25, out=path.parent); check('another part of the same video is another GIF', len(files) == 2 and not row['existed'], files)
 row, files = run('short', 'gif', 30, 39, quality='best'); check('at most what was asked, whatever quality was picked', near(probe(files[0])['seconds'], 9, .15))
 row, files = run('short', 'gif', 35, 50); check('the video ends sooner: up to its end', near(probe(files[0])['seconds'], 5, .15), (row, files))
+row, files = run('smp3', 'gif', 0, 5); check('only sound: says so, and nothing is downloaded', row['state'] == 'failed' and row['error'] == downloader.NO_PICTURE and not files and not Site.requests, (row, files, Site.requests))
 row, files = run('unknown', 'gif', 0, 0); check('no part given: the first 15 seconds', near(probe(files[0])['seconds'], 15, .15) and row['cut'] == '0:00 to 0:15', (row, files))
 for w, h, size in ((360, 640, (270, 480)), (320, 240, (320, 240)), (321, 241, (321, 241))):
     ffmpeg(*lavfi(f'testsrc=s={w}x{h}:r=30:d=3'), '-c:v', 'libx264', '-pix_fmt', 'yuv444p', MEDIA / 'odd.mp4'); VIDEOS['odd'] = dict(title='Odd', formats=[f('1', 'odd.mp4', 'avc1', height=h)], duration=3)

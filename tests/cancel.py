@@ -100,7 +100,7 @@ for turn in range(4):
     q.start_all(); end = time.time() + 100
     while q.busy() and time.time() < end: time.sleep(.05)
     free(); time.sleep(.3); pieces = [n for _, _, found in os.walk(OUT) for n in found if '.temp-' in n]
-    check(f'50 fast clicks, turn {turn + 1}: every row is saved, no pieces are left', not q.busy() and {r['state'] for r in rows()} <= {'done'} and not pieces, (rows(), pieces))
+    check(f'50 fast clicks, turn {turn + 1}: every row is saved, no pieces are left', not q.busy() and {r['state'] for r in rows() if r['error'] != downloader.NO_PICTURE} <= {'done'} and not pieces, (rows(), pieces))
 Site.drip, Site.slow = 0, {}
 # the app is closed right after a row was taken off the list: that still tidies up
 OUT = folder('cancel'); Site.drip = .1; q.stop_all(); q.clear_list(); free(); breaks(); q.add([(site + 'p1', False)], 'mp4', '1080', OUT); wait(lambda: len(q._items) == 2 and q._items[1].state == 'downloading' and any('p1' in n for n in os.listdir(OUT)))

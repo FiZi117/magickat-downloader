@@ -64,6 +64,7 @@ BLOCKED = {BOT: 6, TOO_MUCH: 3}  # after so many in a row, the app leaves that s
 SECOND_TRY = 20  # seconds before a refused video is tried once more. YouTube often refuses one and gives the next.
 UNKNOWN = "Something went wrong that the app doesn't know. Click Update, then try again."
 FULL = "The drive is full. Make some room and try again, or pick another folder and paste the link again."
+NO_PICTURE = "This has only sound, so it can't be a GIF. Pick an audio type."
 NO_FFMPEG = "FFmpeg is missing, and the app can't work without it. Close the app, run setup.bat in its folder, then try again."
 # Problems on this PC: asking the site again wouldn't help.
 OUR_SIDE = r"postprocessing|errno 28|winerror 112|no space left|ffmpeg (is )?not|errno 13|winerror 5\b|unable to create directory|live right now"
@@ -78,6 +79,7 @@ REASONS = (
     (r"errno 28|winerror 112|no space left|not enough space", FULL),
     (r"(ffmpeg|ffprobe) (is )?not (found|installed)", NO_FFMPEG),
     (r"unable to obtain file audio codec", "This video has no sound, so there is nothing to save as audio. Pick a video type."),
+    (r"initializing complex filters", NO_PICTURE),  # only GIFs use those
     (r"confirm your age|age.?restricted|inappropriate for some users|age.?verif", "This video has an age limit, and the app can't sign in. Look for another upload of it."),
     (r"(in|from) your (country|location|region)|geo.?restrict", "This video isn't available in your country. Look for another upload of it."),
     (r"premieres? (in|will|on)|(event|stream|premiere) will begin|not currently live|(hasn.t|not yet) started", "This hasn't started yet. Try again when it's over."),
@@ -1220,6 +1222,8 @@ class DownloadQueue:
                     item.name = info["title"]  # a playlist that didn't name its videos
                 self._changed.notify_all()
             refuse_live(info)
+            if item.kind == "gif" and info.get("vcodec") == "none":
+                raise ValueError(NO_PICTURE)
             whole = info.get("duration") or 0
             stop = min(item.end or whole, whole or item.end)
             if part:
