@@ -56,6 +56,14 @@ USING IT
 - MP3 quality: 192 kbps is the usual one. A higher number makes a bigger file,
   but hardly a better sound, because the site's own sound is smaller than that.
   If the site itself has an MP3, you get that one as it is.
+- Only a part: click the scissors beside the link box, set Start and End, then
+  click OK. Type the times, such as 1:05, or use + and - for the box you clicked
+  last. An empty End keeps the rest. It counts for the next download only, and
+  the scissors stay lit until then. A playlist gets that part of each video. The
+  part is in the file's name, such as "Title (1.05-2.30).mp4".
+- GIF: a moving picture without sound, 15 seconds at most. Pick GIF under the
+  file types and choose the part, or use "Make it a GIF" behind the scissors.
+  GIFs are big for what they show, so an MP4 is better for anything longer.
 - Video quality: if a video doesn't have the one you picked, you get the
   closest. 4K files are very big. If Windows' own player won't open a file (4K,
   1440p and some from TikTok), use VLC. "1080p Premium" is a paid YouTube tier

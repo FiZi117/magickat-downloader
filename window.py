@@ -72,8 +72,9 @@ class Api:
 
     # ---- queue ----
 
-    def add(self, links, kind, quality, cover=True):
-        """links is a list of [url, whole_playlist] pairs. Returns True if anything was accepted."""
+    def add(self, links, kind, quality, cover=True, start=0, end=0):
+        """links is a list of [url, whole_playlist] pairs. start and end are the part to save, in seconds; an end
+        of 0 is the end of the video. Returns True if anything was accepted."""
         good = [(url.strip(), bool(whole)) for url, whole in links
                 if url.strip().lower().startswith(("http://", "https://"))]
         if not good or kind not in VIDEO + AUDIO:  # the queue itself puts an odd quality right
@@ -83,7 +84,7 @@ class Api:
             if self._updating:
                 self._queue.say("Wait for the update to finish.")
                 return False
-            self._queue.add(good, kind, quality, self._folder, bool(cover))
+            self._queue.add(good, kind, quality, self._folder, bool(cover), start, end)
         if len(good) < len(links):
             self._queue.say("Some of that wasn't a link, so I skipped it.")
         return True

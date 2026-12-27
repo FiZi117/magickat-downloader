@@ -245,7 +245,7 @@ def choices(app):
 
     # the file types, and what is behind the question mark
     lines = lambda: js("[...document.querySelectorAll('#about dt')].filter(e=>e.getClientRects().length).map(e=>[e.textContent,e.nextElementSibling.textContent])")
-    app.click('#help'); got = lines(); check('the question mark explains the three types for video', [n for n, _ in got] == ['MP4', 'MKV', 'Original'] and all(len(t) > 25 for _, t in got), got); app.shot('real_types.png')
+    app.click('#help'); got = lines(); check('the question mark explains the four types for video', [n for n, _ in got] == ['MP4', 'MKV', 'Original', 'GIF'] and all(len(t) > 25 for _, t in got), got); app.shot('real_types.png')
     app.click('#help'); check('a second click closes it', not app.seen('#about')); app.click('#help'); app.press('Escape'); check('Escape too', not app.seen('#about')); app.click('#help'); app.click('#status'); check('and a click somewhere else', not app.seen('#about') and me.now()[1] == 'mp4')
     me.type('mkv'); check('a type is picked, explained in one line, and remembered', me.now() == ['mp4', 'mkv', '1080', False] and app.text('#status').startswith('MKV: ') and api.get_choices()['type'] == 'mkv', (me.now(), app.text('#status'), api.get_choices()))
     me.quality('720'); check('the quality is remembered', me.now()[2] == '720' == api.get_choices()['quality'], (me.now(), api.get_choices()))
@@ -263,7 +263,7 @@ def choices(app):
     for sort, name, ending, tag in (('video', 'mp4', 'mp4', 'MP4 360p'), ('video', 'mkv', 'mkv', 'MKV 360p'), ('video', 'original', 'webm', 'WebM 360p'), ('audio', 'mp3', 'mp3', 'MP3'), ('audio', 'm4a', 'm4a', 'M4A'),
                                     ('audio', 'wav', 'wav', 'WAV'), ('audio', 'audio', 'opus', 'Opus')):
         me.sort(sort); me.type(name); me.add(S + 'both'); me.idle(); r = me.rows()[-1]; path = api._queue.path_of(r['id'])
-        check(f'{sort} as {name}: saved, and the row says what it is', r['state'] == 'done' and path.endswith('.' + ending) and os.path.exists(path) and js("document.querySelector('#list li:last-child .tag').textContent") == r['tag'] and r['tag'].startswith(tag) and 'cover' not in r['tag'], (r, path))
+        check(f'{sort} as {name}: saved, and the row says what it is', r['state'] == 'done' and path.endswith('.' + ending) and os.path.exists(path) and js("document.querySelector('#list li:last-child .tag').textContent.split(' \u00b7 ')[0]") == r['tag'] and r['size'] == os.path.getsize(path) and r['tag'].startswith(tag) and 'cover' not in r['tag'], (r, path))
     check('seven files, nothing else', len(os.listdir(OUT)) == 7, os.listdir(OUT)); app.shot('real_kinds.png')
 
     # a double-click opens the file, once; one click never does

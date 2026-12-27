@@ -1,6 +1,6 @@
 # Magickat Downloader
 
-A small Windows app that saves videos as MP4 or MKV, or just the sound as MP3, M4A or WAV. Paste a link, press Enter, done. It has a download queue, playlists, album covers and a pile of early-2000s themes.
+A small Windows app that saves videos as MP4 or MKV, or just the sound as MP3, M4A or WAV. Paste a link, press Enter, done. It can save just a part of a video, or turn a few seconds into a GIF. It has a download queue, playlists, album covers and a pile of early-2000s themes.
 
 <p align="center">
   <img src="Docs/screenshot.png" width="520" alt="The Magickat Downloader window: two downloads are done, one is running and one is waiting">

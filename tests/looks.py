@@ -13,7 +13,7 @@ DONE=[it(n,f"0{n} - Song number {n}","done",tag="Opus, no cover" if n%2 else "MK
 KIND="k=>{document.querySelector(`[name=kind][value=${k}]`).checked=true; showOptions()}"
 # what the page looks like right now: {out: everything that is wrong, ...}
 LAYOUT="""()=>{const out=[];const box=s=>document.querySelector(s).getBoundingClientRect(), $$=s=>[...document.querySelectorAll(s)];
-                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url','#help',...(video?['#type','#quality']:['#sound','#rate','#coverbox']),'#folder','#browse','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
+                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url','#cut','#help',...(video?['#type','#quality']:['#sound','#rate','#coverbox']),'#folder','#browse','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
                   for(const n of names){const b=box(n); if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1) out.push(n+' outside window'); if(b.width<8||b.height<4) out.push(n+' collapsed '+Math.round(b.width)+'x'+Math.round(b.height));}
                   const hit=(a,b)=>{const x=box(a),y=box(b);return x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1};
                   for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#mascot',o)) out.push('cat overlaps '+o);
@@ -28,12 +28,19 @@ LAYOUT="""()=>{const out=[];const box=s=>document.querySelector(s).getBoundingCl
                     const pen=document.createElement('canvas').getContext('2d'), all=()=>$$('main fieldset, main label, main button, main select, main input, #bar, #status, #list').filter(e=>e.getClientRects().length&&!e.closest('#list li')).map(e=>{const b=e.getBoundingClientRect();return (e.id||e.textContent.trim())+' '+[b.left,b.top,b.right,b.bottom].map(x=>Math.round(x*2)/2)});
                     const before=all(), T=document.querySelector(video?'#type':'#sound'), Q=document.querySelector(video?'#quality':'#rate'), old=[T.value,Q.value];
                     for(const t of [...T.options].map(o=>o.value)) for(const q of [...Q.options].map(o=>o.value)){ T.value=t; Q.value=q; showOptions(); const moved=all().filter((x,i)=>x!=before[i]); if(moved.length) out.push(t+' '+q+' moves '+moved[0]);
-                      if(!video&&Q.disabled!=(t!='mp3')) out.push(t+' quality box'); if(!video&&(document.querySelector('#cover').disabled!=(t=='wav'))) out.push(t+' cover switch');
+                      if(Q.disabled!=(video?t=='gif':t!='mp3')) out.push(t+' quality box'); if(!video&&(document.querySelector('#cover').disabled!=(t=='wav'))) out.push(t+' cover switch');
                       for(const s of [T,Q]){const c=getComputedStyle(s); pen.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily; const w=pen.measureText(s.selectedOptions[0].text).width, room=s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-20; if(w>room+1) out.push('cut off in its box: '+s.selectedOptions[0].text);} }
                     [T.value,Q.value]=old; showOptions(); }
                   // the question mark and its white panel
                   document.querySelector('#help').click(); { const a=box('#about'), m=box('#help'), p=document.querySelector('#about'); if(a.left<0||a.right>innerWidth||a.bottom>innerHeight||a.width<250||a.top<m.bottom) out.push('explanation outside window');
-                    if(getComputedStyle(p).backgroundColor!='rgb(255, 255, 255)') out.push('explanation not white'); if($$('#about dt').filter(e=>e.getClientRects().length).length!=(video?3:4)) out.push('not every type explained'); } document.querySelector('#help').click();
+                    if(getComputedStyle(p).backgroundColor!='rgb(255, 255, 255)') out.push('explanation not white'); if($$('#about dt').filter(e=>e.getClientRects().length).length!=4) out.push('not every type explained'); } document.querySelector('#help').click();
+                  // the panel to pick a part with, opened by the scissors and by GIF
+                  for(const by of ['cut',...(video?['box']:[])]){ const T=document.querySelector('#type'), old=T.value; if(by=='box') T.value='gif'; showOptions(); openTrim(by); setTime(true,359999); panel.end=null; showTrim();
+                    const p=document.querySelector('#trim'), a=box('#trim'), at=box(by=='box'?'#type':'#cut'); if(a.left<0||a.right>innerWidth||a.bottom>innerHeight||a.top<at.bottom-1&&innerHeight>470) out.push(by+' panel outside window');
+                    if(getComputedStyle(p).backgroundColor!='rgb(255, 255, 255)'||p.scrollWidth>p.clientWidth+1) out.push(by+' panel not white, or too full'); const line=[...p.querySelectorAll('#steps>div')].map(e=>e.getBoundingClientRect()); if(line.length!=4||line.some(b=>b.top!=line[0].top)||line.slice(1).some((b,i)=>b.left<line[i].right+4)) out.push(by+' steps do not fit');
+                    for(const e of p.querySelectorAll('button,input,#hint,#length,h2 *')){ if(!e.getClientRects().length||e.id=='makegif') continue; const b=e.getBoundingClientRect(); if(b.left<a.left+8||b.right>a.right-8||b.bottom>a.bottom-6) out.push(by+' panel: '+(e.id||e.textContent)+' sticks out'); if(e.id=='hint'&&b.height>18) out.push(by+' hint wraps');
+                      if(e.tagName=='BUTTON'){const c=getComputedStyle(e); if(c.color==c.backgroundColor||e.scrollWidth>e.clientWidth+1) out.push(by+' button '+e.textContent)} }
+                    if(document.querySelector('#gifbox').getClientRects().length!=(by=='cut')) out.push(by+' panel: the GIF switch'); closeTrim('back'); part={start:0,end:null,set:false,forGif:false}; T.value=old; showOptions(); showPart(); }
                   if(document.querySelector('#clear').getBoundingClientRect().bottom>box('#queue').bottom+1) out.push('queue buttons spill out');
                   if(!video&&document.querySelector('#coverbox').innerText.trim()!=(innerWidth>(['chrome','bubblegum'].some(t=>document.querySelector('#theme').href.includes(t))?550:519)?'Save album cover':'Cover')) out.push('switch text');
                   { const v=box('#ver'), m=box('#mascot'); if(v.left<m.right || v.bottom>m.bottom || m.bottom-v.bottom>14) out.push('version not beside the cat');
@@ -71,6 +78,7 @@ TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by
  "Updated to version 10.12. See Patch notes for what's new. Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
  "The update was interrupted, so you still have 10.11. Click Update to try again. Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
  "Your settings couldn't be saved. Try again in a moment.",
+ "Only this part of the next download: 10:59:59 to 11:59:59.","Only this part of the next GIF: 10:59:45 to 11:00:00.",
  "That isn't a video or a song, so it wasn't opened. Use the folder button instead.","Windows couldn't open that file. Use the folder button instead.",
  "www.instagram.com is blocking this PC for now, so I stopped its other downloads. Try again in a few hours.",
  "Instagram wouldn't share this post. It may be private or need a login. Try Update, then again.",*(text for _,text in REASONS)]

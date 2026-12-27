@@ -51,7 +51,7 @@ began = time.perf_counter(); q.snapshot(); print('     snapshot of', downloader.
 # ---- a list from 2.12 with its own names for the types, and a wrong one in between
 q.load_rows([{**good, 'kind': k, 'quality': n} for k, n in (('video', '1080'), ('webm', '720'), ('exe', ''), ('mp3', '320'), ('audio', ''), ('mkv', 'best'))])
 check('a list from 2.12: every row is there, and the wrong one goes without a word', [r['tag'] for r in rows(q)] == ['Original 1080p', 'Original 720p', 'MP3 320', 'Original', 'MKV best'] and not q.snapshot()['notice']['text'], (rows(q), q.snapshot()['notice']))
-everything = [(k, n) for k in downloader.VIDEO for n in downloader.QUALITIES] + [('mp3', n) for n in downloader.SOUNDS] + [(k, '') for k in ('m4a', 'wav', 'audio')]
+everything = [(k, n) for k in downloader.VIDEO if k != 'gif' for n in downloader.QUALITIES] + [('mp3', n) for n in downloader.SOUNDS] + [(k, '') for k in ('gif', 'm4a', 'wav', 'audio')]
 q.clear_list(); q.load_rows([{**good, 'kind': k, 'quality': n} for k, n in everything]); kept = q.save_rows(); new = DownloadQueue(); new.load_rows(json.loads(json.dumps(kept)))
 check('every type and quality comes back as it was', [(r['kind'], r['quality']) for r in kept] == everything and new.save_rows() == kept, kept); q.clear_list()
 folder('rows/odd'); q.add([(gone, False)] , 'mp3', '1080', str(OUT / 'odd')); q.add([(gone, False)], 'mp4', '', str(OUT / 'odd')); q.add([(gone, False)], 'm4a', '320', str(OUT / 'odd'), True); q.add([(gone, False)], 'wav', None, str(OUT / 'odd'), True)

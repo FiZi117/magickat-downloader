@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from urllib.parse import urlparse
 
 import yt_dlp
-from yt_dlp.postprocessor import EmbedThumbnailPP, FFmpegPostProcessor, FFmpegVideoRemuxerPP
+from yt_dlp.postprocessor import EmbedThumbnailPP, FFmpegExtractAudioPP, FFmpegPostProcessor, FFmpegVideoRemuxerPP
 from yt_dlp.postprocessor.ffmpeg import FFmpegMergerPP, FFmpegPostProcessorError
 from yt_dlp.utils import DownloadCancelled, PagedList, Popen, prepend_extension
 
@@ -32,7 +32,7 @@ LOOK_AGE = 15 * 60     # seconds; the addresses in a lookup stop working after a
 NAME = "%(title,id).150B.%(ext)s"                    # what a saved file is called
 WORKING_NAME = "%(title,id).150B [%(id)s].%(ext)s"   # what it is called until it is finished
 QUALITIES = ("best", "2160", "1440", "1080", "720", "480", "360", "240", "144")
-VIDEO = ("mp4", "mkv", "original")      # "original" and "audio" are the site's own video and sound, never converted
+VIDEO = ("mp4", "mkv", "original", "gif")  # "original" and "audio" are the site's own video and sound, never converted
 AUDIO = ("mp3", "m4a", "wav", "audio")
 OLD_KINDS = {"video": "original", "webm": "original"}  # what 2.12 called them in its list of downloads
 TYPE_NAMES = {"original": "Original", "audio": "Original", "webm": "WebM", "opus": "Opus"}  # the others are in capitals
@@ -43,7 +43,7 @@ OWN = ("original", "source")  # how the site's own sound is noted inside the fil
 BIG_WAV = ["-rf64", "auto"]   # a WAV of many hours is too big for the usual kind
 # What a click may open: only media, never anything that Windows would run.
 PLAYABLE = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".flv", ".3gp", ".ts", ".mpg", ".ogv", ".wmv",
-            ".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac", ".mka", ".wma", ".aiff")
+            ".gif", ".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac", ".mka", ".wma", ".aiff")
 COVERS = ("mp3", "m4a", "opus", "ogg", "flac")  # the song files that can hold a picture
 SONG_FILES = (*COVERS, "wav", "aiff", "alac", "mka", "wma")  # what a site may offer that already is a song file
 # Downloads happen under working names, so they can never overwrite or delete a file you already have.
@@ -53,7 +53,9 @@ WORKING = re.compile(r"(?s).*\.temp-(?:audio|video)")  # everything up to the ma
 RESERVED = r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?"  # names Windows won't accept
 UNFINISHED = ("reading", "waiting", "downloading", "processing")
 MOVABLE = ("reading", "waiting", "stopped", "failed")  # rows that can still get another turn
-KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover")  # what save_rows() keeps
+KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover", "start", "end")  # what save_rows() keeps
+LONGEST_GIF = 15    # seconds
+LATEST = 100 * 3600  # seconds; no time to cut at may be later than this
 MAX_ROWS = 5000  # most rows taken back from a file
 
 BOT = "The site wants proof that you're not a bot, so it refused this one. Wait a few hours, then try again."
@@ -137,11 +139,28 @@ def folder_name(title, tail=""):
 
 def usual(kind, quality):
     """The quality itself if it fits the type, otherwise the normal one."""
-    if kind in VIDEO:
+    if kind in VIDEO and kind != "gif":
         return quality if quality in QUALITIES else DEFAULT_QUALITY
     if kind == "mp3":
         return quality if quality in SOUNDS else DEFAULT_SOUND
     return ""  # the other types have only one
+
+
+def usual_part(kind, start, end):
+    """The part to save, in whole seconds. An end of 0 means: up to the end of the video."""
+    start, end = (at if type(at) is int and 0 <= at < LATEST else 0 for at in (start, end))
+    if end and end <= start:
+        end = 0
+    if kind == "gif":
+        end = min(end or LATEST, start + LONGEST_GIF)
+    return start, end
+
+
+def clock(seconds, mark=":"):
+    """65 -> 1:05"""
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}{mark}{minutes:02d}{mark}{seconds:02d}" if hours else f"{minutes}{mark}{seconds:02d}"
 
 
 def holds_cover(kind):
@@ -150,6 +169,12 @@ def holds_cover(kind):
 
 def size_name(quality):
     return {"best": "best", "2160": "4K"}.get(quality, quality + "p")
+
+
+def gif_format():
+    """A GIF is small and has no sound, so the big files and the sound aren't even downloaded."""
+    small = "[format_note!*=?Premium][format_note!~=?'(720|1080|1440|2160|4320)p'][height<=?480]"
+    return f"bv{small}/b{small}/bv/b/bv*"
 
 
 def video_format(quality):
@@ -209,6 +234,85 @@ class RepackPP(FFmpegVideoRemuxerPP):  # yt-dlp takes the PP off for its name in
             return super()._options(target_ext)
         return ["-map", "0:v:0?", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
                 "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p"]  # what every player can show
+
+
+# How a cut video is written. A cut that is right to the second means that the picture has to be made again.
+H264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]
+VP9 = ["-c:v", "libvpx-vp9", "-crf", "26", "-b:v", "0", "-deadline", "realtime", "-cpu-used", "5", "-row-mt", "1", "-pix_fmt", "yuv420p"]
+AS_IT_IS = ["-c:a", "copy", "-copypriorss", "0"]  # the sound, but nothing of it from before the cut
+# 15 pictures a second, the longest side at most 480, and 256 colours picked from the video itself.
+GIF = ("fps=15,scale='if(gte(iw,ih),min(480,iw),-1)':'if(gte(iw,ih),-1,min(480,ih))':flags=lanczos,split[a][b];"
+       "[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle")
+
+
+def cut_ending(kind, info):
+    """The type of file that a cut video ends up in."""
+    if kind == "original":
+        return info["ext"] if info["ext"] in ("mp4", "mkv", "webm", "mov") else "mkv"
+    return kind
+
+
+def cut_options(ending, info):
+    if ending == "webm":
+        return [*VP9, *AS_IT_IS]
+    fits = ending == "mkv" or (info.get("acodec") or "").lower().startswith(("mp4a", "aac", "opus", "mp3", "none"))
+    return [*H264, *(AS_IT_IS if fits else ["-c:a", "aac", "-b:a", "192k"])]
+
+
+class CutPP(RepackPP):
+    """Keeps only the part of the video or song that was asked for, and makes the GIF.
+
+    If only that part was downloaded, FFmpeg has cut it already.
+    """
+
+    def run(self, info):
+        item, path = self._item, info["filepath"]
+        fetched = bool(info.get("section_end") or info.get("section_start"))
+        if item.kind in AUDIO:
+            if fetched:
+                return [], info
+            ending = info["ext"]
+            how = ["-map", "0:a:0", "-vn", *(["-c:a", "flac"] if ending == "flac" else AS_IT_IS)]
+        elif item.kind == "gif":
+            ending, how = "gif", ["-filter_complex", "[0:v:0]" + GIF, "-an", "-loop", "0"]
+        elif fetched:
+            return super().run(info) if item.kind in ("mp4", "mkv") else ([], info)
+        else:
+            ending = cut_ending(item.kind, info)
+            how = ["-map", "0:v:0", "-map", "0:a:0?", *cut_options(ending, info)]
+        begin, length = (0, item.end - item.start) if fetched else (item.start, item.end - item.start)
+        whole = self._length(path)
+        if whole and begin >= whole:
+            raise ValueError(too_late(item.start, whole))
+        inside = [*(["-ss", str(begin)] if begin else []), *(["-t", str(length)] if item.end else [])]
+        target = os.path.splitext(path)[0] + "." + ending
+        working = prepend_extension(target, "cut")
+        inputs, chapters = [(path, inside)], ["-map_chapters", "-1"]
+        if WORKER.chapters and ending != "gif":
+            inputs, chapters = [*inputs, (WORKER.chapters, [])], ["-map_chapters", "1"]
+        if item.kind in VIDEO:
+            left = max((whole or 0) - begin, 0)
+            item.follow(working + ".progress", min(length, left or length) if item.end else left)
+            how += item.report()
+        self.real_run_ffmpeg(inputs, [(working, [*how, *chapters])])
+        item.clock = None
+        if ending != info["ext"]:
+            os.replace(working, target)
+            info["filepath"], info["ext"] = target, ending
+            info["format"] = ending
+            return [path], info
+        os.replace(working, path)
+        return [], info
+
+    def _length(self, path):
+        try:
+            return float(self.get_metadata_object(path)["format"]["duration"])
+        except Exception:
+            return None  # then FFmpeg will show whether there is something to cut
+
+
+def too_late(start, whole):
+    return f"This video ends at {clock(whole)}, so there is nothing to save from {clock(start)} on. Paste the link again and trim it earlier."
 
 
 class SquareCover(EmbedThumbnailPP):
@@ -276,7 +380,7 @@ def video_of(info):
         # Here the id is only the page's file name, so the page's address is needed too.
         address = urlparse(info.get("webpage_url") or "")
         site += f" {address.netloc}{address.path}"
-    return f"{site}:{info.get('id')}"
+    return f"{site}:{info.get('id')}{info.get('cut_note') or ''}"
 
 
 # What a title may say about a song that is still the same song. Anything else ("live", "cover", "remix") may be another one.
@@ -323,17 +427,50 @@ def notes(info, songs):
     return [part for name, value in said for part in ("-metadata", f"{name}={value}")]
 
 
-def chapter_list(info):
-    """The video's chapters, the way FFmpeg reads them. "" if there are none, or only one."""
+def chapter_list(info, start=0, stop=0):
+    """The video's chapters, the way FFmpeg reads them. "" if there are none, or only one.
+
+    Of a cut video only those between start and stop, counted from the cut.
+    """
     lines, last = [], 0
     for chapter in info.get("chapters") or []:
         begin, end = chapter.get("start_time"), chapter.get("end_time")
         if not all(isinstance(at, (int, float)) for at in (begin, end)) or not last <= begin < end:
             continue  # out of order, or empty
+        last, begin, end = end, max(begin - start, 0), min(end, stop or end) - start
+        if begin >= end:
+            continue  # not in the part that is saved
         title = re.sub(r"([\\=;#])", r"\\\1", " ".join(str(chapter.get("title") or "").split())[:200])
         lines.append(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(begin * 1000)}\nEND={int(end * 1000)}\ntitle={title}\n")
-        last = end
     return ";FFMETADATA1\n" + "".join(lines) if len(lines) > 1 else ""
+
+
+def sign_gif(path, text):
+    """FFmpeg can't write a note into a GIF. It goes right before the last byte, in pieces of at most 255."""
+    data = text.encode()
+    pieces = b"".join(bytes([len(piece)]) + piece for piece in (data[at:at + 255] for at in range(0, len(data), 255)))
+    try:
+        with open(path, "r+b") as file:
+            file.seek(-1, os.SEEK_END)
+            if file.read(1) == b";":
+                file.seek(-1, os.SEEK_END)
+                file.write(b"!\xfe" + pieces + b"\0;")
+    except OSError:  # the GIF itself is fine, it just goes without the note
+        pass
+
+
+def gif_note(path):
+    try:
+        with open(path, "rb") as file:
+            file.seek(max(os.path.getsize(path) - 4000, 0))
+            data = file.read()
+    except OSError:
+        return ""
+    at, text = data.rfind(b"!\xfe") + 2, b""
+    while at >= 2 and at < len(data) and data[at]:
+        text += data[at + 1:at + 1 + data[at]]
+        at += 1 + data[at]
+    return text.decode(errors="replace") if at >= 2 and data[at:] == b"\0;" else ""
 
 
 class Stamp(FFmpegPostProcessor):
@@ -346,6 +483,9 @@ class Stamp(FFmpegPostProcessor):
 
     def run(self, info):
         path = info["filepath"]
+        if path.endswith(".gif"):
+            sign_gif(path, f"{video_of(info)}|{info['label']}")
+            return [], info
         found = self._probe(path)
         if self._note(found) == (video_of(info), info["label"]) and (found.get("chapters") or not WORKER.chapters):
             return [], info
@@ -370,6 +510,8 @@ class Stamp(FFmpegPostProcessor):
         return self._note(self._probe(path))
 
     def _probe(self, path):
+        if path.endswith(".gif"):
+            return {"format": {"tags": {"comment": gif_note(path)}}}
         try:
             return self.get_metadata_object(path, ["-show_chapters"])
         except Exception:
@@ -484,6 +626,9 @@ class Item:
     batch: int = 0           # which run of downloads the row belongs to
     path: str = ""           # the saved file (the first one, if the row is several videos)
     size: int = 0            # bytes, of all its saved files together
+    start: int = 0           # seconds; only the part from here is saved...
+    end: int = 0             # ...up to here. 0 is the end of the video.
+    clock: tuple | None = None  # (file, seconds, percent): where FFmpeg notes how far it is, while it cuts
     pieces: set = field(default_factory=set)  # its working files, so they can go when the row goes
     look: Look | None = None  # what the reader found out, until the download uses it
     looking: bool = False    # the reader is looking ahead at this row right now
@@ -496,16 +641,47 @@ class Item:
         done = self.state == "done"
         kind = os.path.splitext(self.path)[1][1:] if done and self.path else self.ext or self.kind
         asked = ""
-        if not (done or self.ext):  # once the site has answered, only what is really there is claimed
+        if self.quality and not (done or self.ext):  # once the site has answered, only what is really there is claimed
             asked = size_name(self.quality) if self.kind in VIDEO else self.quality
         name = TYPE_NAMES.get(kind, kind.upper())
         return f"{name} {self.got or asked}".strip() + (", no cover" if self.bare else "")
 
+    def part_name(self, mark=":", joint=" to "):
+        """"1:05 to 2:30", or "" if everything is saved."""
+        if not (self.start or self.end):
+            return ""
+        return clock(self.start, mark) + joint + (clock(self.end, mark) if self.end else "end")
+
+    def follow(self, file, seconds):
+        """FFmpeg is about to cut. That counts as downloading, so the percentage simply goes on."""
+        self.state, self.speed, self.eta = "downloading", 0, 0
+        self.clock = (file, seconds, self.percent) if seconds else None
+
+    def report(self):
+        """What makes FFmpeg write down how far it is."""
+        return ["-progress", "file:" + self.clock[0]] if self.clock else []
+
+    def catch_up(self):
+        if not self.clock:
+            return
+        file, seconds, before = self.clock
+        try:
+            with open(file, "rb") as notes:
+                notes.seek(max(os.path.getsize(file) - 600, 0))
+                times = re.findall(rb"out_time_us=(\d+)", notes.read())
+        except OSError:  # nothing written yet
+            return
+        if times:
+            share = min(int(times[-1]) / 1e6 / seconds, 1)
+            self.percent = max(self.percent, int(before + (99 - before) * share))
+
     def public(self):
+        self.catch_up()
         return {"id": self.id, "name": self.name, "tag": self.tag(), "state": self.state, "percent": self.percent,
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
                 "existed": self.state == "done" and not self.fetched,
-                "saved": self.state == "done" and bool(self.path), "size": self.size if self.state == "done" else 0}
+                "saved": self.state == "done" and bool(self.path), "size": self.size if self.state == "done" else 0,
+                "cut": self.part_name()}
 
 
 def sensible(row):
@@ -522,13 +698,14 @@ def sensible(row):
         return None
     prefix = text("prefix", 10)
     pieces = row.get("pieces") if isinstance(row.get("pieces"), list) else []
+    start, end = usual_part(kind, row.get("start"), row.get("end"))
     pieces = [piece for piece in pieces if isinstance(piece, str) and WORKING.fullmatch(piece)
               and os.path.dirname(piece) == os.path.normpath(folder)]
     return {"url": url, "kind": kind, "quality": usual(kind, row.get("quality")), "folder": folder,
             "name": text("name", 1000) or url, "whole": row.get("whole") is True, "read": row.get("read") is True,
             "prefix": prefix if re.fullmatch(r"\d{2,4} - ", prefix) else "",
             "depth": depth if type(depth) is int and 0 <= depth <= 3 else 0,
-            "cover": row.get("cover") is True and holds_cover(kind), "pieces": set(pieces[:MAX_LIST])}
+            "cover": row.get("cover") is True and holds_cover(kind), "start": start, "end": end, "pieces": set(pieces[:MAX_LIST])}
 
 
 class DownloadQueue:
@@ -555,19 +732,20 @@ class DownloadQueue:
         with self._changed:
             self._notice = {"id": self._notice["id"] + 1, "text": text, "sticky": sticky}
 
-    def add(self, links, kind, quality, folder, cover=False):
-        """links is a list of (url, whole_playlist) pairs."""
+    def add(self, links, kind, quality, folder, cover=False, start=0, end=0):
+        """links is a list of (url, whole_playlist) pairs. start and end say which part to save, in seconds."""
         skipped = 0
         with self._changed:
             self._new_batch_if_idle()
             quality, picture = usual(kind, quality), bool(cover) and holds_cover(kind)
+            start, end = usual_part(kind, start, end)
             for url, whole in links:
-                same = (url, kind, quality, whole, picture)
-                if any((i.url, i.kind, i.quality, i.whole, i.cover) == same and i.state in UNFINISHED for i in self._items):
+                same = (url, kind, quality, whole, picture, start, end)
+                if any((i.url, i.kind, i.quality, i.whole, i.cover, i.start, i.end) == same and i.state in UNFINISHED for i in self._items):
                     skipped += 1
                     continue
                 self._items.append(Item(next(self._ids), url, kind, quality, folder, name=url, whole=whole,
-                                        cover=picture, batch=self._batch))
+                                        cover=picture, start=start, end=end, batch=self._batch))
             self._changed.notify_all()
         if skipped:
             self.say("That link is already in the queue.")
@@ -607,7 +785,7 @@ class DownloadQueue:
                     refused = reason if i.again else ""
                     self._items[at] = replace(i, state="failed" if refused else "stopped", again=False,
                                               percent=0, speed=0, eta=0, part="", error=refused,
-                                              got="", ext="", fetched=False, bare=False, path="", size=0, look=None,
+                                              got="", ext="", fetched=False, bare=False, path="", size=0, clock=None, look=None,
                                               looking=False, looked=False, known=False)
                     self._let_go(i)
             self._changed.notify_all()
@@ -700,7 +878,7 @@ class DownloadQueue:
 
     def _finish(self, item, state, error=""):
         with self._changed:
-            item.state, item.error, item.speed, item.eta, item.part = state, error, 0, 0, ""
+            item.state, item.error, item.speed, item.eta, item.part, item.clock = state, error, 0, 0, "", None
             if state == "done":
                 item.percent = 100
             self._changed.notify_all()
@@ -711,7 +889,7 @@ class DownloadQueue:
             if reason != BOT or item.again or item.cancelled or self._closing:
                 return False
             item.again, item.state = True, "waiting" if item.read else "reading"
-            item.percent, item.speed, item.eta, item.part, item.look, item.looked = 0, 0, 0, "", None, False
+            item.percent, item.speed, item.eta, item.part, item.look, item.looked, item.clock = 0, 0, 0, "", None, False, None
             self._calm = time.monotonic() + SECOND_TRY
             self.say(f"{site_of(item.url)} refused a video. I'll try it once more at the end.")
             self._changed.notify_all()
@@ -818,12 +996,14 @@ class DownloadQueue:
         tail = ""  # a playlist inside a playlist is already inside a labelled folder
         if not item.depth:  # "Angel mp4", "Angel mp4 720p", "Angel mp3", "Angel mp3 320 - no cover", "Angel original"
             tail = " " + {"audio": "original audio"}.get(item.kind, item.kind)
-            if item.kind in VIDEO and item.quality != DEFAULT_QUALITY:
+            if item.kind in VIDEO and item.quality not in (DEFAULT_QUALITY, ""):
                 tail += " " + size_name(item.quality)
             if item.kind == "mp3" and item.quality != DEFAULT_SOUND:
                 tail += " " + item.quality
             if holds_cover(item.kind) and not item.cover:
                 tail += " - no cover"
+            if item.part_name():
+                tail += f" ({item.part_name('.', '-')})"
         folder = os.path.join(item.folder, folder_name(title, tail))
         older = os.path.join(item.folder, folder_name(title, tail.replace(" original", " source", 1)))  # by 2.12
         if os.path.isdir(older) and not os.path.isdir(folder):
@@ -835,7 +1015,7 @@ class DownloadQueue:
             rows.append(Item(next(self._ids), entry["url"], item.kind, item.quality, folder,
                              name=entry.get("title") or entry["url"], prefix=f"{number:0{width}d} - ",
                              state="reading" if nested else "waiting", whole=nested,
-                             depth=item.depth + 1, read=not nested, cover=item.cover, batch=item.batch))
+                             depth=item.depth + 1, read=not nested, cover=item.cover, start=item.start, end=item.end, batch=item.batch))
         with self._changed:
             if item not in self._items:
                 return
@@ -957,10 +1137,12 @@ class DownloadQueue:
             else:
                 share = d.get("fragment_index", 0) / (d.get("fragment_count") or 1) if d.get("fragment_count") else 0
             percent = max(0, min(share, 1)) * 100
-            if item.kind in VIDEO and info.get("acodec") == "none":    # picture: first 90%
+            if item.kind in VIDEO and item.kind != "gif" and info.get("acodec") == "none":    # picture: first 90%
                 percent *= 0.9
             elif item.kind in VIDEO and info.get("vcodec") == "none":  # sound: last 10%
                 percent = 90 + percent * 0.1
+            if part and item.kind in VIDEO:  # cutting it takes a while too
+                percent *= 0.6
             item.state, item.percent = "downloading", max(item.percent, int(percent))  # an estimate may shrink
             item.speed, item.eta = d.get("speed") or 0, int(d.get("eta") or 0)
 
@@ -977,6 +1159,7 @@ class DownloadQueue:
                 # Through yt-dlp, like the title: the code comes from the site and could be a path.
                 path = ydl.prepare_filename(info, outtmpl="%(id)s.%(ext)s")
                 stem = path[:path.rindex(".")]
+            stem += part
             return stem + "_" if re.fullmatch(RESERVED, os.path.basename(stem)) else stem
 
         def numbered(stem, quality, ending):
@@ -994,8 +1177,10 @@ class DownloadQueue:
             own = sound_ending(info)
             info["label"] = info["called"] = ""  # what is noted inside, and what the name says if it has to differ
             # "same": file type -> the notes that count as already saved
-            if item.kind in VIDEO:
-                item.ext = info["ext"] if item.kind == "original" else item.kind
+            if item.kind == "gif":
+                item.ext, info["same"] = "gif", {"gif": ("",)}
+            elif item.kind in VIDEO:
+                item.ext = item.kind if item.kind != "original" else cut_ending(item.kind, info) if part else info["ext"]
                 item.got = info["label"] = info["called"] = quality_label(info)
                 info["same"] = {item.ext: (info["label"],)}
             elif item.kind == "mp3":
@@ -1035,10 +1220,16 @@ class DownloadQueue:
                     item.name = info["title"]  # a playlist that didn't name its videos
                 self._changed.notify_all()
             refuse_live(info)
+            whole = info.get("duration") or 0
+            stop = min(item.end or whole, whole or item.end)
+            if part:
+                if whole and item.start >= whole:
+                    raise ValueError(too_late(item.start, whole))
+                info["cut_note"] = f"#{item.start}-{item.end}"
             look_at(info)
             working = os.path.splitext(ydl.prepare_filename(info))[0]
             older = working[:-len(mark)] + "." + item.kind
-            if (item.kind == "mp4" or item.kind == "mp3" and not info["label"]) and os.path.exists(older):
+            if not part and (item.kind == "mp4" or item.kind == "mp3" and not info["label"]) and os.path.exists(older):
                 saved(older)  # by an early version, with the code in its name
                 return "already saved"
             for ending, fits in info["same"].items():
@@ -1050,7 +1241,7 @@ class DownloadQueue:
             files.add(working)  # so a cancel can find the picture too, which is saved before the song
             forget_position([working])  # from an earlier try, or from an app that was closed in the middle
             WORKER.chapters = ""
-            chapters = chapter_list(info) if item.kind in VIDEO else ""
+            chapters = chapter_list(info, item.start, stop) if item.kind in VIDEO and item.kind != "gif" else ""
             if chapters:
                 try:
                     os.makedirs(item.folder, exist_ok=True)
@@ -1060,10 +1251,17 @@ class DownloadQueue:
                 except OSError:  # what is wrong with the folder shows when the video itself is saved
                     pass
             write = [*info["notes"], "-id3v2_version", "3"]  # Windows reads this kind of MP3 details best
-            args = {step + "+ffmpeg_o": write for step in ("merger", "repack", "extractaudio", "fixupm4a", "fixupm3u8")}
+            args = {step + "+ffmpeg_o": write for step in ("merger", "repack", "cut", "extractaudio", "fixupm4a", "fixupm3u8")}
             if item.kind == "wav":
                 args["extractaudio+ffmpeg_o"] = write + BIG_WAV
             ydl.params["postprocessor_args"] = args
+            if part and only_part and worth_it(info, whole, stop - item.start):
+                info["section_start"], info["section_end"] = item.start, stop
+                item.follow(working + ".progress", stop - item.start)
+                how = [*AS_IT_IS, "-vn"] if item.kind in AUDIO else cut_options(info["ext"], info)
+                ydl.params["external_downloader_args"] = {
+                    "ffmpeg_i": ["-rw_timeout", "20000000", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"],
+                    "ffmpeg_o": [*how, "-map_chapters", "-1", *item.report()]}
             return None
 
         def final_name(path):
@@ -1084,9 +1282,16 @@ class DownloadQueue:
             item.fetched = True
             saved(target)
 
+        def worth_it(info, whole, length):
+            """A short part of a long video: FFmpeg can fetch just that. Slower per minute, so not for more than two."""
+            plain = all(f.get("protocol") in ("http", "https") and not f.get("impersonate") for f in info.get("requested_formats") or [info])
+            return plain and whole - length > 240 and length <= 120
+
+        part = item.part_name(".", "-") and f" ({item.part_name('.', '-')})"  # as it is in the file's name: " (1.05-2.30)"
+        only_part = True  # until that has failed once
         wanted = {}  # working name -> what is known about that video
         # Working names carry the video's code, the quality and the type, so two downloads can't mix.
-        mark = ("" if item.kind in ("mp3", "mp4") else " " + item.kind) + (TEMP if item.kind in AUDIO else TEMP_VIDEO)
+        mark = part + ("" if item.kind in ("mp3", "mp4") else " " + item.kind) + (TEMP if item.kind in AUDIO else TEMP_VIDEO)
         working_name = WORKING_NAME.replace(".%(ext)s", "%(label& {}|)s" + mark + ".%(ext)s")
         name = NAME
         if item.prefix:  # playlist files sit one folder deeper: stay under Windows' path limit
@@ -1112,25 +1317,31 @@ class DownloadQueue:
             # sound can be called M4A too), it is made from the best sound.
             ready = "bestaudio[ext=m4a][acodec!^=?ec-3][acodec!^=?ac-3]/bestaudio[acodec^=mp4a]/" if item.kind == "m4a" else ""
             options["format"] = ready + "bestaudio/best"
-            options["postprocessors"] = [
-                {"key": "FFmpegExtractAudio", "preferredcodec": "best" if item.kind == "audio" else item.kind,
-                 "preferredquality": item.quality or DEFAULT_SOUND}
-            ]
             if item.cover:
                 options["writethumbnail"] = True
                 options["allow_playlist_files"] = False
+        elif item.kind == "gif":
+            options["format"], options["format_sort"] = gif_format(), ["res", "hdr:sdr", "vcodec:h264"]
         else:
             res = "res" if item.quality == "best" else f"res:{int(item.quality)}"
             options["format"] = video_format(item.quality)
             options["format_sort"] = [res]
             if item.kind == "mp4":
                 options["format_sort"] += ["vcodec:h264", "acodec:aac"]
+            elif part:  # it is written anew, for screens of every kind
+                options["format_sort"] += ["hdr:sdr"]
             if item.kind in ("mp4", "mkv"):
                 options["merge_output_format"] = item.kind
+        if part and item.kind in VIDEO:
+            options["force_keyframes_at_cuts"] = True  # right to the second. Sound can be cut anywhere.
         WORKER.unwanted, WORKER.chapters = unwanted, ""
         with yt_dlp.YoutubeDL(options) as ydl:
-            if item.kind in ("mp4", "mkv"):
+            if part:
+                ydl.add_post_processor(CutPP(ydl, item, lambda: self._closing))
+            elif item.kind in ("mp4", "mkv"):
                 ydl.add_post_processor(RepackPP(ydl, item, lambda: self._closing))
+            if item.kind in AUDIO:
+                ydl.add_post_processor(FFmpegExtractAudioPP(ydl, "best" if item.kind == "audio" else item.kind, item.quality or DEFAULT_SOUND))
             stamp = Stamp(ydl)
             ydl.add_post_processor(stamp)
             if item.cover:
@@ -1145,8 +1356,15 @@ class DownloadQueue:
                 except Exception as error:
                     if unwanted() or re.search(OUR_SIDE, str(error).lower()):
                         raise
-                item.state, item.percent = "downloading", 0  # the addresses may have run out: ask the site again
-            ydl.download([item.url])
+                item.state, item.percent, item.clock = "downloading", 0, None  # the addresses may have run out: ask the site again
+            try:
+                ydl.download([item.url])
+            except Exception as error:
+                if not item.clock or unwanted() or re.search(OUR_SIDE, str(error).lower()):
+                    raise
+                only_part = False  # the site doesn't let FFmpeg fetch a part, so take all of it and cut it here
+                item.state, item.percent, item.clock = "downloading", 0, None
+                ydl.download([item.url])
 
 
 def working_stems(files):

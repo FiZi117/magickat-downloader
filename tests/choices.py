@@ -23,7 +23,7 @@ check('Browse picks a folder', a.choose_folder() == mine and a._window.asked == 
 check('the other settings are kept', saved() == {'theme': 'lime', 'channel': 'v3', 'size': [600, 600], 'cover': False, 'folder': mine}, saved())
 a = start(); a._window = Window(); check('next time it is still there', a.get_folder() == mine and note(a) == '', (a.get_folder(), note(a)))
 check('closing the question changes nothing', a.choose_folder() == mine and a._window.asked == mine and saved()['folder'] == mine)
-a = start(); a._queue.add = lambda links, kind, quality, to, cover: setattr(a, 'to', to); a.add([['https://a.example/1', False]], 'mp4', '1080'); check('downloads go there, even before the window asked', a.to == mine)
+a = start(); a._queue.add = lambda links, kind, quality, to, cover, start, end: setattr(a, 'to', to); a.add([['https://a.example/1', False]], 'mp4', '1080'); check('downloads go there, even before the window asked', a.to == mine)
 shutil.rmtree(mine); a = start(); check('folder gone: Downloads, and says so', a.get_folder() == HOME and "isn't there" in note(a), (a.get_folder(), note(a)))
 a.get_folder(); check('says so once, and it stays on screen', a.get_state()['notice']['id'] == 1 and a.get_state()['notice']['sticky'])
 a.set_choices({'kind': 'mp3'}); a.set_theme('xp'); os.makedirs(mine); a = start(); check('back again: used again', a.get_folder() == mine and note(a) == '', a.get_folder())
