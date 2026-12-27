@@ -210,7 +210,7 @@ def keys(app):
           and told['span of row 1'].endswith('Double-click to open'), walk)
     press(app, 'Escape'); check('the next key takes the explanation away', not app.seen('#tip'))
     # the theme menu
-    now = lambda: js("document.getElementById('theme').href.split('/').pop()"); before = now(); names = js("[...document.querySelectorAll('#menu button')].map(b=>b.dataset.theme)"); js("document.getElementById('themes').focus()")
+    now = lambda: js("document.getElementById('theme').href.split('/').pop()"); before = now(); names = js("[...document.querySelectorAll('#menu button')].map(b=>b.dataset.theme)"); shown = js("[...document.querySelectorAll('#menu button')].map(b=>b.textContent)"); check('the themes are listed from A to Z', len(shown) == len(names) > 9 and shown == sorted(shown, key=str.lower), shown); js("document.getElementById('themes').focus()")
     press(app, 'Enter'); path = []
     for key in ('ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'Home', 'End', 'ArrowDown'): press(app, key); path.append(who())
     check('in the theme menu the arrows go round, Home and End jump to the ends', app.seen('#menu') and path == [names[0], names[1], names[0], names[-1], names[0], names[-1], names[0]], path)
