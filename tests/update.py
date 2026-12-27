@@ -5,7 +5,7 @@ from pathlib import Path
 GITHUB = {'README.md', 'release.py', '.gitignore', '.gitattributes', 'Docs/screenshot.png'}  # in the repository, but not in the app
 E2E, T = HERE, Path(folder('update'))
 REPO, MASTER = T/'repository', T/'app'
-shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', 'queue.json', '*.lnk'))
+shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', 'queue.json', 'history.json', '*.lnk'))
 shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*(name.rpartition('/')[2] for name in GITHUB)))
 PY = sys.executable
 PYTHON, PACKAGES = ('Scripts/python.exe', 'Lib/site-packages') if os.name == 'nt' else ('bin/python', 'lib/python*/site-packages')
@@ -127,7 +127,7 @@ c = Copy(); c.put('Docs/my own.txt', b'mine'); c(); check('unless the person put
 
 print('--- the person\'s own files')
 LIST = b'[{"url": "https://a.test/1", "kind": "mp4", "name": "my list"}]\n'
-serve(GOOD); c = Copy(); c.put('queue.json', LIST); c(); c(do='start'); check('the unfinished list stays as it is', c.now()['queue.json'] == LIST and c.now()['ui.html'] == GOOD['ui.html'])
+serve(GOOD); c = Copy(); c.put('queue.json', LIST); c.put('history.json', b'{"count": 7}'); c(); c(do='start'); check('the unfinished list and the history stay as they are', c.now()['queue.json'] == LIST and c.now()['history.json'] == b'{"count": 7}' and c.now()['ui.html'] == GOOD['ui.html'])
 c = Copy(); c.put('queue.json', LIST); c(kill=5, code=9); c(do='start'); check('also when an update is undone', c.now()['queue.json'] == LIST and c.now()['ui.html'] == BASE['ui.html'])
 files = {n: d for n, d in GOOD.items() if n != 'manifest.json'}; files['queue.json'] = b'[]'; serve({**files, 'manifest.json': manifest_of(files, '3.0')})
 c = Copy(); c.put('queue.json', LIST); c.before = c.now(); r = c(); check('a version that brings its own list is refused', c.untouched() and "doesn't look right" in r['text'], r)
@@ -153,7 +153,7 @@ serve(GOOD, refs=503, api=503); c = Copy(); r = c(); check('GitHub down', "isn't
 c = Copy(); r = c(base='http://127.0.0.1:9', pip=[0, 'already', 'Retry(total=0']); check('offline', "Can't reach GitHub. Check your internet" in r['text'] and c.untouched(), r)
 
 print('--- a manifest that tries to escape')
-evil = ['../evil.txt', 'a/../../evil.txt', '/etc/evil', 'C:/evil.txt', 'C:evil.txt', '..\\evil.txt', 'a\\b.txt', '\\\\pc\\share\\x', 'x:stream', 'settings.json', 'Settings.JSON', 'queue.json', 'Queue.json',
+evil = ['../evil.txt', 'a/../../evil.txt', '/etc/evil', 'C:/evil.txt', 'C:evil.txt', '..\\evil.txt', 'a\\b.txt', '\\\\pc\\share\\x', 'x:stream', 'settings.json', 'Settings.JSON', 'queue.json', 'Queue.json', 'history.json', 'History.json',
         'manifest.json', 'x.lnk', 'con', 'NUL.txt', 'themes/aux.css', 'com1 .txt', 'trailing.', 'trailing ', '.git/config', './app.py', 'a//b', '', ' x', 'x\n', 'x\0', '~/x', '%TEMP%/x', 'a/', 'app.py.updating', 'x'*200, 'caf\u00e9.txt']
 for name in evil:
     files = {n: d for n, d in GOOD.items() if n != 'manifest.json'}; files[name] = b'evil'
@@ -342,9 +342,9 @@ sys.meta_path.insert(0, F())''')
     go = f"import runpy, sys; sys.path.insert(0, '.'); import updater as u; u.RAW='{URL}/raw./{{repo}}/{{commit}}/{{path}}'; u.REFS='{URL}/{{repo}}/info/refs?service=x'; sys.argv[1:] = ['--verify', 'v3']; runpy.run_path('release.py', run_name='__main__')"
     r = ask(); check('--verify v3 looks at the 3.0 branch', r.returncode == 0 and 'Good: version 99.0' in r.stdout and 'Test copies' in r.stdout, r)
     r = run('--verify', 'v4'); check('--verify does not know other names', r.returncode and '--verify test' in r.stderr, r); Hub.v3 = None
-    (f/'queue.json').write_text('[]'); r = run(); check('the unfinished list never gets into a version', r.returncode == 0 and 'queue.json' not in r.stdout + (f/'manifest.json').read_text(), r)
+    (f/'queue.json').write_text('[]'); (f/'history.json').write_text('{}'); r = run(); check('the unfinished list and the history never get into a version', r.returncode == 0 and 'history.json' not in r.stdout + (f/'manifest.json').read_text() and 'queue.json' not in r.stdout + (f/'manifest.json').read_text(), r)
     one = [l for p in MASTER.glob('*.py') for l in p.read_text().splitlines() if 'FiZi117' in l]
     check('the page is written in exactly one place', one == ['REPO = "FiZi117/magickat-downloader"  # the app\'s public GitHub page, "owner/name"'], one)
-    a, b = ({n: d for n, d in tree(x).items() if n not in ('settings.json', 'queue.json') and '__pycache__' not in n} for x in (MASTER, REPO))
+    a, b = ({n: d for n, d in tree(x).items() if n not in ('settings.json', 'queue.json', 'history.json') and '__pycache__' not in n} for x in (MASTER, REPO))
     check('upload folder has exactly the app plus the files for GitHub', set(a) == set(json.loads(a['manifest.json'])['files']) | {'manifest.json'} and set(b) - set(a) == GITHUB, set(a) ^ set(b))
 print(sum(ok), 'of', len(ok), 'passed')

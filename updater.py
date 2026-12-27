@@ -61,7 +61,7 @@ def allowed(path):
                and not RESERVED.fullmatch(part) for part in parts):
         return False
     low = path.lower()
-    return low not in ("settings.json", "queue.json", MANIFEST) and not low.endswith((".lnk", recovery.TEMPORARY))
+    return low not in ("settings.json", "queue.json", "history.json", MANIFEST) and not low.endswith((".lnk", recovery.TEMPORARY))
 
 
 def read_manifest(data):

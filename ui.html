@@ -142,7 +142,8 @@
   #tip[hidden] { display: none; }
   #tip { z-index: 15; max-width: 290px; max-height: calc(100vh - 8px); overflow: hidden; padding: 4px 8px 5px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
   #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
-  #mascot { flex: none; width: 72px; height: 72px; pointer-events: none; }
+  #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; }
+  #mascot svg { pointer-events: none; }
   #mascot svg { display: block; width: 100%; height: 100%; }
   /* at rest */
   #mascot { --load: 0; --head: #46426e; --body: #3b3860; --shade: #34315a; --ear: #8fe6da; --eye: #ffd45e; --nose: #ff9dbd;
@@ -188,15 +189,15 @@
 
   /* queue */
   #queue { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  #list { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
+  :is(#list, #pages) { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
           border: 1px solid #7f9db9; font-size: 11px; --ok: #1c7a12; --bad: #c0271a; }
   #list:empty::after { content: "Paste a link and press Enter.\A You can keep adding more while it downloads.";
           white-space: pre; display: flex; height: 100%; align-items: center; justify-content: center;
           text-align: center; opacity: .65; line-height: 18px; }
-  #list li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
+  :is(#list, #pages) li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
           border-bottom: 1px solid #8884; }
-  #list li { transition: background-color .15s; }
-  #list li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
+  :is(#list, #pages) li { transition: background-color .15s; }
+  :is(#list, #pages) li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
   #list li.active { background: #316ac526; }
   #list li.failed { cursor: pointer; }
   /* a row that is dragged to another place follows the mouse, above the others */
@@ -224,6 +225,70 @@
   /* both of its names keep their room, so it is as wide as the longer one and nothing beside it moves */
   #stop::before, #stop::after { display: block; height: 0; overflow: hidden; visibility: hidden; }
   #stop::before { content: "Stop all"; } #stop::after { content: "Start all"; }
+
+  /* ---- history, stats and achievements: they take the place of the boxes above the progress line ---- */
+  #past { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid #7a8899; border-radius: 4px;
+          background: #fffffff0; color: #123; transition: box-shadow .12s, background-color .12s; }
+  #past svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  #past:hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
+  #past.on { background: #2f7de0; border-color: #2f7de0; color: #fff; box-shadow: 0 0 8px 1px #2f7de0; }
+  #past.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 5px #ffc21f;
+          background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc21f 55%, #d98a00); }
+  main:not(.book) > #book, main.book > fieldset:not(#book) { display: none !important; }
+  #book { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  #book [hidden] { display: none; }
+  #tabs { display: flex; gap: 5px; }
+  #tabs .b { height: 23px; min-width: 0; padding: 0 11px; font-size: 11px; }
+  #tabs .b:not(#back) { opacity: .72; }
+  #tabs .b[aria-selected=true], #tabs .b[aria-selected=true]:hover:enabled { opacity: 1; box-shadow: inset 0 0 0 2px var(--hover); }
+  #back { margin-left: auto; }
+  #wipe { margin-left: auto; }
+  #find { flex: none; width: 100%; }
+  #pages h3 { padding: 1px 7px; border-bottom: 1px solid #8884; font: inherit; font-weight: bold; line-height: 20px; opacity: .75; }
+  #pages .when { min-width: 32px; text-align: right; font-size: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
+  #pages li .retry { display: block; }
+  #pages li.gone .name, #pages li.gone .tag { opacity: .45; }
+  #pages li .show:disabled { opacity: .3; background: none; }
+  .empty { display: flex; height: 100%; align-items: center; justify-content: center; padding: 0 20px; text-align: center; line-height: 18px; opacity: .65; }
+  .nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; border-bottom: 1px solid #8884; padding: 0 4px; }
+  .nums div { padding: 7px 6px; font-size: 10px; line-height: 13px; }
+  .nums b { display: block; font: bold 18px/23px "Segoe UI", "Open Sans", sans-serif; letter-spacing: -.2px; white-space: nowrap; }
+  .nums small { font-size: 12px; }
+  .nums span, .months span { opacity: .7; }
+  .part { padding: 7px 10px 6px; min-width: 0; }
+  .part p { margin-bottom: 4px; font-weight: bold; opacity: .8; }
+  .months { display: flex; }
+  .months div { flex: 1; font-size: 10px; line-height: 13px; text-align: center; }
+  .months em { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 64px; border-bottom: 1px solid #8887; font-style: normal; }
+  .months i { width: min(22px, 100% - 5px); border-radius: 3px 3px 0 0; background: var(--hover); }
+  .halves { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #8884; }
+  .halves .part + .part { border-left: 1px solid #8884; }
+  .line { display: grid; grid-template-columns: 62px 1fr auto; gap: 6px; align-items: center; line-height: 17px; }
+  .line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .line i { height: 7px; border-radius: 0 3px 3px 0; background: var(--hover); }
+  .line b { min-width: 24px; text-align: right; font-weight: normal; font-variant-numeric: tabular-nums; }
+  .facts { border-top: 1px solid #8884; padding: 4px 10px; line-height: 17px; }
+  .facts div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .goals { display: grid; grid-template-columns: 1fr 1fr; }
+  .goals > div { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 49px; padding: 6px 6px 6px 9px; border-bottom: 1px solid #8883; }
+  .goals > div:nth-child(odd) { border-right: 1px solid #8883; }
+  .goals section { flex: 1; min-width: 0; font-size: 10px; line-height: 13px; }
+  .goals b { display: block; font-size: 11.5px; line-height: 15px; }
+  .goals span { display: block; opacity: .75; }
+  .goals .far { display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap; }
+  .goals .far u { flex: 1; height: 5px; border-radius: 3px; overflow: hidden; background: #8885; }
+  .goals .far i { display: block; height: 100%; border-radius: 3px; background: var(--hover); }
+  .badge { width: 36px; height: 36px; flex: none; filter: drop-shadow(0 1px 2px #0006); }
+  .goals .not .badge { filter: grayscale(1); opacity: .42; }
+  .goals .not b { opacity: .75; }
+  /* what is earned is told once, above the line for messages: no button is under it */
+  #toast { position: fixed; z-index: 14; right: 14px; width: 262px; display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid #c3cad4; border-radius: 8px;
+          background: linear-gradient(#fff, #eef4fc); color: #1c2430; box-shadow: 0 5px 20px #0008; font: 11px/14px "Segoe UI", "Open Sans", sans-serif; cursor: pointer; animation: arrive .35s ease-out; }
+  #toast[hidden] { display: none; }
+  #toast small { display: block; font-size: 10px; line-height: 13px; color: #5a6675; }
+  #toast b { display: block; font-size: 13px; line-height: 17px; }
+  #toast .badge { width: 40px; height: 40px; }
+  @keyframes arrive { from { transform: translateY(14px); opacity: 0; } }
 
   /* the edges of the window, to make it bigger or smaller */
   body.full .edge { display: none; }
@@ -270,6 +335,7 @@
 <body>
   <div class="title">
     <span class="pywebview-drag-region" id="topbar"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
+    <button id="past" aria-label="History, stats and achievements" aria-expanded="false" aria-controls="book" data-tip="History, stats and achievements"><svg width="15" height="15" viewBox="0 0 15 15"><path d="M2.3 5.2A5.7 5.7 0 1 1 1.8 8M2 2v3.3h3.3M7.5 4.5v3.2l2.2 1.5"/></svg></button>
     <button class="theme-btn" id="themes">Theme &#9662;</button>
     <button class="cap" id="min" aria-label="Minimize" data-tip="Minimize"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1.5 8.5h8" stroke-width="1.8"/></svg></button>
     <button class="cap" id="full" aria-label="Full size" data-tip="Full size">
@@ -339,6 +405,22 @@
       <div class="row">
         <input type="text" id="folder" readonly aria-label="Save folder">
         <button class="b" id="browse">Browse...</button>
+      </div>
+    </fieldset>
+    <fieldset id="book">
+      <legend id="bookname"></legend>
+      <div id="tabs" role="tablist">
+        <button class="b" role="tab" data-page="history">History</button>
+        <button class="b" role="tab" data-page="stats">Stats</button>
+        <button class="b" role="tab" data-page="achievements">Achievements</button>
+        <button class="b" id="back">Back</button>
+      </div>
+      <input type="text" id="find" autocomplete="off" spellcheck="false" aria-label="Search in the history">
+      <div id="pages"></div>
+      <div class="qfoot" id="bookfoot">
+        <label class="sw" id="keepbox" data-tip="Off: new downloads aren't written down anywhere, and don't count for the stats and achievements."><input type="checkbox" id="keep" role="switch"><span></span>Keep a history</label>
+        <span id="earned"></span>
+        <button class="b" id="wipe">Clear history</button>
       </div>
     </fieldset>
     <fieldset id="queue">
@@ -421,6 +503,7 @@
       <button id="trimok">OK</button>
     </div>
   </div>
+  <div id="toast" role="status" hidden></div>
   <div id="about" role="note" hidden><dl id="aboutvideo">
     <dt>MP4</dt><dd>Plays on almost any device or app. Pick this one if you're not sure.</dd>
     <dt>MKV</dt><dd>Uses the newest formats the site has, often in a smaller file. Best opened in VLC.</dd>
@@ -804,6 +887,7 @@
   let asking = false;
   async function start() {
     if (asking) return;
+    closeBook();
     const text = $("url").value;
     const links = text.split(/\s+/).filter(Boolean);
     if (!links.length) { flash("Paste a link first."); return; }
@@ -871,6 +955,7 @@
     e.preventDefault();
     aim(false);
     if (!brings(e)) return;
+    closeBook();
     const list = e.dataTransfer.getData("text/uri-list").split(/[\r\n]+/).filter(line => isLink(line));
     const links = list.length ? list : e.dataTransfer.getData("text/plain").split(/\s+/).filter(isLink);
     if (!links.length) { flash("That isn't a link. Drag the video's link or its picture from your browser."); return; }
@@ -902,6 +987,7 @@
     refresh();
   }
 
+  const FOLDER = '<svg width="13" height="12" viewBox="0 0 13 12"><path d="M1 10.5v-9h4l1.5 2H12v7z"/></svg>';
   function makeRow(id) {
     const li = document.createElement("li");
     for (const cls of ["name", "tag", "state"]) {
@@ -920,7 +1006,7 @@
     }
     li.querySelector(".retry").onclick = async e => { e.stopPropagation(); selected = null; await api().retry(id); refresh(); };
     const show = li.querySelector(".show");
-    show.innerHTML = '<svg width="13" height="12" viewBox="0 0 13 12"><path d="M1 10.5v-9h4l1.5 2H12v7z"/></svg>';
+    show.innerHTML = FOLDER;
     show.dataset.tip = "Show it in its folder";
     show.setAttribute("aria-label", "Show in folder");
     show.onclick = async e => { e.stopPropagation(); await api().show_file(id); refresh(); };
@@ -1258,7 +1344,291 @@
     // News stays until there is something else to show.
     if (state.items.some(i => UNFINISHED.includes(i.state))) news.until = Math.min(news.until, Date.now() + 5000);
     draw();
+    tell();
+    if (bookOpen() && state.past !== bookAt) showBook();
   }
+
+  // ---- history, stats and achievements ----
+  const BADGES = {
+    first: ["#ffb35c", "#e0661a", '<ellipse cx="18" cy="22.5" rx="5.6" ry="4.6"/><ellipse cx="10.8" cy="17" rx="2.2" ry="2.9"/><ellipse cx="15.4" cy="12.6" rx="2.2" ry="3"/><ellipse cx="20.6" cy="12.6" rx="2.2" ry="3"/><ellipse cx="25.2" cy="17" rx="2.2" ry="2.9"/>'],
+    night: ["#8f8cff", "#3b2fb0", '<path d="M21.5 9.2a9.2 9.2 0 1 0 6 12.6A8 8 0 0 1 21.5 9.2Z"/>'],
+    snip: ["#6fb6ff", "#1f62d0", '<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12.5" cy="13" r="2.7"/><circle cx="12.5" cy="23" r="2.7"/><path d="M15 14.6 26 23.5M15 21.4 26 12.5"/></g>'],
+    gif: ["#ff8fd0", "#c92b8a", '<g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 16.5a7.8 7.8 0 0 1 14-3M25.5 19.5a7.8 7.8 0 0 1-14 3M25 9v5h-5M11 27v-5h5"/></g>'],
+    eyes: ["#5fe0b0", "#0f8f63", '<path d="M7.5 18Q18 7.5 28.5 18 18 28.5 7.5 18Z"/><ellipse cx="18" cy="18" rx="2" ry="4.8" fill="var(--c)"/>'],
+    paws: ["#ffd84a", "#e09a00", '<path d="M20 7.5 10.5 20h6L15 28.5 25.5 15.5h-6.3Z"/>'],
+    lives: ["#ff8a8a", "#c62838", '<path d="M18 27C11 21.5 8.8 18 9.6 14.3c.9-3.7 6-4.5 8.4-.6 2.4-3.9 7.5-3.1 8.4.6C27.2 18 25 21.5 18 27Z"/>'],
+    pitch: ["#7ee0ff", "#0f86b8", '<path d="M14 11.5 25 9v12.3a3.2 2.6 0 1 1-2-2.4v-5.6l-7 1.6v8.4a3.2 2.6 0 1 1-2-2.4Z"/>'],
+    themes: ["#b6f06a", "#4f9a12", '<path d="M18 7.5c4.5 5.5 7 9 7 12.3a7 7 0 0 1-14 0c0-3.3 2.5-6.8 7-12.3Z"/><path d="M18 24.5a4.5 4.5 0 0 0 4.5-4.5" stroke="var(--c)" stroke-width="1.6" fill="none" stroke-linecap="round"/>'],
+    herd: ["#d0a0ff", "#7a34c8", '<g stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M10 12h10M10 17h10M10 22h6"/></g><path d="m20.5 18.5 7 4.2-7 4.2Z"/>'],
+    types: ["#ffc07a", "#d06a10", '<path d="m18 7.5 3.1 6.7 7.3.8-5.4 5 1.5 7.2-6.5-3.7-6.5 3.7 1.5-7.2-5.4-5 7.3-.8Z"/>'],
+    hoard: ["#e0b88a", "#8f5a24", '<path d="M9 13.5 18 9l9 4.5v10L18 28l-9-4.5Z"/><path d="M9 13.5 18 18l9-4.5M18 18v10" stroke="var(--c)" stroke-width="1.5" fill="none"/>'],
+    couch: ["#8fd0c8", "#23837a", '<path d="M11 12h14a2 2 0 0 1 2 2v3h1.5a1.5 1.5 0 0 1 1.5 1.5V25H6v-6.5A1.5 1.5 0 0 1 7.5 17H9v-3a2 2 0 0 1 2-2Z"/><path d="M10.5 17v3.5h15V17" stroke="var(--c)" stroke-width="1.5" fill="none"/>'],
+    alley: ["#8fb8ff", "#2f58b8", '<g fill="none" stroke="#fff" stroke-width="1.9"><circle cx="18" cy="18" r="9"/><ellipse cx="18" cy="18" rx="4" ry="9"/><path d="M9 18h18"/></g>'],
+    top: ["#ffe27a", "#c99200", '<path d="M8.5 13 13.5 17 18 9.5 22.5 17 27.5 13 25.5 25h-15Z"/>'],
+    secret: ["#c0c8d4", "#6a7686", '<text x="18" y="25" text-anchor="middle" font-family="Segoe UI,Open Sans,sans-serif" font-weight="bold" font-size="19">?</text>'],
+    pet: ["#ffa3c4", "#d23a78", '<path d="M12.2 19V12.7a1.5 1.5 0 0 1 3 0V11a1.5 1.5 0 0 1 3 0v.8a1.5 1.5 0 0 1 3 0v1.7a1.4 1.4 0 0 1 2.8 0V21c0 4-2.4 6.5-6 6.5-3 0-4.7-1.3-6-3.6l-2.7-4.6c-.9-1.7 1.3-2.8 2.4-1.4Z"/>'],
+  };
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const TITLES = { history: "History", stats: "Stats", achievements: "Achievements" };
+  let page = "history";          // the one that is open, or was last time
+  let bookAt = -1, turnedTo = 0;  // which state of the history is on the page, and a number for every time something is asked for it
+  let past = { rows: [], more: false }, lost = new Set();  // the rows that are shown, and the ones whose file is gone
+  const bookOpen = () => document.querySelector("main").classList.contains("book");
+
+  // make("p", "big", "text", child, ...): an element. What comes from a site only ever goes in as text.
+  function make(tag, cls, ...inside) {
+    const it = document.createElement(tag);
+    if (cls) it.className = cls;
+    it.append(...inside);
+    return it;
+  }
+  let badges = 0;
+  function badge(name) {
+    const [light, dark, sign] = BADGES[name] || BADGES.secret, n = ++badges, box = document.createElement("template");
+    box.innerHTML = `<svg class="badge" viewBox="0 0 36 36" aria-hidden="true" style="--c:${dark}"><defs><linearGradient id="ba${n}" x2="0" y2="1"><stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+      <linearGradient id="bs${n}" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient></defs>
+      <circle cx="18" cy="18" r="17" fill="url(#ba${n})" stroke="#fff" stroke-width="1.6"/><circle cx="18" cy="18" r="17.2" fill="none" stroke="${dark}" stroke-width=".7"/><g fill="#fff">${sign}</g>
+      <path d="M4.5 14.5a14 14 0 0 1 27 0q-13.5 5-27 0Z" fill="url(#bs${n})" opacity=".62"/></svg>`;
+    return box.content.firstChild;
+  }
+
+  function openBook(which = page) {
+    closeMenu();
+    if (panel) closeTrim("back");
+    letGo(false);
+    if (which !== page) $("pages").replaceChildren();
+    page = which;
+    document.querySelector("main").classList.add("book");
+    $("past").classList.add("on");
+    $("past").setAttribute("aria-expanded", true);
+    $("past").dataset.tip = "Back to the downloads";
+    if (page === "achievements") $("past").classList.remove("new");
+    $("bookname").textContent = TITLES[page];
+    document.querySelectorAll("#tabs [data-page]").forEach(b => b.setAttribute("aria-selected", b.dataset.page === page));
+    $("find").hidden = $("keepbox").hidden = $("wipe").hidden = page !== "history";
+    $("bookfoot").hidden = page === "stats";
+    $("earned").textContent = "";
+    $("pages").scrollTop = 0;
+    if (page === "history") $("find").focus();
+    showBook();
+  }
+  function closeBook() {
+    if (!bookOpen()) return;
+    document.querySelector("main").classList.remove("book");
+    $("past").classList.remove("on");
+    $("past").setAttribute("aria-expanded", false);
+    $("past").dataset.tip = "History, stats and achievements";
+    $("find").value = "";
+    past = { rows: [], more: false };
+    $("pages").replaceChildren();
+    $("url").focus();
+  }
+  // Asks for what the open page shows. An answer that comes too late, for a page that isn't there anymore, is dropped.
+  async function showBook() {
+    const turn = ++turnedTo, at = state.past;
+    if (page === "history") {
+      const words = $("find").value, room = Math.max(past.rows.length, 1);
+      let got = await api().get_history(words);
+      while (got.more && got.rows.length < room) {  // as far as it was scrolled already
+        const next = await api().get_history(words, got.rows.at(-1).id);
+        got = { ...next, rows: [...got.rows, ...next.rows] };
+      }
+      if (turn !== turnedTo || !bookOpen()) return;
+      past = got;
+      drawHistory();
+    } else {
+      const got = await (page === "stats" ? api().get_stats() : api().get_achievements());
+      if (turn !== turnedTo || !bookOpen()) return;
+      if (page === "stats") drawStats(got); else drawGoals(got);
+    }
+    bookAt = at;
+  }
+
+  // ---- the history ----
+  function dayName(date) {
+    const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), now = new Date();
+    const ago = Math.round((day(now) - day(date)) / 86400000);
+    if (ago === 0 || ago === 1) return ago ? "Yesterday" : "Today";
+    return DAYS[date.getDay()] + ", " + date.getDate() + " " + MONTHS[date.getMonth()] + (date.getFullYear() === now.getFullYear() ? "" : " " + date.getFullYear());
+  }
+  function pastRow(row) {
+    const li = make("li", "saved" + (lost.has(row.id) ? " gone" : "")), name = make("span", "", row.name), date = new Date(row.at * 1000);
+    const again = make("button", "icon retry", "\u21BB"), show = make("button", "icon show"), away = make("button", "icon x", "\u00D7");
+    const play = () => { if (!lost.has(row.id)) api().play_past(row.id).then(refresh); };
+    show.innerHTML = FOLDER;
+    for (const [b, what] of [[show, "Show it in its folder"], [again, "Download it again"], [away, "Take it out of the history. The file stays."]]) {
+      b.dataset.tip = what;
+      b.setAttribute("aria-label", what);
+    }
+    show.disabled = lost.has(row.id);
+    show.onclick = async () => { await api().show_past(row.id); refresh(); };
+    again.onclick = async () => { await api().again_past(row.id); refresh(); };
+    away.onclick = async () => { await api().remove_past(row.id); refresh(); };
+    name.tabIndex = 0;
+    name.setAttribute("role", "button");
+    name.onkeydown = e => { if (e.key === "Enter") play(); };
+    li.ondblclick = e => { if (!e.target.closest("button")) play(); };
+    li.dataset.tip = brief(row.name, 150) + "\nFrom " + row.site + (row.cut ? ", only this part: " + row.cut : "") + (lost.has(row.id) ? "\nThe file was moved, renamed or deleted" : "\nDouble-click to open");
+    li.append(make("span", "name", name), make("span", "tag", lost.has(row.id) ? "Moved or deleted" : row.tag + (row.size ? " \u00B7 " + sizeText(row.size) : "")),
+              make("span", "when", date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0")), show, again, away);
+    li.row = row.id;
+    return li;
+  }
+  function drawHistory(more = null) {
+    const box = $("pages"), scrolled = box.scrollTop, all = past.all;
+    $("keep").checked = past.on;
+    $("wipe").disabled = !all;
+    $("find").placeholder = all ? "Search in " + (all === 1 ? "1 download" : all.toLocaleString("en") + " downloads") : "Nothing to search yet";
+    if (!past.rows.length) {
+      box.replaceChildren(make("div", "empty", $("find").value.trim() && all ? "Nothing found." :
+        past.on ? "Everything you download from now on shows up here." : "The history is switched off. Nothing is written down."));
+      return;
+    }
+    const list = document.createDocumentFragment(), rows = more || past.rows;
+    let day = more ? box.lastDay : "";
+    for (const row of rows) {
+      const now = dayName(new Date(row.at * 1000));
+      if (now !== day) list.append(make("h3", "", day = now));
+      list.append(pastRow(row));
+    }
+    box.lastDay = day;
+    if (more) box.append(list);
+    else {
+      box.replaceChildren(list);
+      box.scrollTop = scrolled;
+    }
+    lookForLost(rows);
+  }
+  // Whether the files are still there comes a moment later, so that a slow drive never holds up the list.
+  async function lookForLost(rows) {
+    const missing = new Set(await api().get_gone(rows.map(row => row.id)));
+    for (const row of rows) {
+      if (missing.has(row.id) === lost.has(row.id)) continue;
+      if (missing.has(row.id)) lost.add(row.id); else lost.delete(row.id);
+      for (const li of $("pages").children) if (li.row === row.id) li.replaceWith(pastRow(row));
+    }
+  }
+  let fetching = false;
+  $("pages").addEventListener("scroll", async () => {
+    const box = $("pages");
+    if (page !== "history" || !past.more || fetching || box.scrollTop + box.clientHeight < box.scrollHeight - 300) return;
+    fetching = true;
+    const turn = turnedTo;
+    try {
+      const next = await api().get_history($("find").value, past.rows.at(-1).id);
+      if (turn !== turnedTo || !bookOpen()) return;
+      past = { ...next, rows: [...past.rows, ...next.rows] };
+      if (next.rows.length) drawHistory(next.rows);
+    } finally { fetching = false; }
+  }, { passive: true });
+  let typing = 0;
+  $("find").oninput = () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => { past = { rows: [], more: false }; $("pages").scrollTop = 0; showBook(); }, 120);
+  };
+  $("keep").onchange = async () => { await api().keep_past($("keep").checked); refresh(); };
+  $("wipe").onclick = async () => {
+    if (await ask("Clear the whole history? Your files stay, and so do your stats and achievements.", ["Keep it", "Clear history"]) !== 1) return;
+    await api().clear_past();
+    refresh();
+  };
+
+  // ---- the stats ----
+  const longText = t => t < 3600 ? lengthText(t) : Math.floor(t / 3600).toLocaleString("en") + " h " + Math.floor(t / 60) % 60 + " min";
+  function drawStats(s) {
+    const small = text => make("small", "", " " + text), count = n => n.toLocaleString("en"), box = make("div");
+    const [size, unit] = s.bytes ? (s.bytes < 2 ** 30 ? sizeText(s.bytes) : (s.bytes / 2 ** 30).toFixed(s.bytes < 2 ** 30 * 99.95 ? 1 : 0) + " GB").split(" ") : ["0", "MB"];
+    const hours = Math.floor(s.seconds / 3600), minutes = Math.floor(s.seconds / 60) % 60;
+    const time = hours ? [count(hours), small("h"), ...(hours < 100 ? [" " + minutes, small("min")] : [])] : [String(minutes), small("min")];
+    const nums = make("div", "nums");
+    for (const [what, ...value] of [[s.count === 1 ? "download" : "downloads", count(s.count)], ["in total", size, small(unit)], ["to watch and hear", ...time], [s.songs === 1 ? "is a song" : "of them songs", count(s.songs)]])
+      nums.append(make("div", "", make("b", "", ...value), make("span", "", what)));
+
+    const most = Math.max(1, ...s.months.map(m => m[1])), months = make("div", "months"), top = s.months.findIndex(m => m[1] === most);
+    s.months.forEach(([month, n], at) => {
+      const name = MONTHS[month.slice(5) - 1], bar = make("i"), column = make("em", "", n && (at === top || at === 11) ? count(n) : "", bar);
+      bar.style.height = n ? Math.max(2, Math.round(n / most * 48)) + "px" : 0;
+      const it = make("div", "", column, make("span", "", name[0]));
+      it.dataset.tip = name + " " + month.slice(0, 4) + ": " + (n === 1 ? "1 download" : count(n) + " downloads");
+      months.append(it);
+    });
+
+    const halves = make("div", "halves");
+    for (const [title, tally] of [["Where from", s.sites], ["Saved as", s.types]]) {
+      const half = make("div", "part", make("p", "", title)), first = Math.max(1, ...tally.map(t => t[1]));
+      for (const [name, n] of tally) {
+        const bar = make("i"), label = make("span", "", name);
+        bar.style.width = Math.max(2, n / first * 100) + "%";
+        label.dataset.tip = name;
+        half.append(make("div", "line", label, make("span", "", bar), make("b", "", count(n))));
+        bar.style.display = "block";
+      }
+      if (!tally.length) half.append(make("span", "", "Nothing yet"));
+      halves.append(half);
+    }
+    box.append(nums, make("div", "part", make("p", "", "Downloads each month"), months), halves);
+    if (s.busiest) {
+      const facts = make("div", "facts"), [year, month, day] = s.busiest[0].split("-").map(Number);
+      if (s.longest) facts.append(make("div", "", make("b", "", "Longest: "), s.longest[0] + ", " + longText(s.longest[1])));
+      facts.append(make("div", "", make("b", "", "Busiest day: "), day + " " + MONTHS[month - 1] + " " + year + ", " + (s.busiest[1] === 1 ? "1 download" : count(s.busiest[1]) + " downloads")));
+      if (s.longest) facts.firstChild.dataset.tip = brief(s.longest[0], 150) + "\n" + longText(s.longest[1]);
+      box.append(facts);
+    }
+    $("pages").replaceChildren(...box.children);
+  }
+
+  // ---- the achievements ----
+  function drawGoals(goals) {
+    const box = make("div", "goals"), scrolled = $("pages").scrollTop;
+    for (const goal of goals) {
+      const words = make("section", "", make("b", "", goal.name), make("span", "", goal.text));
+      if (goal.goal && !goal.earned) {
+        const bar = make("i");
+        bar.style.width = goal.now / goal.goal * 100 + "%";
+        words.append(make("div", "far", make("u", "", bar), goal.now.toLocaleString("en") + " of " + goal.goal.toLocaleString("en")));
+      }
+      box.append(make("div", goal.earned ? "" : "not", badge(goal.id), words));
+    }
+    $("pages").replaceChildren(box);
+    $("pages").scrollTop = scrolled;
+    $("earned").textContent = goals.filter(goal => goal.earned).length + " of " + goals.length + " earned";
+  }
+  // Each one is told once, one after the other, and only while somebody can see it.
+  let told = 0, telling = 0;
+  function tell() {
+    if (telling || document.hidden) return;
+    const next = (state.earned || []).find(goal => goal.number > told);
+    $("toast").hidden = !next;
+    if (!next) return;
+    told = next.number;
+    if (!bookOpen() || page !== "achievements") $("past").classList.add("new");
+    $("toast").replaceChildren(badge(next.id), make("div", "", make("small", "", "Achievement"), make("b", "", next.name), next.text));
+    const line = $("bar").getBoundingClientRect(), go = $("go").getBoundingClientRect(), high = $("toast").offsetHeight;
+    $("toast").style.top = Math.min(line.top - 2, go.top > line.top ? go.top - high - 2 : Infinity) + "px";
+    telling = setTimeout(() => { telling = 0; tell(); }, 5000);
+  }
+  $("toast").onclick = () => { clearTimeout(telling); telling = 0; openBook("achievements"); tell(); };
+  document.addEventListener("visibilitychange", tell);
+
+  $("past").onclick = () => { if (bookOpen()) closeBook(); else openBook(); };
+  $("back").onclick = closeBook;
+  document.querySelectorAll("#tabs [data-page]").forEach(b => b.onclick = () => openBook(b.dataset.page));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !closeAsk && !menu) closeBook(); }, true);
+  // A link that is pasted here is meant for the downloads.
+  document.addEventListener("paste", e => {
+    const text = e.clipboardData.getData("text").trim();
+    if (!bookOpen() || closeAsk || !text.split(/\s+/).some(isLink)) return;
+    e.preventDefault();
+    closeBook();
+    $("url").value = text.replace(/\s+/g, " ");
+    checkLink();
+  });
+  // The cat likes to be petted.
+  $("mascot").onclick = () => {
+    $("mascot").animate([{}, { transform: "scale(1.06, .93)" }, { transform: "scale(.97, 1.04)" }, {}], { duration: 380, easing: "ease-out" });
+    api().pet().then(refresh);
+  };
 
   // ---- buttons ----
   document.addEventListener("click", e => {
@@ -1322,6 +1692,7 @@
     cover = await api().get_cover();
     showChoices(await api().get_choices());
     showOptions();
+    showPart();
     showFolder(await api().get_folder());
     refresh();
   });

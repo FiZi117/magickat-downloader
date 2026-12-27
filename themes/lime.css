@@ -13,8 +13,8 @@ input[type=text],select{border-color:#8aa866}
 input[type=radio]{accent-color:#4f9e0e}
 .bar{--lit:#b9f25a;--glow:#7ddc1a;--unlit:#4a6a20;background:#101a06;border-color:#5a7a36;border-radius:0}
 #status{margin-top:auto;background:#dde6cc;border:1px inset #cdd8b8;padding:4px 8px}
-#list{border-color:#a8bd8a}
-#list li.active{background:#e2f5c4}
+:is(#list,#pages){border-color:#a8bd8a}
+:is(#list,#pages) li.active{background:#e2f5c4}
 .sw{--on:#5fae12}
 @media (max-height:555px){body main{gap:4px}.actions{padding:2px 8px}.actions button.b{height:34px}main>#brand{flex-basis:40px}#status{padding:0 8px}}
 .title{--glow:#f2ffd8}

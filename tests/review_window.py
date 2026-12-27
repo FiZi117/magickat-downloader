@@ -201,11 +201,11 @@ def keys(app):
     who = lambda: js("(()=>{const e=document.activeElement,li=e.closest('li');return e.id?'#'+e.id:e.dataset.theme||(e.className||e.tagName.toLowerCase())+(li?' of row '+([...li.parentNode.children].indexOf(li)+1):'')})()")
     tip = lambda: js("document.getElementById('tip').hidden?'':document.getElementById('tip').textContent")
     js("document.getElementById('url').focus()"); walk = []
-    for _ in range(24):
+    for _ in range(26):
         press(app, 'Tab'); app.wait(600); walk.append((who(), tip()))
         if walk[-1][0] == '#url': break
     walk = [w for w in walk if w[0] != 'body']  # outside of the page, in a browser
-    told = dict(walk); need = ['#help', '#folder', 'icon show of row 1', 'icon x of row 1', 'icon retry of row 2', 'icon x of row 2', '#clear', '#stop', '#ver', '#update', '#min', '#full', '#close']; plain = ['#type', '#quality', '#browse', '#open', '#go', '#themes']
+    told = dict(walk); need = ['#past', '#cut', '#help', '#folder', 'icon show of row 1', 'icon x of row 1', 'icon retry of row 2', 'icon x of row 2', '#clear', '#stop', '#ver', '#update', '#min', '#full', '#close']; plain = ['#type', '#quality', '#browse', '#open', '#go', '#themes']
     check('the Tab key goes once round all controls, each one that has an explanation shows it, and the others show none', all(told.get(n) for n in need) and all(told.get(n) == '' for n in plain) and len(told) == len(walk) and walk[-1][0] == '#url'
           and told['span of row 1'].endswith('Double-click to open'), walk)
     press(app, 'Escape'); check('the next key takes the explanation away', not app.seen('#tip'))

@@ -26,6 +26,7 @@ import webview
 import recovery
 import taskbar
 import updater
+import history
 from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, DownloadQueue
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
@@ -56,7 +57,8 @@ class Api:
                 self._folder = last
             else:
                 self._lost = True  # an unplugged drive, say. It stays in the settings, for when it is back.
-        self._queue = DownloadQueue()
+        self._history = history.History(SETTINGS.with_name("history.json"))
+        self._queue = DownloadQueue(self._history.saved)
         self._kept = None      # what queue.json says. None: it isn't this window's business
         self._safe = False     # what isn't finished will be there next time
         self._waiting = 0      # how many rows came back from last time
@@ -85,6 +87,7 @@ class Api:
                 self._queue.say("Wait for the update to finish.")
                 return False
             self._queue.add(good, kind, quality, self._folder, bool(cover), start, end)
+        self._history.pasted(len(good))
         if len(good) < len(links):
             self._queue.say("Some of that wasn't a link, so I skipped it.")
         return True
@@ -119,13 +122,13 @@ class Api:
         if not self._greeted:  # the page asks for this first, so the window works
             self._greeted = True
             self._greet()
-        turns = self._turns  # before the rest: a change that comes right now is then simply sent once more
+        turns, past, earned = self._turns, self._history.version, list(self._history.news)  # before the rest: a change that comes right now is then simply sent once more
         state = self._queue.snapshot()
-        state["revision"] += turns
+        state["revision"] += turns + past
         if state["revision"] == seen:
             return {"same": True, "revision": seen}
         return {**state, "updating": self._updating, "step": self._step, "version": self._version,
-                "test": bool(self._channel), "kept": self._safe}
+                "test": bool(self._channel), "kept": self._safe, "past": past, "earned": earned}
 
     def _greet(self):
         """What there is to say when the app opens. Only one message fits, so they are joined."""
@@ -136,6 +139,60 @@ class Api:
         elif self._waiting:
             self._queue.say(("1 download from last time is" if self._waiting == 1 else
                              f"{self._waiting} downloads from last time are") + " waiting. Click Start all to go on.")
+
+    # ---- history, stats, achievements ----
+
+    def get_history(self, words="", before=None):
+        return self._history.page(words, before)
+
+    def get_gone(self, row_ids):
+        """Which of these files aren't where they were saved. On its own, because a slow drive takes a while."""
+        paths = {row_id: row["path"] for row_id in row_ids if (row := self._history.row(row_id))}
+        missing = gone(set(paths.values()))
+        return [row_id for row_id, path in paths.items() if path in missing]
+
+    def get_stats(self):
+        return self._history.stats()
+
+    def get_achievements(self):
+        return self._history.achievements()
+
+    def show_past(self, row_id):
+        self._show(self._there(self._past_path(row_id)))
+
+    def play_past(self, row_id):
+        self._play(self._there(self._past_path(row_id)))
+
+    def _past_path(self, row_id):
+        row = self._history.row(row_id)
+        return row["path"] if row else ""
+
+    def again_past(self, row_id):
+        """Downloads it once more, to the folder where it was."""
+        row = self._history.row(row_id)
+        if row:
+            self._again(self._bring_back, row)
+
+    def _bring_back(self, row):
+        self._queue.say("Added to the queue again.")
+        if not self._queue.again(row):
+            self._queue.say("That one can't be downloaded again. Paste its link instead.")
+
+    def remove_past(self, row_id):
+        self._written(self._history.remove(row_id))
+
+    def clear_past(self):
+        self._written(self._history.clear())
+
+    def keep_past(self, on):
+        self._written(self._history.switch(on))
+
+    def _written(self, worked):
+        if not worked:
+            self._queue.say("The history couldn't be saved. Is the disk full?")
+
+    def pet(self):
+        self._history.pet()
 
     # ---- the list for next time ----
 
@@ -222,8 +279,10 @@ class Api:
             self._queue.say("Windows couldn't open that folder.")
 
     def _saved(self, item_id):
-        """The file of a finished row, or "" (and a message) if it is gone."""
-        path = self._queue.path_of(item_id)
+        return self._there(self._queue.path_of(item_id))
+
+    def _there(self, path):
+        """The path of a saved file, or "" (and a message) if it is gone."""
         if path and not os.path.exists(path):
             self._queue.say("That file isn't there anymore. It was moved, renamed or deleted.")
             return ""
@@ -231,13 +290,17 @@ class Api:
 
     def show_file(self, item_id):
         """Opens the folder of a finished download, with the file selected."""
-        path = self._saved(item_id)
+        self._show(self._saved(item_id))
+
+    def _show(self, path):
         if path:
             show_in_folder(path)
 
     def play_file(self, item_id):
         """Opens a finished download in the person's own player."""
-        path = self._saved(item_id)
+        self._play(self._saved(item_id))
+
+    def _play(self, path):
         if path.lower().endswith(PLAYABLE):
             try:
                 open_file(path)
@@ -273,6 +336,7 @@ class Api:
 
     def set_theme(self, theme):
         if theme in THEMES:
+            self._history.used_themes(self.get_theme(), theme)
             self._remember(theme=theme)
 
     def get_cover(self):
@@ -379,6 +443,13 @@ def is_there(folder):
     look.start()
     look.join(2)
     return found == [True]
+
+
+def gone(paths):
+    """Which of these files aren't there anymore. A drive that doesn't answer is asked only once."""
+    drives = {path: os.path.splitdrive(path)[0] + os.sep for path in paths}
+    answer = {drive for drive in set(drives.values()) if is_there(drive)}
+    return {path for path in paths if drives[path] not in answer or not os.path.exists(path)}
 
 
 def run_share(rows, before):
@@ -526,5 +597,6 @@ def main():
     webview.start(icon=str(ICON))
     api._keep_queue()
     api._queue.close()
+    api._history.flush()
     let_go(mine)
     return api._reopen

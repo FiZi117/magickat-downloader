@@ -628,6 +628,9 @@ class Item:
     batch: int = 0           # which run of downloads the row belongs to
     path: str = ""           # the saved file (the first one, if the row is several videos)
     size: int = 0            # bytes, of all its saved files together
+    length: int = 0          # seconds, the same
+    fell: bool = False       # it has failed before
+    crowd: list = field(default_factory=lambda: [0])  # how many were saved, shared by all rows of a playlist
     start: int = 0           # seconds; only the part from here is saved...
     end: int = 0             # ...up to here. 0 is the end of the video.
     clock: tuple | None = None  # (file, seconds, percent): where FFmpeg notes how far it is, while it cuts
@@ -677,6 +680,12 @@ class Item:
             share = min(int(times[-1]) / 1e6 / seconds, 1)
             self.percent = max(self.percent, int(before + (99 - before) * share))
 
+    def record(self):
+        """What the history wants to know about a finished row. It can be put back in the queue with again()."""
+        return {"name": self.name, "tag": self.tag(), "url": self.url, "path": os.path.abspath(self.path), "folder": self.folder,
+                "kind": self.kind, "quality": self.quality, "prefix": self.prefix, "cut": self.part_name(), "size": self.size, "length": self.length,
+                "start": self.start, "end": self.end, "cover": self.cover, "whole": self.whole, "rescued": self.fell, "crowd": self.crowd[0]}
+
     def public(self):
         self.catch_up()
         return {"id": self.id, "name": self.name, "tag": self.tag(), "state": self.state, "percent": self.percent,
@@ -711,7 +720,9 @@ def sensible(row):
 
 
 class DownloadQueue:
-    def __init__(self):
+    def __init__(self, on_saved=None):
+        """on_saved gets the record() of every download that has finished."""
+        self._on_saved = on_saved
         self._items = []
         self._ids = itertools.count(1)
         self._batch = 0
@@ -734,7 +745,7 @@ class DownloadQueue:
         with self._changed:
             self._notice = {"id": self._notice["id"] + 1, "text": text, "sticky": sticky}
 
-    def add(self, links, kind, quality, folder, cover=False, start=0, end=0):
+    def add(self, links, kind, quality, folder, cover=False, start=0, end=0, prefix=""):
         """links is a list of (url, whole_playlist) pairs. start and end say which part to save, in seconds."""
         skipped = 0
         with self._changed:
@@ -746,11 +757,19 @@ class DownloadQueue:
                 if any((i.url, i.kind, i.quality, i.whole, i.cover, i.start, i.end) == same and i.state in UNFINISHED for i in self._items):
                     skipped += 1
                     continue
-                self._items.append(Item(next(self._ids), url, kind, quality, folder, name=url, whole=whole,
+                self._items.append(Item(next(self._ids), url, kind, quality, folder, name=url, whole=whole, prefix=prefix,
                                         cover=picture, start=start, end=end, batch=self._batch))
             self._changed.notify_all()
         if skipped:
             self.say("That link is already in the queue.")
+
+    def again(self, record):
+        """Downloads something from the history once more, to where it was. False if that isn't possible."""
+        row = sensible({**record, "read": False})
+        if not row:
+            return False
+        self.add([(row["url"], row["whole"])], row["kind"], row["quality"], row["folder"], row["cover"], row["start"], row["end"], row["prefix"])
+        return True
 
     def remove(self, item_id):
         """Removes a row. If it is downloading, this also cancels it."""
@@ -787,7 +806,7 @@ class DownloadQueue:
                     refused = reason if i.again else ""
                     self._items[at] = replace(i, state="failed" if refused else "stopped", again=False,
                                               percent=0, speed=0, eta=0, part="", error=refused,
-                                              got="", ext="", fetched=False, bare=False, path="", size=0, clock=None, look=None,
+                                              got="", ext="", fetched=False, bare=False, path="", size=0, length=0, fell=i.fell or bool(refused), clock=None, look=None,
                                               looking=False, looked=False, known=False)
                     self._let_go(i)
             self._changed.notify_all()
@@ -827,7 +846,7 @@ class DownloadQueue:
             for i in self._items:
                 if matches(i) and i.state in ("failed", "stopped"):
                     i.state, i.error, i.percent, i.got, i.ext = ("waiting" if i.read else "reading"), "", 0, "", ""
-                    i.bare, i.path, i.size, i.look, i.looked, i.fetched, i.again = False, "", 0, None, False, False, False
+                    i.bare, i.path, i.size, i.length, i.look, i.looked, i.fetched, i.again = False, "", 0, 0, None, False, False, False
                     self._new_batch_if_idle(besides=i)
                     i.batch = self._batch
             self._changed.notify_all()
@@ -881,8 +900,10 @@ class DownloadQueue:
     def _finish(self, item, state, error=""):
         with self._changed:
             item.state, item.error, item.speed, item.eta, item.part, item.clock = state, error, 0, 0, "", None
+            item.fell = item.fell or state == "failed"
             if state == "done":
                 item.percent = 100
+                item.crowd[0] += 1
             self._changed.notify_all()
 
     def _second_chance(self, item, reason):
@@ -1011,13 +1032,13 @@ class DownloadQueue:
         if os.path.isdir(older) and not os.path.isdir(folder):
             folder = older  # go on in there, instead of saving the whole list once more
         width = max(2, len(str(len(found))))
-        rows = []
+        rows, crowd = [], [0]
         for number, entry in enumerate(found, 1):
             nested = entry.get("ie_key") == "YoutubeTab" and item.depth < 2  # a playlist inside a playlist
             rows.append(Item(next(self._ids), entry["url"], item.kind, item.quality, folder,
                              name=entry.get("title") or entry["url"], prefix=f"{number:0{width}d} - ",
                              state="reading" if nested else "waiting", whole=nested,
-                             depth=item.depth + 1, read=not nested, cover=item.cover, start=item.start, end=item.end, batch=item.batch))
+                             depth=item.depth + 1, read=not nested, cover=item.cover, start=item.start, end=item.end, batch=item.batch, crowd=crowd))
         with self._changed:
             if item not in self._items:
                 return
@@ -1094,6 +1115,8 @@ class DownloadQueue:
                 if not (state == "failed" and self._second_chance(item, reason)):
                     self._finish(item, state, reason)  # nobody sees this one if it was cancelled
         if not item.cancelled:
+            if self._on_saved and item.fetched and item.path:
+                self._on_saved(item.record())
             self._look_ahead = self._look_ahead or state == "done"
             self._mind_blocks(item, reason)
 
@@ -1241,6 +1264,7 @@ class DownloadQueue:
                     if os.path.exists(path) and stamp.read(path) in [(video_of(info), quality) for quality in fits]:
                         saved(path)
                         return "already saved"
+            item.length += max(round((stop or 0) - item.start), 0)
             wanted[os.path.basename(working)] = info
             files.add(working)  # so a cancel can find the picture too, which is saved before the song
             forget_position([working])  # from an earlier try, or from an app that was closed in the middle

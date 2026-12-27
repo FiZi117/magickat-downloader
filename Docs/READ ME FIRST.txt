@@ -108,6 +108,13 @@ USING IT
 - The app opens with the folder and the options you used last. If that folder
   isn't there, such as on a USB stick you took out, new files go to Downloads
   until it is back.
+- History: the clock beside "Theme" shows what you have downloaded so far. Search
+  it, open a file's folder, or download something again to the same folder. The X
+  only takes a line out of the history, the file stays. "Clear history" empties
+  it, and with "Keep a history" off nothing new is written down.
+- Stats and achievements are behind the same clock. They count from version 3.0
+  on, and stay when you clear the history. All of it is in history.json in the
+  app's folder and is never sent anywhere.
 - "Theme" changes the look.
 - Drag any edge or corner of the window to resize it. Double-click the top
   bar for full size, and again to go back.
@@ -116,8 +123,8 @@ USING IT
 - If downloads stop working, click "Update".
 - Updates: "Update" gets everything that is new: the app itself, yt-dlp and
   the other packages it needs. The app then closes and opens again by itself.
-  Your settings, the list, your downloads and files you added are left alone.
-  If anything goes wrong, you keep the version you had.
+  Your settings, the list, the history, your downloads and files you added are
+  left alone. If anything goes wrong, you keep the version you had.
 - Update waits until the queue is finished, and nothing can be added to the
   queue while it runs.
 - Don't move this folder after setup, or the shortcut stops working.
