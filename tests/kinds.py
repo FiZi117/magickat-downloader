@@ -69,6 +69,29 @@ q2.clear_list(); end = time.time() + 10
 while names(out) and time.time() < end: time.sleep(.05)
 check('and it goes when the row is taken off the list', not names(out), names(out))
 
+# ---- chapters, and how big the saved file is
+CHAPTERS = [dict(start_time=0, title='Intro'), dict(start_time=1, end_time=2, title='A = b; #1 \\ "š" \n two'), dict(start_time=2, title='')]
+def chapters(path): return [(float(c['start_time']), float(c['end_time']), c.get('tags', {}).get('title', '')) for c in json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_chapters', '-of', 'json', path], capture_output=True, encoding='utf-8').stdout)['chapters']]
+runs = []; usual_run = downloader._run_files
+def counted(self, *a, **k): runs.append(type(self).__name__); return usual_run(self, *a, **k)
+downloader._run_files = counted
+for video, kind, passes in (('both', 'mp4', ['FFmpegMerger']), ('both', 'mkv', ['FFmpegMerger']), ('both', 'original', ['FFmpegMerger']), ('mixed', 'original', ['FFmpegMerger']), ('one', 'mp4', None), ('one', 'mkv', None), ('one', 'original', None), ('mute', 'mp4', None), ('vp8', 'mp4', None), ('vp8', 'original', None)):
+    VIDEOS[video + 'c'] = dict(VIDEOS[video], chapters=[dict(c) for c in CHAPTERS], duration=3); runs.clear()
+    row, path, inside = one(video + 'c', kind); found = path and chapters(path)
+    check(f'{video} as {kind}: all chapters are inside, with their names', path and [c[2] for c in found] == ['Intro', 'A = b; #1 \\ "š" two', '<Untitled Chapter 3>'] and [c[0] for c in found] == [0, 1, 2], (row, found))
+    if not path: continue
+    check(f'{video} as {kind}: note, sound and picture are still right', inside['tags'].get('comment', '').startswith(f'MadeUp:{video}c|') and plays(path) and abs(inside['seconds'] - 3) < .2 and len([s for s in inside['streams'] if s['codec_type'] in ('video', 'audio')]) == (1 if video == 'mute' else 2), (inside['tags'], inside['streams']))
+    check(f'{video} as {kind}: only copied once', len(runs) == (2 if (video, kind) == ('vp8', 'mp4') else 1), runs)
+    check(f'{video} as {kind}: the row knows its size', row['size'] == path.stat().st_size, (row['size'], path.stat().st_size))
+    row = run(video + 'c', kind, out=path.parent); check('found again, with its size', row['existed'] and row['size'] == path.stat().st_size and len(names(path.parent)) == 1, row)
+row, path, inside = one('bothc', 'mp3'); check('a song gets no chapters', path and not chapters(path) and row['size'] == path.stat().st_size, row)
+for label, odd in (('only one', [dict(start_time=0, end_time=3, title='All')]), ('times that make no sense', [dict(start_time=2, end_time=1, title='x'), dict(start_time='a', end_time=3)]), ('none', [])):
+    VIDEOS['odd'] = dict(VIDEOS['both'], chapters=odd, duration=3); row, path, inside = one('odd', 'mp4'); check(f'{label}: saved without chapters', row['state'] == 'done' and not chapters(path), (row, path and chapters(path)))
+VIDEOS['odd'] = dict(VIDEOS['both'], chapters=[dict(start_time=n / 400, end_time=(n + 1) / 400, title='x' * 5000) for n in range(1200)], duration=3); row, path, inside = one('odd', 'mp4'); check('very many with very long names', row['state'] == 'done' and len(chapters(path)) == 1200 and plays(path), row)
+downloader._run_files = usual_run; usual_merge = downloader.FFmpegMergerPP.run_ffmpeg_multiple_files; downloader.FFmpegMergerPP.run_ffmpeg_multiple_files = usual_run
+row, path, inside = one('bothc', 'mp4'); check("if yt-dlp ever changes how it joins files, they still get in", len(chapters(path)) == 3 and inside['tags']['comment'] == 'MadeUp:bothc|360p', (row, chapters(path))); downloader.FFmpegMergerPP.run_ffmpeg_multiple_files = usual_merge
+row = run('mute', 'mp3', out=folder('kinds/one')); check('nothing saved, no size', row['state'] == 'failed' and row['size'] == 0, row)
+
 # ---- details and covers
 import mutagen
 def details(path):

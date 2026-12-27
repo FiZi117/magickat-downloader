@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 
 import yt_dlp
 from yt_dlp.postprocessor import EmbedThumbnailPP, FFmpegPostProcessor, FFmpegVideoRemuxerPP
-from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessorError
+from yt_dlp.postprocessor.ffmpeg import FFmpegMergerPP, FFmpegPostProcessorError
 from yt_dlp.utils import DownloadCancelled, PagedList, Popen, prepend_extension
 
 from recovery import patiently
@@ -187,7 +187,7 @@ def quality_label(info):
     return ""
 
 
-class Repack(FFmpegVideoRemuxerPP):
+class RepackPP(FFmpegVideoRemuxerPP):  # yt-dlp takes the PP off for its name in postprocessor_args
     """Puts the video into an MP4 or MKV file as it is. Only a video that an MP4 can't hold (old or small sites) is converted."""
 
     def __init__(self, downloader, item, closing):
@@ -322,8 +322,21 @@ def notes(info, songs):
     return [part for name, value in said for part in ("-metadata", f"{name}={value}")]
 
 
+def chapter_list(info):
+    """The video's chapters, the way FFmpeg reads them. "" if there are none, or only one."""
+    lines, last = [], 0
+    for chapter in info.get("chapters") or []:
+        begin, end = chapter.get("start_time"), chapter.get("end_time")
+        if not all(isinstance(at, (int, float)) for at in (begin, end)) or not last <= begin < end:
+            continue  # out of order, or empty
+        title = re.sub(r"([\\=;#])", r"\\\1", " ".join(str(chapter.get("title") or "").split())[:200])
+        lines.append(f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(begin * 1000)}\nEND={int(end * 1000)}\ntitle={title}\n")
+        last = end
+    return ";FFMETADATA1\n" + "".join(lines) if len(lines) > 1 else ""
+
+
 class Stamp(FFmpegPostProcessor):
-    """Makes sure that the file says inside which video (and quality) it is.
+    """Makes sure that the file says inside which video (and quality) it is, and has its chapters.
 
     File names are only the title, so this is how two videos with the same title are told apart.
     Normally FFmpeg has written it already while it joined or converted the file. If there was
@@ -332,7 +345,8 @@ class Stamp(FFmpegPostProcessor):
 
     def run(self, info):
         path = info["filepath"]
-        if self.read(path) == (video_of(info), info["label"]):
+        found = self._probe(path)
+        if self._note(found) == (video_of(info), info["label"]) and (found.get("chapters") or not WORKER.chapters):
             return [], info
         working = prepend_extension(path, "temp")
         extra = {".mp3": ["-id3v2_version", "3"], ".wav": BIG_WAV}.get(os.path.splitext(path)[1], ["-movflags", "+faststart"])
@@ -352,10 +366,15 @@ class Stamp(FFmpegPostProcessor):
 
     def read(self, path):
         """(video, quality) from a saved file, or (None, None) if it wasn't noted."""
+        return self._note(self._probe(path))
+
+    def _probe(self, path):
         try:
-            found = self.get_metadata_object(path)
+            return self.get_metadata_object(path, ["-show_chapters"])
         except Exception:
-            return None, None
+            return {}
+
+    def _note(self, found):
         for part in (found.get("format") or {}, *(found.get("streams") or [])):  # Ogg and Opus keep it with the sound
             for key, value in (part.get("tags") or {}).items():
                 if key.lower() == "comment" and "|" in value:
@@ -366,6 +385,7 @@ class Stamp(FFmpegPostProcessor):
 
 TOOLS = {}  # which worker is waiting for which FFmpeg
 WORKER = threading.local()  # .unwanted() says whether the row that a worker is busy with was cancelled
+# .chapters is the file with the chapters of the video it is saving, or ""
 _popen_start = Popen.__init__
 
 
@@ -380,6 +400,18 @@ def _start_quietly(self, *args, **kwargs):
 
 
 Popen.__init__ = _start_quietly
+_run_files = FFmpegPostProcessor.run_ffmpeg_multiple_files
+
+
+def _run_with_chapters(self, input_paths, out_path, opts, **kwargs):
+    """The chapters go in while the video is put together anyway, so a big file isn't copied once more for them."""
+    if getattr(WORKER, "chapters", "") and isinstance(self, (FFmpegMergerPP, RepackPP, Stamp)):
+        opts = [*opts, "-map_chapters", str(len(input_paths))]
+        input_paths = [*input_paths, WORKER.chapters]
+    return _run_files(self, input_paths, out_path, opts, **kwargs)
+
+
+FFmpegPostProcessor.run_ffmpeg_multiple_files = _run_with_chapters
 
 
 class Logger:
@@ -450,6 +482,7 @@ class Item:
     bare: bool = False       # a cover was wanted, but there was none to use
     batch: int = 0           # which run of downloads the row belongs to
     path: str = ""           # the saved file (the first one, if the row is several videos)
+    size: int = 0            # bytes, of all its saved files together
     pieces: set = field(default_factory=set)  # its working files, so they can go when the row goes
     look: Look | None = None  # what the reader found out, until the download uses it
     looking: bool = False    # the reader is looking ahead at this row right now
@@ -471,7 +504,7 @@ class Item:
         return {"id": self.id, "name": self.name, "tag": self.tag(), "state": self.state, "percent": self.percent,
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
                 "existed": self.state == "done" and not self.fetched,
-                "saved": self.state == "done" and bool(self.path)}
+                "saved": self.state == "done" and bool(self.path), "size": self.size if self.state == "done" else 0}
 
 
 def sensible(row):
@@ -560,7 +593,7 @@ class DownloadQueue:
                     refused = reason if i.again else ""
                     self._items[at] = replace(i, state="failed" if refused else "stopped", again=False,
                                               percent=0, speed=0, eta=0, part="", error=refused,
-                                              got="", ext="", fetched=False, bare=False, path="", look=None,
+                                              got="", ext="", fetched=False, bare=False, path="", size=0, look=None,
                                               looking=False, looked=False, known=False)
                     self._let_go(i)
             self._changed.notify_all()
@@ -600,7 +633,7 @@ class DownloadQueue:
             for i in self._items:
                 if matches(i) and i.state in ("failed", "stopped"):
                     i.state, i.error, i.percent, i.got, i.ext = ("waiting" if i.read else "reading"), "", 0, "", ""
-                    i.bare, i.path, i.look, i.looked, i.fetched, i.again = False, "", None, False, False, False
+                    i.bare, i.path, i.size, i.look, i.looked, i.fetched, i.again = False, "", 0, None, False, False, False
                     self._new_batch_if_idle(besides=i)
                     i.batch = self._batch
             self._changed.notify_all()
@@ -970,6 +1003,13 @@ class DownloadQueue:
                     info["same"][own] = ("", *OWN)
             info["notes"] = notes(info, songs=item.kind in AUDIO)
 
+        def saved(path):
+            item.path = item.path or path
+            try:
+                item.size += os.path.getsize(path)
+            except OSError:  # gone already, or on a drive that is
+                pass
+
         def check(info, *, incomplete=False):
             """Runs once the formats are chosen, just before each video is saved."""
             go_on()
@@ -985,18 +1025,28 @@ class DownloadQueue:
             working = os.path.splitext(ydl.prepare_filename(info))[0]
             older = working[:-len(mark)] + "." + item.kind
             if (item.kind == "mp4" or item.kind == "mp3" and not info["label"]) and os.path.exists(older):
-                item.path = item.path or older  # saved by an early version, with the code in its name
+                saved(older)  # by an early version, with the code in its name
                 return "already saved"
             for ending, fits in info["same"].items():
                 for path in numbered(clean_name(info), info["called"], "." + ending):
                     if os.path.exists(path) and stamp.read(path) in [(video_of(info), quality) for quality in fits]:
-                        item.path = item.path or path
+                        saved(path)
                         return "already saved"
             wanted[os.path.basename(working)] = info
             files.add(working)  # so a cancel can find the picture too, which is saved before the song
             forget_position([working])  # from an earlier try, or from an app that was closed in the middle
+            WORKER.chapters = ""
+            chapters = chapter_list(info) if item.kind in VIDEO else ""
+            if chapters:
+                try:
+                    os.makedirs(item.folder, exist_ok=True)
+                    with open(working + ".chapters", "w", encoding="utf-8") as file:
+                        file.write(chapters)
+                    WORKER.chapters = working + ".chapters"
+                except OSError:  # what is wrong with the folder shows when the video itself is saved
+                    pass
             write = [*info["notes"], "-id3v2_version", "3"]  # Windows reads this kind of MP3 details best
-            args = {step + "+ffmpeg_o": write for step in ("merger", "videoremuxer", "extractaudio", "fixupm4a", "fixupm3u8")}
+            args = {step + "+ffmpeg_o": write for step in ("merger", "repack", "extractaudio", "fixupm4a", "fixupm3u8")}
             if item.kind == "wav":
                 args["extractaudio+ffmpeg_o"] = write + BIG_WAV
             ydl.params["postprocessor_args"] = args
@@ -1017,7 +1067,8 @@ class DownloadQueue:
                 target = next(n for n in names if not os.path.exists(n))
             go_on()  # only now: a cancel also ends the look into that other file, and then the name would be wrong
             patiently(os.replace, path, target)
-            item.fetched, item.path = True, item.path or target
+            item.fetched = True
+            saved(target)
 
         wanted = {}  # working name -> what is known about that video
         # Working names carry the video's code, the quality and the type, so two downloads can't mix.
@@ -1062,10 +1113,10 @@ class DownloadQueue:
                 options["format_sort"] += ["vcodec:h264", "acodec:aac"]
             if item.kind in ("mp4", "mkv"):
                 options["merge_output_format"] = item.kind
-        WORKER.unwanted = unwanted
+        WORKER.unwanted, WORKER.chapters = unwanted, ""
         with yt_dlp.YoutubeDL(options) as ydl:
             if item.kind in ("mp4", "mkv"):
-                ydl.add_post_processor(Repack(ydl, item, lambda: self._closing))
+                ydl.add_post_processor(RepackPP(ydl, item, lambda: self._closing))
             stamp = Stamp(ydl)
             ydl.add_post_processor(stamp)
             if item.cover:

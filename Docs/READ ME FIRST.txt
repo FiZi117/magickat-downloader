@@ -40,7 +40,8 @@ WHAT SETUP.BAT DOES
 USING IT
 - Paste a link, pick Video or Audio, then press Enter or click Download. It
   joins the queue, so you can paste the next one straight away. Several links
-  can be pasted at once.
+  can be pasted at once. You can also drag a link from your browser and drop it
+  anywhere on the window. It lands in the link box, and you start it yourself.
 - File types: MP4 for videos and MP3 for songs play almost everywhere, so leave
   them as they are if you aren't sure. The question mark beside the file types
   explains them all.
@@ -65,6 +66,8 @@ USING IT
   cover.
 - Song details: if the site knows the title, artist and album, as with official
   songs on YouTube, they are put inside the file. Nothing is guessed.
+- Chapters: if a video has them, they are saved inside it. VLC, for example,
+  shows them under Playback.
 - Playlists: paste the playlist's link. If your video is part of a playlist,
   the app asks whether you want just that one or all of them. A playlist gets
   its own folder (up to 500 videos), named after the playlist and the file

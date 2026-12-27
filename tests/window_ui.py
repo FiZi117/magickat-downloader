@@ -58,6 +58,25 @@ with sync_playwright() as p:
     line=lambda: pg.inner_text('#bar'); check('progress line is full when all is done', '100%' in line() and '\u2591' not in line() and '\u2588'*20 in line(), line())
     pg.wait_for_timeout(5200)
 
+    # the size of a saved file, and links that are dropped on the window
+    sizes=pg.evaluate("[0,1,600,900*1024,1023*1024,1024**2,4.24*1024**2,9.96*1024**2,48.4*1024**2,999*1024**2,1000*1024**2,1.3*1024**3,2500*1024**3].map(sizeText)")
+    check('sizes are short and count like Windows', sizes==['1 KB','1 KB','1 KB','900 KB','1.0 MB','1.0 MB','4.2 MB','10 MB','48 MB','999 MB','1.0 GB','1.3 GB','2500 GB'], sizes)
+    tags=[t.inner_text() for t in pg.locator('#list .tag').all()]; check('each saved row shows its size', len(tags)==3 and all(app.os.path.getsize(i.path)==i.size and t.endswith(' KB') and ' \u00b7 ' in t for t,i in zip(tags,api._queue._items)), tags)
+    DROP="""([types,where,only])=>{const d=new DataTransfer(); for(const [k,v] of Object.entries(types)) d.setData(k,v); const at=document.querySelector(where), go=n=>{const e=new DragEvent(n,{bubbles:true,cancelable:true,dataTransfer:d}); at.dispatchEvent(e); return e.defaultPrevented};
+        const over=go('dragover'), lit=document.getElementById('url').classList.contains('drop'); if(only==='leave') go('dragleave'); else if(only!=='over') go('drop'); return [over,lit,document.getElementById('url').classList.contains('drop'),document.getElementById('url').value]}"""
+    drop=lambda types,where='#list',only='': pg.evaluate(DROP,[types,where,only]); a,b='https://youtu.be/one','https://youtu.be/two'
+    check('a link dropped on the list lands in the box, and nothing starts', drop({'text/uri-list':a})==[True,True,False,a] and len(states())==3 and 'ready' in (pg.get_attribute('#url','class') or '') and 'Press Enter' in status(), (pg.input_value('#url'),status()))
+    check('a second one joins it, the same one does not', drop({'text/uri-list':b},'#go')[3]==f'{a} {b}' and drop({'text/uri-list':b,'text/plain':b},'#url')[3]==f'{a} {b}')
+    check('it is there to be typed on, and Enter works', pg.evaluate("document.activeElement.id")=='url'); pg.fill('#url','')
+    check('text with a link in it works too', drop({'text/plain':f'look at {a} now'},'.title')[3]==a); pg.fill('#url','')
+    check('several links, and notes between them', drop({'text/uri-list':f'# a note\r\n{a}\r\n{b}\r\n'})[3]==f'{a} {b}'); pg.fill('#url','')
+    check('no link: nothing lands, and it says so', drop({'text/plain':'just words'})[3]=='' and "isn't a link" in status(), status())
+    check('other kinds of links stay out', drop({'text/uri-list':'file:///C:/x.exe'})[3]=='' and drop({'text/uri-list':'javascript:alert(1)'})[3]=='')
+    check('a file: refused, but the window never opens it', drop({'x/y':'z'})==[True,False,False,''])
+    check('dragged away again: the box looks as before', drop({'text/uri-list':a},'#list','leave')==[True,True,False,''])
+    pg.evaluate("document.dispatchEvent(new Event('dragstart'))"); mine=drop({'text/plain':a},'#url'); pg.evaluate("document.dispatchEvent(new Event('dragend'))"); check('words picked in the box itself are left to the box', mine[:3]==[False,False,False], mine)
+    pg.evaluate("notice.until=0;showStatus()"); pg.wait_for_timeout(200)
+
     # window size
     grabs=[]
     app.drag_edge=lambda w,edge: grabs.append(edge); real=app.os.name; app.os.name='nt'

@@ -32,6 +32,8 @@
   /* a proper link is in the box: Enter will work */
   #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
   #url { transition: box-shadow .2s; }
+  /* a link is being dragged over the window: this is where it will land */
+  #url.drop { outline: 2px dashed var(--hover); outline-offset: 1px; box-shadow: 0 0 12px 2px var(--hover); }
   label { display: flex; align-items: center; gap: 4px; margin-right: 3px; white-space: nowrap; }
 
   /* the on/off switch; each theme sets its own --on colour */
@@ -599,6 +601,39 @@
     }
   });
 
+  // ---- a link that is dropped on the window ----
+  // It only goes into the box, wherever it is dropped. Without this, the window would open the page itself.
+  let ours = false;  // dragging a word that was picked in the box isn't a link from outside
+  function aim(on) {
+    if (on !== $("url").classList.contains("drop")) $("url").classList.toggle("drop", on);
+  }
+  const brings = e => !ours && !asking && ["text/uri-list", "text/plain"].some(kind => e.dataTransfer.types.includes(kind));
+  document.addEventListener("dragstart", () => { ours = true; });
+  document.addEventListener("dragend", () => { ours = false; });
+  for (const what of ["dragenter", "dragover"])
+    document.addEventListener(what, e => {
+      if (ours) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = brings(e) ? "copy" : "none";
+      aim(brings(e));
+    });
+  document.addEventListener("dragleave", e => { if (!e.relatedTarget) aim(false); });
+  document.addEventListener("drop", e => {
+    if (ours) return;
+    e.preventDefault();
+    aim(false);
+    if (!brings(e)) return;
+    const list = e.dataTransfer.getData("text/uri-list").split(/[\r\n]+/).filter(line => isLink(line));
+    const links = list.length ? list : e.dataTransfer.getData("text/plain").split(/\s+/).filter(isLink);
+    if (!links.length) { flash("That isn't a link. Drag the video's link or its picture from your browser."); return; }
+    const there = $("url").value.split(/\s+/).filter(Boolean);
+    $("url").value = [...new Set([...there, ...links])].join(" ");
+    checkLink();
+    $("url").focus();
+    $("url").setSelectionRange($("url").value.length, $("url").value.length);
+    flash("Press Enter or click Download to save it.", true);
+  });
+
   // ---- showing the queue ----
   const rows = new Map();
   let state = { items: [], notice: { id: 0, text: "" }, updating: false }, drawn;  // drawn: the revision that is on the page
@@ -651,6 +686,13 @@
   function brief(title, most) {
     const letters = [...title.replace(/\s+/g, " ").trim()];
     return letters.length > most ? letters.slice(0, most).join("") + "\u2026" : letters.join("");
+  }
+
+  // As Windows counts: 1 MB is 1024 KB. Two digits are enough to know if it is big.
+  function sizeText(bytes) {
+    let at = 0;
+    for (bytes /= 1024; bytes >= 999.5 && at < 2; at++) bytes /= 1024;
+    return (bytes < 9.95 && at ? bytes.toFixed(1) : Math.ceil(bytes - .5) || 1) + " " + ["KB", "MB", "GB"][at];
   }
 
   function stateText(i) {
@@ -829,7 +871,7 @@
       li.querySelector(".retry").disabled = state.updating;
       write(name.firstChild, item.name);
       li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + (item.state === "failed" ? "\n" + item.error : item.saved ? "\nDouble-click to open" : "");
-      write(tag, item.tag);
+      write(tag, item.tag + (item.size ? " \u00B7 " + sizeText(item.size) : ""));
       write(mark, stateText(item));
       li.shown = news;
     });

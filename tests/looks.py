@@ -4,7 +4,7 @@ from window import SMALLEST
 # the usual size, the smallest, and every odd shape someone could drag it into
 SIZES=((520,570),SMALLEST,(SMALLEST[0],1000),(1500,SMALLEST[1]),(777,641),(1920,1040))
 def it(i,name,state,pct=0,tag="MP4 1080p",existed=False,error=""):
-    return dict(id=i,name=name,tag=tag,state=state,percent=pct,speed=3400000 if state=="downloading" else 0,eta=83,part="",error=error,existed=existed,saved=state=="done")
+    return dict(id=i,name=name,tag=tag,state=state,percent=pct,speed=3400000 if state=="downloading" else 0,eta=83,part="",error=error,existed=existed,saved=state=="done",size=104448000*i if state=="done" else 0)
 ITEMS=[it(1,"01 - How to make sourdough at home","done"),it(2,"A very long video title that will definitely not fit on one single line of the list","done",existed=True,tag="MP3 320, no cover"),
  it(3,"Private one","failed",tag="MP3 320",error="This video is private."),it(4,"Lo-fi beats to study to","downloading",64),it(5,"Cat compilation 2026","waiting",tag="Original 1080p"),it(6,"https://youtu.be/dQw4w9WgXcQ","reading",tag="Original"),it(7,"Stopped one","stopped")]
 CHOICES="{kind:'mp4',type:'mp4',sound:'mp3',quality:'1080',rate:'192'}"
