@@ -1,7 +1,6 @@
 from common import *
 import os, sys, time, shutil, subprocess, glob, json
 import server, downloader, window as app
-from PIL import Image
 server.start(str(SITE), 8769)
 B='http://127.0.0.1:8769'; OUT=folder('cover'); ok=[]
 def check(label, cond, extra=''): ok.append(cond); print(('PASS ' if cond else 'FAIL ')+label, '' if cond else extra)
@@ -13,12 +12,14 @@ def run(link, cover=True, kind='mp3'):
     return q.snapshot()['items']
 def files(): return sorted(os.path.relpath(f, OUT) for f in glob.glob(OUT+'/**/*', recursive=True) if os.path.isfile(f))
 def picture(mp3):
-    out=str(TMP/'pic.jpg')
-    if os.path.exists(out): os.remove(out)
-    subprocess.run(['ffmpeg','-loglevel','error','-i',mp3,'-an','-c:v','copy',out])
-    return Image.open(out).convert('RGB') if os.path.exists(out) else None
+    """(width, height, its colours) of the picture in a song, or None."""
+    size=subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','csv=p=0',mp3],capture_output=True,text=True).stdout.strip()
+    if not size: return None
+    return (*map(int,size.split(',')[:2]), subprocess.run(['ffmpeg','-v','error','-i',mp3,'-an','-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True).stdout)
 def red_square(im):
-    return im is not None and im.width==im.height==720 and all(im.getpixel(p)[0]>200 and im.getpixel(p)[2]<80 for p in [(5,5),(714,5),(5,714),(714,714),(360,360)])
+    if not im or im[:2]!=(720,720): return False
+    at=lambda x,y: im[2][(y*720+x)*3:][:3]
+    return all(at(*p)[0]>200 and at(*p)[2]<80 for p in [(5,5),(714,5),(5,714),(714,714),(360,360)])
 def audio_ok(mp3):
     return subprocess.run(['ffmpeg','-v','error','-i',mp3,'-map','0:a','-f','null','-'], capture_output=True).returncode==0
 q = downloader.DownloadQueue()
@@ -38,14 +39,14 @@ check('MP4 ignores the switch', len(f)==1 and f[0].endswith('.mp4'), f)
 fresh(); run(f'{B}/c_jpg.html'); rows=run(f'{B}/c_jpg.html')
 check('asking again says already saved', rows[-1]['existed'] and len(files())==1, (rows[-1], files()))
 fresh(); rows=run(f'{B}/covers.rss'); f=files()
-check('playlist: every song gets its cover', len(f)==2 and all(x.startswith('Covers mp3/0') and red_square(picture(os.path.join(OUT,x))) for x in f), (f, rows))
+check('playlist: every song gets its cover', len(f)==2 and all(x.startswith(os.path.join('Covers mp3','0')) and red_square(picture(os.path.join(OUT,x))) for x in f), (f, rows))
 fresh(); q.add([(f'{B}/c_slowcover.html', False)], 'mp3', '1080', OUT, True)
 end=time.time()+40
 while time.time()<end and not glob.glob(OUT+'/*.part'): time.sleep(.05)
 time.sleep(1); during=files(); q.stop_all(); time.sleep(3)
 check('cancel removes the song pieces and the picture', any(x.endswith('.jpg') for x in during) and files()==[], (during, files()))
 app.SETTINGS = app.Path(TMP/'cover_settings.json'); app.SETTINGS.write_text('{"theme": "nightamp"}')
-a = app.Api.__new__(app.Api)
+a = app.Api()
 check('switch is on by default', a.get_cover() is True)
 a.set_cover(False); check('switch is remembered, theme kept', a.get_cover() is False and a.get_theme()=='nightamp', app.SETTINGS.read_text())
 a.set_theme('xp'); check('changing theme keeps the switch', a.get_cover() is False and a.get_theme()=='xp')

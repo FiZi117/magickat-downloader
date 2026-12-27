@@ -3,20 +3,20 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 6685,
-   "sha256": "9d03614d41321c9fdcf5dfb5744b73a7d75676ec470ff77c3c0e402dd64009c5"
+   "size": 8784,
+   "sha256": "52f0f13d251bdb758fe4e987cae57fc859e1e53a515e9cbbd58d0aa257ce204b"
   },
   "Docs/READ ME FIRST.txt": {
-   "size": 5948,
-   "sha256": "1db6b8623dbfb8adc48c911ead1c33a26e0081b31587268799bc66d4ec7c9a77"
+   "size": 7127,
+   "sha256": "e14c6642025b0fdc41fdb72de7254092a69c5b519df79e25bdec33118c633032"
   },
   "app.py": {
    "size": 2306,
    "sha256": "a25d888cea50a946a2a4a28fa4ed83fe61ef68e82f601a5483eeb34cf0fb74e0"
   },
   "downloader.py": {
-   "size": 29337,
-   "sha256": "f7f1095305c0272257a0e5562ea402485ba57faf897465fb467aea637b72d626"
+   "size": 55689,
+   "sha256": "2c3100b9991e5769885294d0d7ddab1b48b933dcdbe1b0c389814b89ae7fc22f"
   },
   "logo.ico": {
    "size": 119069,
@@ -35,24 +35,28 @@
    "sha256": "2abaafd58f01504eef418c98579ef22a647ec163bb4f6d62ca2354a28f0a9284"
   },
   "setup.bat": {
-   "size": 2892,
-   "sha256": "f7206f504bd05822fcc8bddfd48350ff54100149f43bc4bcfed46e4c18beebd8"
+   "size": 3986,
+   "sha256": "787ecf2ddc9a4102cb1f8ff6dfefd82dbb767072a182ef64eadd13dd3fe5e4a5"
+  },
+  "shortcut.py": {
+   "size": 2905,
+   "sha256": "622b32ed984d2f2129631cb051edff9f1073110409f2bcf1eb42bda57cce38fd"
   },
   "taskbar.py": {
-   "size": 2021,
-   "sha256": "43cc68f6424e4b1aedbf0bf7223baed3999d1b137bd74e1b7077c74a2c349456"
+   "size": 4360,
+   "sha256": "71430a6de9b6b914f2539cdee278f2750e6ebe868a3c0ea9c7a6d15cbfdf9a40"
   },
   "themes/aqua.css": {
    "size": 1704,
    "sha256": "c6f943e73674807646a35b0dc6128efb1ae0822d4298aa5f195213f19ff9142a"
   },
   "themes/bubblegum.css": {
-   "size": 1853,
-   "sha256": "22822b0ad06d02a9f4daeafee4754c41fa161b76dae1655306c203addf857f0e"
+   "size": 1997,
+   "sha256": "b1485156c89108a867ff385be65883cc609551536c3951073e8ecc0b3219494e"
   },
   "themes/chrome.css": {
-   "size": 2225,
-   "sha256": "f4d8688c4bbfbb970c2be101027477e15fc4014db368cd829c6d987f7caa8f81"
+   "size": 2224,
+   "sha256": "390f19276562a162f3ba7b139ffac960fa3cdd7b5d1b0fdc284456ce6eac36b5"
   },
   "themes/cone.css": {
    "size": 1195,
@@ -64,15 +68,15 @@
   },
   "themes/lime.css": {
    "size": 1790,
-   "sha256": "fc05dc51424838cf673dc26759842ad301ba684265244c3a5d203fccf3b18693"
+   "sha256": "918ad592c3f1a2e95fa7d4ca7b78fbef994fef62cb935c67139aa3e3db4de7e0"
   },
   "themes/messenger.css": {
    "size": 1584,
    "sha256": "c83a281db7c7b994d718788c3682db299e4ec6de0fc47e9c54d55029a922b14b"
   },
   "themes/nightamp.css": {
-   "size": 1795,
-   "sha256": "00b6f94f27dc36eb0293071ab3d89137405922b2e07e842f3dbc59ff649fe4ab"
+   "size": 1810,
+   "sha256": "59e265547d917c725aac2cd940d2765c63a3a8da19a132623f86a84075a06210"
   },
   "themes/plain.css": {
    "size": 1131,
@@ -87,20 +91,20 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 47265,
-   "sha256": "a966ecb2e5a63534a357fcb5ad66ec953afd195298467d6dcbe07f46e36971b5"
+   "size": 58388,
+   "sha256": "631806627f082731d204add2f3cedadb3841bec9e163c9d61e16010a5113d89d"
   },
   "uninstall.bat": {
-   "size": 2776,
-   "sha256": "65c983a080b9a109ef2fe8d40a90ba6aee610bb5efd99c97803687559c78fb87"
+   "size": 2809,
+   "sha256": "3da1b38e9965142bccdce9d91376e7d721cfe3df828f4baa9c12d292837f4a4f"
   },
   "updater.py": {
-   "size": 15269,
-   "sha256": "5df4005dc00ea81d070824c2b23c20bceb44bb977bd934700e741cc01263301c"
+   "size": 15344,
+   "sha256": "5190e622f41daef764f28ed1832044636d2ee238b331324595e6768e23d3085b"
   },
   "window.py": {
-   "size": 13173,
-   "sha256": "b600dc58ab4ec1ab786dc9c3e7de4926bbdb914e6028cd4fce4c6992bdf9f619"
+   "size": 20952,
+   "sha256": "821f551436102a2770992a52556267e5a9f29e5f540c56848bae6402d9c73acb"
   }
  }
 }

@@ -7,7 +7,7 @@ legend{color:#1d2733;font-weight:bold;text-transform:uppercase;font-size:10px;le
 input[type=text],select{background:#0c1410;color:#62ff6a;border:2px inset #8a929d;font-family:"DejaVu Sans Mono",Consolas,monospace;font-size:11px}
 input::placeholder{color:#3d9c45}
 input[type=radio]{accent-color:#1f8f2a}
-#status{background:#0c1410;color:#62ff6a;border:2px inset #8a929d;padding:6px 8px;font-family:"DejaVu Sans Mono",Consolas,monospace;text-shadow:0 0 5px #3f8;min-height:36px}
+#status{background:#0c1410;color:#62ff6a;border:2px inset #8a929d;padding:6px 8px;font-family:"DejaVu Sans Mono",Consolas,monospace;text-shadow:0 0 5px #3f8;font-size:11px}
 button.b{border:1px solid #3c4450;border-radius:4px;text-transform:uppercase;font-weight:bold;font-size:10px;height:28px;background:linear-gradient(#fff,#cfd4db 50%,#98a1ae 52%,#c5cad2);box-shadow:0 2px 2px #0004}
 #go{color:#fff;background:linear-gradient(#ffd08a,#ff9417 50%,#e06c00 52%,#ffab3d);text-shadow:0 -1px #8a4200}
 .bar{--lit:#62ff6a;--glow:#3f8;--unlit:#28592e;background:#0c1410;border:2px inset #8a929d;border-radius:0;height:24px}

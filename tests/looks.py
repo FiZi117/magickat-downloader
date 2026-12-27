@@ -1,0 +1,88 @@
+"""What the looks tests check, for a browser (themes.py, messages.py) and for the real window (real_window.py)."""
+from downloader import REASONS
+from window import SMALLEST
+# the usual size, the smallest, and every odd shape someone could drag it into
+SIZES=((520,570),SMALLEST,(SMALLEST[0],1000),(1500,SMALLEST[1]),(777,641),(1920,1040))
+def it(i,name,state,pct=0,tag="MP4 1080p",existed=False,error=""):
+    return dict(id=i,name=name,tag=tag,state=state,percent=pct,speed=3400000 if state=="downloading" else 0,eta=83,part="",error=error,existed=existed,saved=state=="done")
+ITEMS=[it(1,"01 - How to make sourdough at home","done"),it(2,"A very long video title that will definitely not fit on one single line of the list","done",existed=True,tag="MP3 320, no cover"),
+ it(3,"Private one","failed",tag="MP3 320",error="This video is private."),it(4,"Lo-fi beats to study to","downloading",64),it(5,"Cat compilation 2026","waiting",tag="Original 1080p"),it(6,"https://youtu.be/dQw4w9WgXcQ","reading",tag="Original"),it(7,"Stopped one","stopped")]
+CHOICES="{kind:'mp4',type:'mp4',sound:'mp3',quality:'1080',rate:'192'}"
+DONE=[it(n,f"0{n} - Song number {n}","done",tag="Opus, no cover" if n%2 else "MKV 2160p60",existed=True) for n in range(1,10)]
+# picks Video ("mp4") or Audio ("mp3")
+KIND="k=>{document.querySelector(`[name=kind][value=${k}]`).checked=true; showOptions()}"
+# what the page looks like right now: {out: everything that is wrong, ...}
+LAYOUT="""()=>{const out=[];const box=s=>document.querySelector(s).getBoundingClientRect(), $$=s=>[...document.querySelectorAll(s)];
+                  const video=!!document.querySelector('[value=mp4]').checked, names=['#url','#help',...(video?['#type','#quality']:['#sound','#rate','#coverbox']),'#folder','#browse','#queue','.bar','#status','#mascot','#go','#update','#open','#clear','#stop','#list'];
+                  for(const n of names){const b=box(n); if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1) out.push(n+' outside window'); if(b.width<8||b.height<4) out.push(n+' collapsed '+Math.round(b.width)+'x'+Math.round(b.height));}
+                  const hit=(a,b)=>{const x=box(a),y=box(b);return x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1};
+                  for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#mascot',o)) out.push('cat overlaps '+o);
+                  for(const [a,b] of [['#queue','.bar'],['#queue','#status'],['#queue','#go'],['.bar','#status'],['#status','#go'],['#clear','#list']]) if(hit(a,b)) out.push(a+' overlaps '+b);
+                  for(const b of $$('button.b')) if(b.getClientRects().length&&(b.scrollHeight>b.clientHeight+3||b.scrollWidth>b.clientWidth+1)) out.push('button text cut off: '+b.textContent);
+                  if(new Set($$('main fieldset').map(f=>Math.round(f.getBoundingClientRect().right))).size>1) out.push('boxes uneven');
+                  for(const l of $$('fieldset label')) if(l.getBoundingClientRect().height>24) out.push('label wraps: '+l.textContent.trim());
+                  // the options: everything beside each other, and nothing moves or changes its size when another one is picked
+                  { const line=[...$$('fieldset label'),...['#help','#type','#sound','#rate','#quality'].map(s=>document.querySelector(s))].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
+                    line.slice(1).forEach((b,i)=>{if(b.left<line[i].right-(b.left>box('#help').left?0:6)) out.push('the options overlap')});
+                    if(!video&&box('#coverbox').right>box('#help').left-3) out.push('switch hits the question mark'); if(!video&&box('#rate').width<83) out.push('MP3 quality too narrow');
+                    const pen=document.createElement('canvas').getContext('2d'), all=()=>$$('main fieldset, main label, main button, main select, main input, #bar, #status, #list').filter(e=>e.getClientRects().length&&!e.closest('#list li')).map(e=>{const b=e.getBoundingClientRect();return (e.id||e.textContent.trim())+' '+[b.left,b.top,b.right,b.bottom].map(x=>Math.round(x*2)/2)});
+                    const before=all(), T=document.querySelector(video?'#type':'#sound'), Q=document.querySelector(video?'#quality':'#rate'), old=[T.value,Q.value];
+                    for(const t of [...T.options].map(o=>o.value)) for(const q of [...Q.options].map(o=>o.value)){ T.value=t; Q.value=q; showOptions(); const moved=all().filter((x,i)=>x!=before[i]); if(moved.length) out.push(t+' '+q+' moves '+moved[0]);
+                      if(!video&&Q.disabled!=(t!='mp3')) out.push(t+' quality box'); if(!video&&(document.querySelector('#cover').disabled!=(t=='wav'))) out.push(t+' cover switch');
+                      for(const s of [T,Q]){const c=getComputedStyle(s); pen.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily; const w=pen.measureText(s.selectedOptions[0].text).width, room=s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-20; if(w>room+1) out.push('cut off in its box: '+s.selectedOptions[0].text);} }
+                    [T.value,Q.value]=old; showOptions(); }
+                  // the question mark and its white panel
+                  document.querySelector('#help').click(); { const a=box('#about'), m=box('#help'), p=document.querySelector('#about'); if(a.left<0||a.right>innerWidth||a.bottom>innerHeight||a.width<250||a.top<m.bottom) out.push('explanation outside window');
+                    if(getComputedStyle(p).backgroundColor!='rgb(255, 255, 255)') out.push('explanation not white'); if($$('#about dt').filter(e=>e.getClientRects().length).length!=(video?3:4)) out.push('not every type explained'); } document.querySelector('#help').click();
+                  if(document.querySelector('#clear').getBoundingClientRect().bottom>box('#queue').bottom+1) out.push('queue buttons spill out');
+                  if(!video&&document.querySelector('#coverbox').innerText.trim()!=(innerWidth>(['chrome','bubblegum'].some(t=>document.querySelector('#theme').href.includes(t))?550:519)?'Save album cover':'Cover')) out.push('switch text');
+                  { const v=box('#ver'), m=box('#mascot'); if(v.left<m.right || v.bottom>m.bottom || m.bottom-v.bottom>14) out.push('version not beside the cat');
+                    if(v.right>innerWidth||v.bottom>innerHeight||v.width<10) out.push('version cut off'); for(const o of ['.bar','#status','#go','#update','#open','#queue']) if(hit('#ver',o)) out.push('version overlaps '+o); }
+                  { const b=document.querySelector('.bar'), r=document.createRange(); r.selectNodeContents(b); const used=r.getBoundingClientRect(), all=b.getBoundingClientRect();
+                    const spare=all.right-used.right; if(spare<4||spare>26||used.height>all.height) out.push('progress line does not fit: '+Math.round(spare)+' px left'); }
+                  for(const b of $$('button,select,input:not([name=kind]):not(#cover)')){ const r=b.getBoundingClientRect(); if(!r.width||b.closest('#list')) continue;  // the window's edges must not cover any button
+                    for(const [x,y] of [[r.left+3,r.top+r.height/2],[r.right-3,r.top+r.height/2],[r.left+r.width/2,r.top+2],[r.left+r.width/2,r.bottom-3]]){ const e=document.elementFromPoint(x,y); if(e&&e.classList.contains('edge')) out.push('edge covers '+(b.id||b.className)); } }
+                  for(const li of $$('#list li')){ const a=[...li.querySelectorAll('.icon')].filter(x=>x.offsetWidth).pop().getBoundingClientRect(), l=document.querySelector('#list li .icon.x').getBoundingClientRect(); if(Math.abs(a.left-l.left)>1) out.push('columns uneven'); }
+                  if(box('#list').height<70) out.push('list too small '+Math.round(box('#list').height));
+                  const s=document.querySelector('#status'); if(s.scrollHeight>s.clientHeight+1) out.push('status text cut off');
+                  return {out, text:s.textContent, lines:Math.round(s.scrollHeight), list:Math.round(box('#list').height), cat:Math.round(box('#mascot').height)}}"""
+
+# opens every small explanation and says what is wrong with them
+TIPS="""()=>{const out=[],inside=(b,what)=>{if(b.left<0||b.top<0||b.right>innerWidth||b.bottom>innerHeight)out.push(what+' leaves the window')};let n=0;
+  const cut=e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1;
+  for(const s of ['#go','#open','#browse','#themes']) if(document.querySelector(s).dataset.tip) out.push(s+' explains what everybody knows');
+  if(document.querySelector('[title]')) out.push('an explanation that Windows draws');
+  const known=[...document.querySelectorAll('[data-tip]')].filter(e=>e.getClientRects().length&&e.dataset.tip);
+  for(const e of known){const name=(e.id||e.className||e.tagName)+': '; e.scrollIntoView({block:'nearest'}); tip.on=e; tip.x=e.getBoundingClientRect().left+9; showTip(); const box=document.getElementById('tip'), t=box.getBoundingClientRect(), b=e.getBoundingClientRect(); n++;
+    if(box.hidden||!t.width){out.push(name+'nothing to see');continue} inside(t,name+'the tip'); if(cut(box))out.push(name+'the tip is cut off');
+    if(t.left<b.right-1&&b.left<t.right-1&&t.top<b.bottom-1&&b.top<t.bottom-1)out.push(name+'the tip covers what it explains');
+    const c=getComputedStyle(box); if(c.color===c.backgroundColor)out.push(name+'the tip cannot be read'); hideTip(); if(!box.hidden)out.push(name+'the tip stays');}
+  tip.on=null; return [n,out]}"""
+
+TEXTS=["Downloading version 10.12 (24 of 25)\u2026","Updated. The app reopens by itself. If it doesn't, open it again.","Updated yt-dlp. The app is already the newest version (10.12).",
+ "Updated to version 10.12, but yt-dlp couldn't update. Click Update again later.","Updated to version 10.12. See Patch notes for what's new.",
+ "Stopped. 112 saved, 13 failed, 375 not downloaded. Click Start all to go on.",
+ "The update was interrupted, so you still have 10.11. Click Update to try again.",
+ "Updated yt-dlp. The app's files couldn't be replaced, so you still have the old version. Try again later.","Version 10.12 needs a newer Python. Run setup.bat once, then click Update again.",
+ "Updated yt-dlp. Part of the update arrived damaged, so nothing was changed. Try again later.","Updated yt-dlp. The app's page on GitHub can't be found. Ask whoever gave you the app.",
+ "Your last folder isn't there, so files go to Downloads for now.","128 downloads from last time are waiting. Click Start all to go on.",
+ # what the page and window.py join when the app opens
+ "Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
+ "Updated to version 10.12. See Patch notes for what's new. Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
+ "The update was interrupted, so you still have 10.11. Click Update to try again. Your last folder isn't there, so files go to Downloads for now. 128 downloads are waiting.",
+ "Your settings couldn't be saved. Try again in a moment.",
+ "That isn't a video or a song, so it wasn't opened. Use the folder button instead.","Windows couldn't open that file. Use the folder button instead.",
+ "www.instagram.com is blocking this PC for now, so I stopped its other downloads. Try again in a few hours.",
+ "Instagram wouldn't share this post. It may be private or need a login. Try Update, then again.",*(text for _,text in REASONS)]
+# far too long for the line: the box must stay as it is, and all of it is in the explanation
+TOO_LONG=["Something the site said that nobody has seen before, word for word. "*4,"x"*250]
+# [the text on the status line, everything that is wrong]. The first call remembers where everything is; no message may move anything.
+MESSAGE="""()=>{const o=[],b=s=>document.querySelector(s).getBoundingClientRect(),s=document.querySelector('#status');
+                      const hit=(a,c)=>{const x=b(a),y=b(c);return x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1};
+                      const over=s.scrollHeight>s.clientHeight+1||s.scrollWidth>s.clientWidth+1; if(over&&s.dataset.tip!==s.textContent)o.push('cut off'); if(!over&&s.dataset.tip)o.push('explains itself for nothing');
+                      const at=['#queue','#list','.bar','#status','#go','#update','#open'].map(c=>{const r=b(c);return c+' '+[r.left,r.top,r.right,r.bottom].map(x=>Math.round(x*2)/2)}), key=innerWidth+document.querySelector('#theme').href; window.PLACES=window.PLACES||{};
+                      const was=PLACES[key]=PLACES[key]||at, moved=at.filter((x,i)=>x!==was[i]); if(moved.length) o.push('moves '+moved);
+                      for(const c of ['#go','#update','#open','#mascot','#ver','.bar','#queue']) if(hit('#status',c)) o.push('status hits '+c);
+                      for(const c of ['#go','#update','#open','#queue','.bar']) if(hit('#ver',c)) o.push('version hits '+c);
+                      if(b('#ver').width<10||b('#ver').left<b('#mascot').right) o.push('version misplaced'); if(b('#go').bottom>innerHeight+1) o.push('buttons off screen');
+                      return [s.textContent,o,over]}"""

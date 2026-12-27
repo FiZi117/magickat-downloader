@@ -25,7 +25,7 @@ You need Windows 10 or 11 and an internet connection.
 
 ## Update
 
-Click **Update** in the app. It gets new versions from this page and reopens by itself. Your settings and downloads are left alone.
+Click **Update** in the app. It gets new versions from this page and reopens by itself. Your settings, your downloads and the list in the queue are left alone.
 
 ## Remove
 
@@ -36,7 +36,7 @@ Close the app, then double-click `uninstall.bat`. Your downloads are kept.
 New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`. Copies with `"channel": "v3"` follow `v3-temporary-beforetest`, where 3.0 is being built one feature at a time.
 
 1. On `test`, change the files and add an entry for the new version at the top of `Docs/Patch notes.txt`.
-2. Run `python tests/run.py`. It needs Linux or a Mac, FFmpeg and Chrome, and must end with "ALL GOOD".
+2. Run `python tests/run.py`. It needs FFmpeg and must end with "ALL GOOD". On Linux or a Mac it also needs Chrome, for the page. On Windows it opens the real app instead, on a desktop that nobody sees, so nothing pops up. Run it on both if you can.
 3. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`. More test builds can keep the same number.
 4. Commit and push `test`, then `python release.py --verify test`. Test copies can update now.
 5. To release it, bring `main` up to the same commit and push it, then `python release.py --verify`.

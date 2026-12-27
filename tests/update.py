@@ -2,12 +2,16 @@
 from common import *
 import hashlib, http.server, json, os, re, shutil, socket, subprocess, sys, threading, time, urllib.parse
 from pathlib import Path
-GITHUB = {'README.md', 'Docs/screenshot.png', 'release.py', '.gitignore', '.gitattributes'}  # in the repository, but not in the app
+GITHUB = {'README.md', 'release.py', '.gitignore', '.gitattributes', 'Docs/screenshot.png'}  # in the repository, but not in the app
 E2E, T = HERE, Path(folder('update'))
 REPO, MASTER = T/'repository', T/'app'
-shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', '*.lnk'))
-shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*(n.split('/')[-1] for n in GITHUB)))
+shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', 'queue.json', '*.lnk'))
+shutil.copytree(REPO, MASTER, ignore=shutil.ignore_patterns(*(name.rpartition('/')[2] for name in GITHUB)))
 PY = sys.executable
+PYTHON, PACKAGES = ('Scripts/python.exe', 'Lib/site-packages') if os.name == 'nt' else ('bin/python', 'lib/python*/site-packages')
+def link(target, path):
+    if os.name == 'nt': import _winapi; _winapi.CreateJunction(str(target), str(path))  # Windows' own kind, which anybody may make
+    else: os.symlink(target, path)
 SHA, TEST, V3 = 'a' * 40, 'b' * 40, 'd' * 40
 ok = []
 def check(label, cond, extra=''):
@@ -67,7 +71,7 @@ class Copy:
     def __call__(self, python=None, code=0, env={}, **opt):
         opt.setdefault('base', URL)
         e = {**self.env(), **env}
-        r = subprocess.run(self.command(str(E2E/'driver.py'), str(self.app), json.dumps(opt), python=python), capture_output=True, env=e, timeout=400, stdin=subprocess.DEVNULL, cwd='/tmp')
+        r = subprocess.run(self.command(str(E2E/'driver.py'), str(self.app), json.dumps(opt), python=python), capture_output=True, env=e, timeout=400, stdin=subprocess.DEVNULL, cwd=TMP)
         if r.returncode != code: raise AssertionError(f'exit {r.returncode}: {opt} {r.stdout.decode()[-600:]} {r.stderr.decode()[-1500:]}')
         return json.loads(r.stdout.decode().strip().splitlines()[-1]) if code == 0 else None
     def now(self): return tree(self.app)
@@ -116,18 +120,23 @@ serve(GOOD); Hub.test = None; c = tester(); r = c(); check('no test branch: says
 Hub.test = one; Hub.v3 = release('3.0', {'ui.html': b'three'}); c = tester(); r = c(); check('a test copy does not get 3.0', r['reopen'] and c.now()['ui.html'] == b'test one', r)
 c = tester(); c.put('settings.json', b'{"channel": "v3"}'); r = c(); check('a 3.0 copy follows its own branch', r['reopen'] and c.now()['ui.html'] == b'three' and c.now()['settings.json'] == b'{"channel": "v3"}', r)
 Hub.v3 = None; c = tester(); c.put('settings.json', b'{"channel": "v3"}'); c.before = c.now(); r = c(); check('3.0 branch gone: says so, takes nothing else', 'no test version' in r['text'] and c.untouched(), r); Hub.test = None
-for odd in (b'{"channel": "main"}', b'{"channel": "v3-temporary-beforetest"}', b'{"channel": ["test"]}', b'{"channel": "../test"}', b'[]', b'{broken', b'\xff'):
-    c = Copy(); c.put('settings.json', odd); check(f'settings {odd!r}: normal version', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'] and c.now()['settings.json'] == odd)
+for odd in (b'{"channel": "main"}', b'{"channel": "v3-temporary-beforetest"}', b'{"channel": ["test"]}', b'{"channel": {"v3": 1}}', b'{"channel": null}', b'{"channel": "../test"}', b'[]', b'"v3"', b'', b'{broken', b'\xff', b'\0' * 90, b'[' * 200_000, b'{"channel":' * 100_000):
+    c = Copy(); c.put('settings.json', odd); check(f'settings {odd[:50]!r}: normal version', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'] and c.now()['settings.json'] == odd)
 serve(release('2.12', drop=[n for n in BASE if n.startswith('Docs/')], change={'Papers/Patch notes.txt': b'x'})); c = Copy(); c(); check('a renamed folder leaves nothing behind', not (c.app/'Docs').exists() and (c.app/'Papers/Patch notes.txt').exists())
 c = Copy(); c.put('Docs/my own.txt', b'mine'); c(); check('unless the person put something in it', sorted(p.name for p in (c.app/'Docs').iterdir()) == ['my own.txt'])
 
 print('--- the person\'s own files')
+LIST = b'[{"url": "https://a.test/1", "kind": "mp4", "name": "my list"}]\n'
+serve(GOOD); c = Copy(); c.put('queue.json', LIST); c(); c(do='start'); check('the unfinished list stays as it is', c.now()['queue.json'] == LIST and c.now()['ui.html'] == GOOD['ui.html'])
+c = Copy(); c.put('queue.json', LIST); c(kill=5, code=9); c(do='start'); check('also when an update is undone', c.now()['queue.json'] == LIST and c.now()['ui.html'] == BASE['ui.html'])
+files = {n: d for n, d in GOOD.items() if n != 'manifest.json'}; files['queue.json'] = b'[]'; serve({**files, 'manifest.json': manifest_of(files, '3.0')})
+c = Copy(); c.put('queue.json', LIST); c.before = c.now(); r = c(); check('a version that brings its own list is refused', c.untouched() and "doesn't look right" in r['text'], r)
 serve(GOOD); c = Copy(); c.put('themes/neon.css', b'I made this'); r = c()
 check('own file with a name the app now needs is kept as a copy', c.now().get('themes/neon (yours).css') == b'I made this' and c.now()['themes/neon.css'] == GOOD['themes/neon.css'])
 c = Copy(); c.put('logo.svg', b'my cat'); c(); check('a dropped file that was edited is left alone', c.now()['logo.svg'] == b'my cat')
 outside = T/'outside'; outside.mkdir()
 if True:
-    c = Copy(); os.symlink(outside, c.app/'extras'); r = c(); check('folder that leads outside is refused', not r['reopen'] and not list(outside.iterdir()) and 'somewhere else' in r['text'], r)
+    c = Copy(); link(outside, c.app/'extras'); r = c(); check('folder that leads outside is refused', not r['reopen'] and not list(outside.iterdir()) and 'somewhere else' in r['text'], r)
 
 print('--- bad downloads')
 for fault, say in dict(tamper='damaged', short='damaged', long="doesn't look right", drop="Can't reach GitHub").items():
@@ -144,7 +153,7 @@ serve(GOOD, refs=503, api=503); c = Copy(); r = c(); check('GitHub down', "isn't
 c = Copy(); r = c(base='http://127.0.0.1:9', pip=[0, 'already', 'Retry(total=0']); check('offline', "Can't reach GitHub. Check your internet" in r['text'] and c.untouched(), r)
 
 print('--- a manifest that tries to escape')
-evil = ['../evil.txt', 'a/../../evil.txt', '/etc/evil', 'C:/evil.txt', 'C:evil.txt', '..\\evil.txt', 'a\\b.txt', '\\\\pc\\share\\x', 'x:stream', 'settings.json', 'Settings.JSON',
+evil = ['../evil.txt', 'a/../../evil.txt', '/etc/evil', 'C:/evil.txt', 'C:evil.txt', '..\\evil.txt', 'a\\b.txt', '\\\\pc\\share\\x', 'x:stream', 'settings.json', 'Settings.JSON', 'queue.json', 'Queue.json',
         'manifest.json', 'x.lnk', 'con', 'NUL.txt', 'themes/aux.css', 'com1 .txt', 'trailing.', 'trailing ', '.git/config', './app.py', 'a//b', '', ' x', 'x\n', 'x\0', '~/x', '%TEMP%/x', 'a/', 'app.py.updating', 'x'*200, 'caf\u00e9.txt']
 for name in evil:
     files = {n: d for n, d in GOOD.items() if n != 'manifest.json'}; files[name] = b'evil'
@@ -209,7 +218,7 @@ serve(GOOD); c = Copy(); r = c(pip=[1]); check('app updates even when yt-dlp can
 print('--- two windows')  # marker
 serve(GOOD); c = Copy()
 e = {**c.env()}
-p = subprocess.Popen(c.command(str(E2E/'driver.py'), str(c.app), '{"do":"lock"}'), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, cwd='/tmp'); p.stdout.readline()
+p = subprocess.Popen(c.command(str(E2E/'driver.py'), str(c.app), '{"do":"lock"}'), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=e, cwd=TMP); p.stdout.readline()
 r = c(); check('second window refuses while the first updates', 'Another' in r['text'] and c.untouched(), r)
 p.kill(); p.wait()
 time.sleep(.5); check('a crashed window doesn\'t block the next', c()['reopen'])
@@ -231,7 +240,7 @@ class F(importlib.abc.MetaPathFinder):
             m.pip = lambda *a: R
         spec.loader.exec_module = go; return spec
 sys.meta_path.insert(0, F())''')
-        env = {**c.env(), 'PYTHONPATH': f'{runner}:{E2E}/stub', 'STUB_LOG': str(log), 'STUB_CLICK': click, **extra}
+        env = {**c.env(), 'PYTHONPATH': os.pathsep.join([str(runner), str(E2E/'stub')]), 'STUB_LOG': str(log), 'STUB_CLICK': click, **extra}
         subprocess.run([PY, 'app.py'], cwd=c.app, env=env, timeout=120)
         end = time.time() + limit
         lines = lambda: [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
@@ -249,10 +258,47 @@ sys.meta_path.insert(0, F())''')
     serve(GOOD); c = Copy(); c(kill=5, code=9); l = play(c, click='', wait=lambda l: len(l) >= 1)
     check('power cut, then a normal double-click: 2.9 opens and explains', l and l[0]['version'] == '2.9' and 'interrupted' in l[0]['notice'] and c.untouched(), l)
 
+    print('--- from the versions that people really have')
+    def earlier(commit):
+        """The files of a version as GitHub gave them out, from this repository's own history. None if that isn't here (a ZIP has none)."""
+        def show(name): r = subprocess.run(['git', '-C', str(HERE), 'show', f'{commit}:{name}'], capture_output=True); return r.stdout if r.returncode == 0 else None
+        try: names = json.loads(show('manifest.json') or b'{}').get('files')
+        except OSError: names = None  # no Git
+        return {n: show(n) for n in (*names, 'manifest.json')} if names else None
+    NEW = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- one -->\n'}); NEXT = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- two -->\n'})
+    ROW = {'url': 'https://a.test/1', 'kind': 'mp4', 'quality': '720', 'folder': str(T), 'name': 'my list', 'whole': False, 'prefix': '', 'depth': 0, 'read': True, 'cover': False, 'pieces': []}
+    MINE = {'theme': 'lime', 'cover': False, 'choices': {'kind': 'mp3', 'type': 'original', 'sound': 'wav', 'quality': '720', 'rate': '320'}, 'folder': str(T), 'size': [700, 600]}
+    for name, commit, version, more in (('the 3.0 test build', 'af19244', '3.0', {'channel': 'v3'}), ('2.11', 'be9528f', '2.11', {})):
+        old = earlier(commit); wish = {**MINE, **more}
+        if not old: print(f'NOT TESTED HERE: updating from {name}, because this folder has no Git history with it.'); continue
+        check(f'{name}: is complete', all(d is not None and hashlib.sha256(d).hexdigest() == json.loads(old['manifest.json'])['files'][n]['sha256'] for n, d in old.items() if n != 'manifest.json'))
+        def ready(): c = Copy(old); c.put('settings.json', json.dumps(wish).encode()); c.put('queue.json', json.dumps([ROW]).encode()); return c
+        def kept(c): now = c.now(); return json.loads(now['settings.json']) == wish and [r['url'] for r in json.loads(now['queue.json'])] == [ROW['url']] and now['themes/mine.css'] == b'my own' and now['My notes.txt'] == b'mine'
+        def is_now(c, files): now = c.now(); return all(now.get(n) == d for n, d in files.items()) and set(now) == {*files, 'settings.json', 'queue.json', 'themes/mine.css', 'My notes.txt'}
+        three = bool(more); extra = ' test' if three else ''
+        # what the others have must not reach this copy
+        if three: serve(release('9.9')); Hub.test, Hub.v3 = release('9.8'), NEW
+        else: serve(NEW); Hub.test, Hub.v3 = release('9.8'), release('9.7')
+        c = ready(); r = c(); check(f'{name}: updates to this version', r['reopen'] and is_now(c, NEW), (r, set(c.now()) ^ set(NEW)))
+        check(f'{name}: settings and list exactly as they were', [c.now()[n] for n in ('settings.json', 'queue.json')] == [json.dumps(x).encode() for x in (wish, [ROW])])
+        r = c(do='arrived'); check(f'{name}: says so', r['note'].startswith(f'Updated to version 3.0{extra}.'), r)
+        r = c(); check(f'{name}: then it is up to date', not r['reopen'] and f'up to date (version 3.0{extra})' in r['text'], r)
+        if three: Hub.v3 = NEXT
+        else: Hub.files = NEXT
+        r = c(); check(f'{name}: ' + ('takes the next build with the same number' if three else 'the same number again is nothing new'), r['reopen'] == three and is_now(c, NEXT if three else NEW) and kept(c), r)
+        c = ready(); c(kill=9, code=9); r = c(do='start'); check(f'{name}: a power cut halfway brings it back', r['back'] is True and is_now(c, old) and kept(c), r)
+        # and with its own window, from the click to the reopened window
+        if three: Hub.v3 = NEW
+        else: Hub.files = NEW
+        c = ready(); l = play(c, click=version)
+        check(f'{name}: click, close, reopen, with everything in place', len(l) == 3 and l[2]['notice'].startswith(f'Updated to version 3.0{extra}.') and l[2]['version'] == '3.0' and is_now(c, NEW) and kept(c), l)
+        if three: Hub.v3 = NEXT; l = play(c, click='3.0'); check(f'{name}: and the same for the next build, by this version', len(l) == 3 and is_now(c, NEXT) and kept(c), l)
+    Hub.test = Hub.v3 = None
+
     print('--- with the real pip')
     venv = T/'venv'; subprocess.run([PY, '-m', 'venv', str(venv)], check=True)
-    site = next(venv.glob('lib/python*/site-packages')); (site/'more.pth').write_text(str(next(Path(sys.prefix).glob('lib/python*/site-packages'))))
-    vp = str(venv/'bin/python')
+    site = next(venv.glob(PACKAGES)); (site/'more.pth').write_text(str(next(Path(sys.prefix).glob(PACKAGES))))
+    vp = str(venv/PYTHON)
     serve(release('3.0', {'requirements.txt': BASE['requirements.txt'] + b'snowballstemmer\n', 'downloader.py': b'import snowballstemmer\n' + BASE['downloader.py']}))
     had = subprocess.run([vp, '-c', 'import snowballstemmer'], capture_output=True).returncode
     c = Copy(); r = c(python=vp, realpip=True); check('a new Python package arrives with the update', had == 1 and r['reopen'] and subprocess.run([vp, '-c', 'import snowballstemmer']).returncode == 0, r)
@@ -292,8 +338,13 @@ sys.meta_path.insert(0, F())''')
     env = {**os.environ, 'no_proxy': '127.0.0.1'}; ask = lambda: subprocess.run([PY, '-c', go], cwd=f, env=env, capture_output=True, text=True)
     r = ask(); check('--verify is happy with a complete upload', r.returncode == 0 and 'Good: version 99.0' in r.stdout, r)
     Hub.files = {**Hub.files, 'setup.bat': Hub.files['setup.bat'].replace(b'\r\n', b'\n')}; r = ask(); check('--verify notices rewritten line endings', r.returncode and 'setup.bat' in r.stderr, r)
+    Hub.v3 = {n: d for n, d in tree(f).items()}; Hub.files = {}
+    go = f"import runpy, sys; sys.path.insert(0, '.'); import updater as u; u.RAW='{URL}/raw./{{repo}}/{{commit}}/{{path}}'; u.REFS='{URL}/{{repo}}/info/refs?service=x'; sys.argv[1:] = ['--verify', 'v3']; runpy.run_path('release.py', run_name='__main__')"
+    r = ask(); check('--verify v3 looks at the 3.0 branch', r.returncode == 0 and 'Good: version 99.0' in r.stdout and 'Test copies' in r.stdout, r)
+    r = run('--verify', 'v4'); check('--verify does not know other names', r.returncode and '--verify test' in r.stderr, r); Hub.v3 = None
+    (f/'queue.json').write_text('[]'); r = run(); check('the unfinished list never gets into a version', r.returncode == 0 and 'queue.json' not in r.stdout + (f/'manifest.json').read_text(), r)
     one = [l for p in MASTER.glob('*.py') for l in p.read_text().splitlines() if 'FiZi117' in l]
     check('the page is written in exactly one place', one == ['REPO = "FiZi117/magickat-downloader"  # the app\'s public GitHub page, "owner/name"'], one)
-    a, b = ({n: d for n, d in tree(x).items() if n != 'settings.json' and '__pycache__' not in n} for x in (MASTER, REPO))
-    check('upload folder has exactly the app plus the GitHub-only files', set(a) == set(json.loads(a['manifest.json'])['files']) | {'manifest.json'} and set(b) - set(a) == GITHUB, set(a) ^ set(b))
+    a, b = ({n: d for n, d in tree(x).items() if n not in ('settings.json', 'queue.json') and '__pycache__' not in n} for x in (MASTER, REPO))
+    check('upload folder has exactly the app plus the files for GitHub', set(a) == set(json.loads(a['manifest.json'])['files']) | {'manifest.json'} and set(b) - set(a) == GITHUB, set(a) ^ set(b))
 print(sum(ok), 'of', len(ok), 'passed')

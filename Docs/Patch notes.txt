@@ -8,12 +8,46 @@ Added
 - A file type for audio too: MP3, M4A, WAV or Original, which is the site's own
   sound without converting it.
 - MP3s can be 128, 192, 256 or 320 kbps. 192 is still the first choice.
-- Songs get their title, artist and album, if the site knows them.
-- The question mark beside the file types explains them all.
+- The question mark beside the file types explains them all. The queue shows
+  the type that was really saved.
+- Songs get their title, artist and album, if the site knows all three.
+- M4A and Original songs get a cover too, not only MP3s.
 - The app remembers your folder, and what you picked under Options. If the
   folder isn't there next time, files go to Downloads.
+- "Start all" downloads everything that is stopped or failed.
+- Downloads that weren't finished when you closed the app are in the list
+  again next time, waiting for "Start all".
+- The app's button on the taskbar shows how far the downloads are, blinks when
+  they are finished and turns red if one failed.
+Changed
+- Faster: each link is looked up once instead of twice, and the next video in
+  the list is looked up while the one before it downloads.
+- Lighter: the window only draws what has changed, and nothing while it is
+  minimized.
+- Clearer messages when something goes wrong, with what you can do about it.
+- If a site blocks your PC for a while, the app stops asking it again and
+  again, and says so.
 Fixed
+- If the connection broke off, a video could be saved with a piece missing. The
+  app now tries again, and says so if it can't get the whole video.
+- A download that failed could leave a half-finished file in your folder. It is
+  now removed when you take the row off the list.
+- Once a site had sent a broken file, that video failed every time. "Try again"
+  now downloads it again.
+- A finished download could get lost if another program, such as antivirus, was
+  looking at the file at that moment.
+- MP4 also works for old or small videos that an MP4 can't hold as they are.
+  They used to fail. The app now converts them.
+- Many videos with the same title: the 100th and later ones are saved too.
+- A video without a real title could be saved outside your folder if the site
+  gave it an odd code.
+- Closing the app also ends a conversion that is still running.
+- The list no longer jumps back when you have scrolled to another place in it.
 - "Open folder" is no longer cut off in small windows.
+- The app opened an empty window if its folder had a # in the name.
+- Windows without WebView2 showed an empty window. Setup now installs it.
+- Setup failed if the Windows user name had letters such as đ or ć in it.
+- Setup says so if Python, FFmpeg, Deno or WebView2 couldn't be installed.
 
 2.11 - 25 December 2026
 Added

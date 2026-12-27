@@ -61,7 +61,7 @@ def allowed(path):
                and not RESERVED.fullmatch(part) for part in parts):
         return False
     low = path.lower()
-    return low not in ("settings.json", MANIFEST) and not low.endswith((".lnk", recovery.TEMPORARY))
+    return low not in ("settings.json", "queue.json", MANIFEST) and not low.endswith((".lnk", recovery.TEMPORARY))
 
 
 def read_manifest(data):
@@ -94,7 +94,7 @@ def channel():
     """The name from CHANNELS for a copy that follows test builds, "" for everyone else."""
     try:
         settings = json.loads((recovery.HERE / "settings.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):  # missing, damaged, or nothing but brackets
         return ""
     name = settings.get("channel") if isinstance(settings, dict) else ""
     return name if isinstance(name, str) and name in CHANNELS else ""

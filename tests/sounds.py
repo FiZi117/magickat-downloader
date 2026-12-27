@@ -66,14 +66,15 @@ r = run('audio', folder=art, cover=True); check('Opus: cover inside', ls(art) ==
 r = run('audio', folder=art, cover=True); check('Opus with a cover: recognised again', r['existed'] and len(ls(art)) == 1, r)
 
 # song details
-KNOWN = {'track': 'Song: "one" = 1', 'artists': ['Someone', 'Else'], 'album': 'The Album'}
-for kind, name in (('mp3', 'film.mp3'), ('m4a', 'film.m4a'), ('wav', 'film.wav'), ('audio', 'film.opus')):
-    SONG.clear(); SONG.update(KNOWN, thumbnails=thumb); there = folder('sounds_known'); r = run(kind, folder=there, cover=True); t = tags(f'{there}/{name}') if ls(there) == [name] else {}
+KNOWN = {'title': 'Someone & Else - Song: "one" = 1 (Official Video)', 'track': 'Song: "one" = 1', 'artists': ['Someone', 'Else'], 'album': 'The Album'}
+for kind, ending in (('mp3', '.mp3'), ('m4a', '.m4a'), ('wav', '.wav'), ('audio', '.opus')):
+    SONG.clear(); SONG.update(KNOWN, thumbnails=thumb); there = folder('sounds_known'); r = run(kind, folder=there, cover=True); t = tags(f'{there}/{ls(there)[0]}') if [n[-len(ending):] for n in ls(there)] == [ending] else {}
     check(f'{kind}: title, artist and album inside', (t.get('title'), t.get('artist'), t.get('album')) == ('Song: "one" = 1', 'Someone, Else', 'The Album'), (r, t, ls(there)))
     r = run(kind, folder=there, cover=True); check(f'{kind}: still recognised', r['existed'], r)
 SONG.clear(); there = folder('sounds_unknown'); run('mp3', folder=there); t = tags(f'{there}/film.mp3'); check('an ordinary video gets no details at all', not {'title', 'artist', 'album'} & set(t), t)
-for missing in KNOWN: check(f'no {missing}: nothing is guessed', downloader.song_details({**{k: v for k, v in KNOWN.items() if k != missing}, 'title': 'Queen - Song', 'uploader': 'Queen'}) == {})
-SONG.update(KNOWN); there = folder('sounds_video'); run('mp4', folder=there, quality='360'); check('videos stay as they were', not {'title', 'artist', 'album'} & set(tags(f'{there}/film.mp4'))); SONG.clear()
+for missing in ('track', 'artists', 'album'): check(f'no {missing}: nothing is guessed', downloader.song_details(KNOWN) and downloader.song_details({**{k: v for k, v in KNOWN.items() if k != missing}, 'uploader': 'Queen'}) == {})
+SONG.update({**KNOWN, 'title': 'My holiday film'}); there = folder('sounds_holiday'); run('mp3', folder=there); t = tags(f'{there}/My holiday film.mp3'); check('a film with that song in it gets no details', not {'title', 'artist', 'album'} & set(t), t); SONG.clear()
+SONG.update(KNOWN); there = folder('sounds_video'); run('mp4', folder=there, quality='360'); check('videos stay as they were', not {'title', 'artist', 'album'} & set(tags(f'{there}/{ls(there)[0]}'))); SONG.clear()
 
 # playlists
 (SITE / 'songs.rss').write_text('<?xml version="1.0"?><rss version="2.0"><channel><title>Mix</title>' + f'<item><title>one</title><link>{B}/one.mp4</link></item><item><title>two</title><link>{B}/two.mp4</link></item></channel></rss>')

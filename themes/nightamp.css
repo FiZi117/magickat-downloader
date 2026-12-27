@@ -9,7 +9,7 @@ input[type=text],select{background:#000;color:#00e000;border:1px solid #444466;f
 input[type=radio]{accent-color:#00c000}
 button.b{border-radius:0;border-width:2px;border-color:#b8b8d0 #111 #111 #b8b8d0;background:linear-gradient(#77779a,#45455f);color:#fff;text-transform:uppercase;font-size:10px;font-weight:bold}
 .bar{--lit:#00e000;--glow:#0b0;--unlit:#1f4a1f;background:#000;border-color:#555578;border-radius:0}
-#status{background:#000;color:#00e000;font-family:"DejaVu Sans Mono",Consolas,monospace;padding:5px 8px}
+#status{background:#000;color:#00e000;font-family:"DejaVu Sans Mono",Consolas,monospace;font-size:11px;padding:5px 8px}
 #list{background:#000;color:#00e000;border:0;font-family:"DejaVu Sans Mono",Consolas,monospace;font-size:10px;--ok:#a6ffa6;--bad:#ff6a4a}
 #list li.active{background:#18186e;color:#fff}
 #list{scrollbar-color:#3b3b8c #000}

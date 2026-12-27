@@ -7,7 +7,7 @@ class FileDialog: FOLDER = 1
 class Event:
     def __iadd__(self, f): return self
 class Window:
-    class events: shown = Event()
+    class events: shown = loaded = closing = closed = resized = minimized = maximized = restored = Event()
     def __init__(self, api): self.api, self.gone = api, threading.Event()
     def destroy(self): self.gone.set()
 made = []
@@ -22,7 +22,7 @@ def start(**k):
         log(hung=True); return
     s = w.api.get_state()
     log(version=s["version"], notice=s["notice"]["text"], color=getattr(window, "NEWS", ""))
-    if os.environ.get("STUB_CLICK") and s["version"] == os.environ["STUB_CLICK"] and not s["notice"]["text"]:
+    if os.environ.get("STUB_CLICK") and s["version"] == os.environ["STUB_CLICK"] and (not s["notice"]["text"] or "from last time" in s["notice"]["text"]):
         w.api.update()
         while not w.gone.wait(.1):
             s = w.api.get_state()

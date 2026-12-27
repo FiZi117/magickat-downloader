@@ -14,8 +14,11 @@ button.b{border-radius:14px;height:27px;border:2px solid #fff;color:#3b1466;font
 #status{background:#3b1a72;border-radius:8px;padding:3px 9px}
 #list{scrollbar-color:#ff4fc3 #1d0d42}
 .sw{--on:#ff4fc3}
+#rate{font-size:11px}
 #ver{--ver:#c4c1d2;text-shadow:0 0 2px #431a70,0 0 3px #431a70,0 0 4px #431a70}
 .title{--glow:#fff;--glow-x:#fff}.cap.x:hover{background:linear-gradient(#ffc9d6,#ff2f6d)}
 body{--hover:#ff6fd0}
 /* the options are wider here, so the cover switch gets its short name sooner */
 @media (max-width:550px){.sw .long{display:none}.sw .brief{display:inline}}
+/* and in a narrow window "Download" leaves the other buttons their room */
+@media (max-width:519px){#go{min-width:80px}}
