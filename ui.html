@@ -142,10 +142,13 @@
   #tip[hidden] { display: none; }
   #tip { z-index: 15; max-width: 290px; max-height: calc(100vh - 8px); overflow: hidden; padding: 4px 8px 5px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
   #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
-  #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; position: relative; transform-origin: 0 100%;
-          transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), z-index 0s .4s; }
-  /* a happy cat comes closer for a moment */
-  #mascot.happy { transform: scale(var(--zoom)); z-index: 13; transition-delay: 0s; }
+  #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; position: relative; }
+  /* a happy cat comes out of its circle for a moment */
+  #mascot svg .cat { transform-origin: 130px 468px; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
+  #mascot.happy svg .cat { transform: scale(var(--zoom)); }
+  #mascot.out { z-index: 13; }
+  #mascot.out svg { overflow: visible; }
+  #mascot.out .frame { clip-path: none; }
   #mascot .lid, #mascot .lip { fill: none; stroke: var(--eye); stroke-width: 15; }
   #mascot .lip { stroke: #f4f2ff; stroke-width: 7; }
   #mascot .blush ellipse { fill: #ff8fb8; stroke: none; opacity: .75; }
@@ -181,7 +184,7 @@
   @keyframes flicker { from { transform: rotate(-3deg) scale(1, .96); } to { transform: rotate(3deg) scale(1.03, 1.07); } }
   @keyframes wave { to { transform: translateX(-60px); } }
   @keyframes spark { 0% { transform: translateY(26px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } #mascot { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } #mascot svg .cat { transition: none; } }
   #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
   #ver { text-decoration: none; cursor: pointer; }
   #ver:hover, #ver:focus-visible { text-decoration: underline; }
@@ -448,10 +451,17 @@
         <defs><radialGradient id="kbg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#2c4a63"/><stop offset="1" stop-color="#0d0f22"/></radialGradient>
         <linearGradient id="kfl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2bb8b0"/><stop offset="1" stop-color="#d8fff4"/></linearGradient>
         <linearGradient id="kblue" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f7de0"/><stop offset="1" stop-color="#7cc4ff"/></linearGradient>
-        <clipPath id="kc"><circle cx="256" cy="256" r="244"/></clipPath><clipPath id="kf"><path d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/></clipPath></defs>
+        <clipPath id="kc"><circle cx="256" cy="256" r="241"/></clipPath><clipPath id="kf"><path d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/></clipPath></defs>
         <circle cx="256" cy="256" r="244" fill="url(#kbg)"/>
-        <g clip-path="url(#kc)"><g transform="translate(256 270) scale(.9) translate(-260 -270)" stroke="#0b0a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-         <g fill="none" class="floor" stroke-width="3" opacity=".55"><ellipse cx="256" cy="420" rx="190" ry="62"/><ellipse cx="256" cy="420" rx="160" ry="50" stroke-dasharray="4 14"/></g>
+        <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
+        <g class="gem">
+         <path transform="translate(256 68) scale(1.1)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+         <path transform="translate(66 214) scale(.6)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+         <path transform="translate(104 408) scale(.75)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
+        </g>
+        <g clip-path="url(#kc)"><g transform="translate(256 270) scale(.9) translate(-260 -270)" stroke-linecap="round"><g fill="none" class="floor" stroke-width="3" opacity=".55"><ellipse cx="256" cy="420" rx="190" ry="62"/><ellipse cx="256" cy="420" rx="160" ry="50" stroke-dasharray="4 14"/></g></g></g>
+        <!-- only the cat itself comes out of the circle -->
+        <g class="frame" clip-path="url(#kc)"><g class="cat"><g transform="translate(256 270) scale(.9) translate(-260 -270)" stroke="#0b0a14" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
          <path class="body" d="M296 438C390 452 448 402 434 326C428 292 410 270 414 238L446 236C446 266 472 298 474 342C478 432 396 488 296 470Z"/>
          <g class="flame"><path fill="#cfdbe8" d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/><path class="calm" fill="url(#kfl)" d="M430 252C390 236 386 196 410 166C412 188 420 196 428 198C414 154 434 122 462 100C452 136 470 154 478 178C490 214 470 248 430 252Z"/>
           <g class="load" clip-path="url(#kf)" stroke="none"><g class="level"><path class="wave" fill="url(#kblue)" d="M300 104q15-9 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0V270H300Z"/></g></g>
@@ -480,13 +490,8 @@
          <g class="blush" style="display:none"><ellipse cx="146" cy="318" rx="24" ry="13"/><ellipse cx="366" cy="318" rx="24" ry="13"/><path class="nose" stroke-width="3" d="M246 310H266L256 322Z"/></g>
          <path fill="none" stroke="#f4f2ff" stroke-width="3" d="M140 306L66 290M142 324L78 334M372 306L446 290M370 324L434 334"/>
         </g>
-        </g><g class="gem">
-         <path transform="translate(256 68) scale(1.1)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
-         <path transform="translate(66 214) scale(.6)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
-         <path transform="translate(104 408) scale(.75)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
-        </g>
-        <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
-        <g class="hearts" fill="#ff6f9f" stroke="#0b0a14" stroke-width="2"><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/></g>
+        <g class="hearts" fill="#ff6f9f" stroke="#0b0a14" stroke-width="2"><path transform="translate(256 200)" d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path transform="translate(256 200)" d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path transform="translate(256 200)" d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/></g>
+        </g></g>
         </svg>
       </div><a id="ver" href="#" draggable="false" data-tip="Open the app's page on GitHub"></a></div>
       <button class="b" id="update" data-tip="Gets the newest version of the app and its download tools. Try this if downloads stop working.">Update</button>
@@ -1650,16 +1655,20 @@
     document.querySelector("#mascot .blush").style.display = n ? "" : "none";
     $("mascot").classList.toggle("happy", n > 0);
   }
-  function comeCloser() {  // about twice as big, at every size of the window
-    $("mascot").style.setProperty("--zoom", (144 / $("mascot").offsetWidth).toFixed(2));
+  function comeOut() {  // about twice as big, at every size of the window
+    $("mascot").style.setProperty("--zoom", (160 / $("mascot").querySelector("svg").clientWidth).toFixed(2));
+    $("mascot").classList.add("out");
   }
   function smile() {
     pets = 0;
     const others = [1, 2, 3, 4].filter(n => n !== smiled);
     smiled = others[Math.floor(Math.random() * others.length)];
-    comeCloser();
+    comeOut();
     face(smiled);
-    setTimeout(() => face(0), SMILE);
+    setTimeout(() => {
+      face(0);
+      setTimeout(() => $("mascot").classList.remove("out"), 450);  // once it is back inside
+    }, SMILE);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     document.querySelectorAll("#mascot .hearts path").forEach((heart, at) => {
       const [x, y, size] = [[104, 190, 2], [408, 170, 2.4], [262, 110, 1.7]][at], step = (up, side, scale) => `translate(${x + side}px, ${y - up}px) scale(${size * scale})`;
@@ -1668,7 +1677,7 @@
     });
   }
   $("mascot").onclick = async () => {
-    if ($("mascot").classList.contains("happy")) return;
+    if ($("mascot").classList.contains("out")) return;
     document.querySelector("#mascot svg").animate([{}, { transform: "scale(1.06, .93)" }, { transform: "scale(.97, 1.04)" }, {}], { duration: 380, easing: "ease-out" });
     const tenth = ++pets === PETS;
     if (tenth) smile();
