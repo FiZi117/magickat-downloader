@@ -91,6 +91,9 @@ class Api:
     def remove(self, item_id):
         self._queue.remove(item_id)
 
+    def move(self, item_id, before=None):
+        self._queue.move(item_id, before)
+
     def retry(self, item_id):
         self._again(self._queue.retry, item_id)
 

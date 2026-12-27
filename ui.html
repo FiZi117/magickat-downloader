@@ -162,6 +162,10 @@
   #list li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
   #list li.active { background: #316ac526; }
   #list li.failed { cursor: pointer; }
+  /* a row that is dragged to another place follows the mouse, above the others */
+  #list li.held { position: relative; z-index: 1; cursor: grabbing; transition: none; outline: 1px solid var(--hover); outline-offset: -1px;
+          background: color-mix(in srgb, var(--hover) 30%, transparent); box-shadow: 0 3px 10px #0007; }
+  #list:has(.held) { cursor: grabbing; }
   .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tag { opacity: .6; font-size: 10px; white-space: nowrap; }
   .state { min-width: 68px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -429,7 +433,7 @@
   }
   function showTip() {
     clearTimeout(tip.timer);
-    if (menu || !tip.on.getClientRects().length || !tip.on.dataset.tip) return;
+    if (menu || held || !tip.on.getClientRects().length || !tip.on.dataset.tip) return;
     $("tip").textContent = tip.on.dataset.tip;
     $("tip").hidden = false;
     tip.on.setAttribute("aria-describedby", "tip");
@@ -848,19 +852,87 @@
   let following = true;  // decided when you scroll, so that a smaller window doesn't count as scrolling away
   $("list").addEventListener("scroll", () => { following = !rows.has(lastActive) || inSight(rows.get(lastActive)); }, { passive: true });
 
+  // ---- dragging a row to another place ----
+  const MOVABLE = ["reading", "waiting", "stopped", "failed"];  // the same as in downloader.py
+  const running = i => i.state === "downloading" || i.state === "processing";
+  let held = null;  // {id, before, from, y, on}: the row under the mouse, and the row it would now be in front of
+  // The list as it is shown: a row that is being dragged is already where it would land.
+  function inOrder(items) {
+    const row = held && held.on && items.find(i => i.id === held.id);
+    if (!row) return items;
+    const rest = items.filter(i => i !== row), at = rest.findIndex(i => i.id === held.before);
+    rest.splice(at < 0 ? rest.length : at, 0, row);
+    return rest;
+  }
+  function drag() {
+    const box = $("list"), li = rows.get(held.id), edge = box.getBoundingClientRect();
+    // Near the top or the bottom, a long list scrolls along.
+    const pull = held.y < edge.top + 14 ? -1 : held.y > edge.bottom - 14 ? 1 : 0;
+    if (pull) box.scrollTop += pull * 6;
+    const rest = state.items.filter(i => i.id !== held.id), first = rest.findLastIndex(running) + 1;
+    li.style.transform = "";
+    const next = rest.slice(first).find(i => {
+      const other = rows.get(i.id).getBoundingClientRect(), mine = li.getBoundingClientRect();
+      return held.y < (other.top + other.bottom) / 2 + (other.top > mine.top ? -1 : 1) * 2;  // a little late, so that two rows never keep changing places
+    });
+    const before = next ? next.id : null;
+    if (before !== held.before) { held.before = before; draw(); }
+    const mine = li.getBoundingClientRect(), y = Math.max(edge.top, Math.min(held.y - held.grip, edge.bottom - mine.height));
+    li.style.transform = `translateY(${Math.round(y - mine.top)}px)`;
+    clearTimeout(held.timer);
+    if (pull) held.timer = setTimeout(drag, 25);
+  }
+  async function letGo(keep) {
+    if (!held || held.gone) return;
+    held.gone = true;
+    const { id, before, on, timer } = held, li = rows.get(id);
+    clearTimeout(timer);
+    if (li) { li.classList.remove("held"); li.style.transform = ""; }
+    if (on && keep) await api().move(id, before);
+    held = null;
+    if (!on) return;
+    if (keep) await refresh();
+    draw();
+  }
+  $("list").addEventListener("pointerdown", e => {
+    const li = e.target.closest("li"), item = li && state.items.find(i => rows.get(i.id) === li);
+    if (held || e.button || !item || e.target.closest("button") || !MOVABLE.includes(item.state)) return;
+    const at = state.items.indexOf(item), after = state.items[at + 1];
+    held = { id: item.id, before: after ? after.id : null, from: e.clientY, y: e.clientY, grip: e.clientY - li.getBoundingClientRect().top, on: false };
+  });
+  document.addEventListener("pointermove", e => {
+    if (!held || held.gone) return;
+    if (!e.buttons) { letGo(true); return; }  // it was let go outside the window
+    held.y = e.clientY;
+    if (!held.on) {
+      if (Math.abs(held.y - held.from) < 5) return;  // only a click that wobbled
+      held.on = true;
+      hideTip();
+      rows.get(held.id).classList.add("held");
+      $("list").setPointerCapture(e.pointerId);  // also beside the window
+    }
+    drag();
+  });
+  document.addEventListener("pointerup", () => letGo(true));
+  document.addEventListener("pointercancel", () => letGo(false));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") letGo(false); });
+
   function draw() {
-    const list = state.items, box = $("list"), seen = new Set();
+    if (held && !state.items.some(i => i.id === held.id && MOVABLE.includes(i.state))) letGo(false);  // its turn came while it was dragged
+    const list = inOrder(state.items), box = $("list"), seen = new Set();
+    const several = list.filter(i => MOVABLE.includes(i.state)).length > 1;
     list.forEach((item, at) => {
       let li = rows.get(item.id);
       if (!li) rows.set(item.id, li = makeRow(item.id));
       if (box.children[at] !== li) box.insertBefore(li, box.children[at] || null);
       seen.add(item.id);
-      const news = JSON.stringify(item) + state.updating;
+      const movable = several && MOVABLE.includes(item.state);
+      const news = JSON.stringify(item) + state.updating + movable;
       if (li.shown === news) return;
       const active = item.state === "downloading" || item.state === "processing", [name, tag, mark] = li.children;
       const looks = item.state + (active ? " active" : "") + (item.saved ? " saved" : "");
       if (li.className !== looks) {
-        li.className = looks;
+        li.className = looks + (held && held.on && held.id === item.id ? " held" : "");
         const again = item.state === "stopped" ? "Download this one" : "Try again", away = active ? "Cancel" : "Remove";
         for (const [cls, label] of [["retry", again], ["x", away]]) li.querySelector("." + cls).setAttribute("aria-label", label);
         li.querySelector(".retry").dataset.tip = again;
@@ -870,7 +942,7 @@
       }
       li.querySelector(".retry").disabled = state.updating;
       write(name.firstChild, item.name);
-      li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + (item.state === "failed" ? "\n" + item.error : item.saved ? "\nDouble-click to open" : "");
+      li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + (item.state === "failed" ? "\n" + item.error : item.saved ? "\nDouble-click to open" : "") + (movable ? "\nDrag it to change the order" : "");
       write(tag, item.tag + (item.size ? " \u00B7 " + sizeText(item.size) : ""));
       write(mark, stateText(item));
       li.shown = news;
@@ -881,7 +953,7 @@
     const left = list.filter(i => UNFINISHED.includes(i.state)).length;
     if (now && now.id !== lastActive) {
       // The list follows the downloads, unless you have scrolled away from them to look at something else.
-      if (!rows.has(lastActive) || following) {
+      if (!held && (!rows.has(lastActive) || following)) {
         rows.get(now.id).scrollIntoView({ block: "nearest" });
         following = true;
       }

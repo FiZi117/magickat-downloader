@@ -52,6 +52,7 @@ TEMP_VIDEO = ".temp-video"
 WORKING = re.compile(r"(?s).*\.temp-(?:audio|video)")  # everything up to the mark, which ends every working name
 RESERVED = r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?"  # names Windows won't accept
 UNFINISHED = ("reading", "waiting", "downloading", "processing")
+MOVABLE = ("reading", "waiting", "stopped", "failed")  # rows that can still get another turn
 KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover")  # what save_rows() keeps
 MAX_ROWS = 5000  # most rows taken back from a file
 
@@ -574,6 +575,19 @@ class DownloadQueue:
     def remove(self, item_id):
         """Removes a row. If it is downloading, this also cancels it."""
         self._drop(lambda i: i.id == item_id)
+
+    def move(self, item_id, before):
+        """Puts a row that is still to do in front of row "before", or at the end if there is no such row."""
+        with self._changed:
+            item = next((i for i in self._items if i.id == item_id and i.state in MOVABLE), None)
+            if not item or before == item_id:
+                return
+            rest = [i for i in self._items if i is not item]
+            at = next((n for n, i in enumerate(rest) if i.id == before), len(rest))
+            busy = [n for n, i in enumerate(rest) if i.state in ("downloading", "processing")]
+            at = max([at, *(n + 1 for n in busy)])  # what is running already can't be overtaken
+            self._items = [*rest[:at], item, *rest[at:]]
+            self._changed.notify_all()
 
     def path_of(self, item_id):
         """Where a finished row was saved, or "" if there is no such row."""

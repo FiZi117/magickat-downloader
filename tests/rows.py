@@ -85,6 +85,16 @@ seen.append(q.snapshot()); Site.drip = 0; bare = lambda s: {k: v for k, v in s.i
 check('it grows exactly when something changed', len({s['revision'] for s in seen}) > 5 and all((x['revision'] == y['revision']) == (bare(x) == bare(y)) and x['revision'] <= y['revision'] for x, y in zip(seen, seen[1:])), [s['revision'] for s in seen][:50])
 steps = [s['items'][0]['percent'] for s in seen]; check('the percentage never runs backwards', steps == sorted(steps) and steps[-1] == 100, steps)
 
+# ---- the order can be changed while it runs
+q = DownloadQueue(); out = folder("rows/order"); Site.drip = .1; done_ = []; usual_finish = q._finish
+def note_(item, state, error=''): done_.append(item.url[-2:]); usual_finish(item, state, error)
+q._finish = note_; q.add([(f'{SITE_}p{n}', False) for n in range(1, 6)], 'mp3', '192', out)
+end = time.time() + 30
+while time.time() < end and not (q._items[0].state == 'downloading' and all(i.state == 'waiting' for i in q._items[1:])): time.sleep(.02)
+rows_ = [i.id for i in q._items]; q.move(rows_[4], rows_[0]); q.move(rows_[1], None)
+while q.busy(): time.sleep(.02)
+Site.drip = 0; q._finish = usual_finish; check('rows are downloaded in their new order', done_ == ['p1', 'p5', 'p3', 'p4', 'p2'] and all(i['state'] == 'done' for i in q.snapshot()['items']), (done_, q.snapshot()['items']))
+
 # ---- messages: what yt-dlp, FFmpeg, Windows and the sites really say
 for said, want in (
         ("ERROR: [youtube] abc: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ", 'refused this one'),

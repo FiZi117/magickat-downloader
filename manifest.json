@@ -3,20 +3,20 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 8864,
-   "sha256": "87de2999d59fef2dc8e75da28e796ed88d82e76359d80c9177265bce33cbc020"
+   "size": 9079,
+   "sha256": "354a09d7d1ad24490927d273e9a8b68b070cce49228668479c3f6f3e753f00da"
   },
   "Docs/READ ME FIRST.txt": {
-   "size": 7229,
-   "sha256": "af70f8939dddeb92baa095d52af500b557c7a32b6e7a2a38d17adac8f35fc11e"
+   "size": 7472,
+   "sha256": "98de63623fc2ea67d9dff19e5f368a0bf64391a1f7722fd8a42ee3cc5ca00ce6"
   },
   "app.py": {
    "size": 2306,
    "sha256": "a25d888cea50a946a2a4a28fa4ed83fe61ef68e82f601a5483eeb34cf0fb74e0"
   },
   "downloader.py": {
-   "size": 58032,
-   "sha256": "b2c49f62f5f5e00598d9e05cb5134bd4c3e72efaf0484e8450ed3a99d0a7bbca"
+   "size": 60587,
+   "sha256": "3c69e67fadba300f2c65c77b48f25a181ca6c93424ab600ab9638e927258a1ca"
   },
   "logo.ico": {
    "size": 119069,
@@ -91,8 +91,8 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 58388,
-   "sha256": "631806627f082731d204add2f3cedadb3841bec9e163c9d61e16010a5113d89d"
+   "size": 60670,
+   "sha256": "244339eaeb3fcbdbf4c4a2e4bfad686ebc4079bde1d9c6db525a0d3e94211785"
   },
   "uninstall.bat": {
    "size": 2809,

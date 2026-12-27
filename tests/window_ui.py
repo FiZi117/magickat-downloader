@@ -6,7 +6,7 @@ server.start(str(SITE))
 B='http://127.0.0.1:8765'; OUT=folder('e2e_out')
 app.SETTINGS = TMP/'ui_settings.json'; app.SETTINGS.unlink(missing_ok=True)
 api = app.Api(); api._folder = OUT
-names = ['add','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','play_file','open_page','switch_full','start_resize','remember_size','start_all','get_choices','set_choices']
+names = ['add','move','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','play_file','open_page','switch_full','start_resize','remember_size','start_all','get_choices','set_choices']
 results=[]
 def check(label, cond, extra=''):
     results.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)
@@ -275,6 +275,29 @@ with sync_playwright() as p:
     pg.fill('#url',f'{B}/clip.mp4'); pg.press('#url','Enter'); pg.wait_for_timeout(300); check('and off again once it is added', pg.input_value('#url')=='' and not pg.evaluate("document.getElementById('url').classList.contains('ready')")); idle(); pg.click('#clear')
     # bad input
     add('hello'); check('non-link refused and kept in box', pg.input_value('#url')=='hello' and 'full link' in status(), status())
+    # dragging what still has to be done to another place
+    api._queue.clear_list(); api._queue.load_rows([dict(url=f'{B}/x{n}.mp4',kind='mp4',quality='1080',folder=OUT,name=f'Row {n}',read=True) for n in range(1,31)]); pg.wait_for_timeout(2300)
+    order=lambda: [int(i['name'][4:]) for i in api._queue.snapshot()['items']]; seen_=lambda: [int(t[4:]) for t in pg.locator('#list .name').all_inner_texts()]
+    mid=lambda n: (lambda b: (b['x']+60,b['y']+b['height']/2))(pg.locator('#list li',has=pg.get_by_text(f'Row {n}',exact=True)).bounding_box())
+    def drag_(n,to,steps=8,end=True):
+        x,y=mid(n); pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x,(y+to)/2,steps=steps); pg.mouse.move(x,to,steps=steps)
+        if end: pg.mouse.up(); pg.wait_for_timeout(300)
+    drag_(4,mid(2)[1]-4); check('a row can be dragged up',order()[:5]==[1,4,2,3,5] and seen_()==order(),(order(),seen_()))
+    drag_(1,mid(3)[1]+4); check('and down',order()[:5]==[4,2,3,1,5] and seen_()==order(),order())
+    was_=order(); drag_(2,mid(5)[1]+4,end=False); shown_=seen_(); lifted=pg.locator('#list li.held').inner_text(); pg.keyboard.press('Escape'); pg.mouse.up(); pg.wait_for_timeout(300)
+    check('the list shows it while it is dragged, and Escape puts it back',shown_[:5]==[4,3,1,5,2] and 'Row 2' in lifted and order()==was_==seen_() and pg.locator('#list li.held').count()==0,(shown_,seen_()))
+    x,y=mid(3); pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x+3,y+3); pg.mouse.up(); pg.wait_for_timeout(200); check('a click that wobbles moves nothing',order()==was_)
+    x,y=mid(4); box_=pg.locator('#list').bounding_box(); pg.mouse.move(x,y); pg.mouse.down(); pg.mouse.move(x,y+30,steps=3); pg.mouse.move(x,box_['y']+box_['height']+20,steps=5); pg.wait_for_timeout(5000); bottom=pg.evaluate("(()=>{const l=document.getElementById('list');return l.scrollTop+l.clientHeight>=l.scrollHeight-2})()"); pg.mouse.up(); pg.wait_for_timeout(300)
+    check('held at the bottom, a long list scrolls along, to the very end',bottom and order()[-1]==4 and seen_()==order(),(bottom,order()))
+    pg.evaluate("document.getElementById('list').scrollTop=0"); tip_=lambda n: pg.locator('#list li',has=pg.get_by_text(f'Row {n}',exact=True)).get_attribute('data-tip'); check('its explanation says so',tip_(2).endswith('Drag it to change the order'))
+    q_=api._queue; q_._items[0].state='downloading'; q_._changed.acquire(); q_._changed.release(); pg.wait_for_timeout(2300); now_=order(); drag_(now_[3],mid(now_[0])[1]-8); check('what is running stays first',order()[0]==now_[0] and order()[1]==now_[3],order())
+    drag_(now_[0],mid(now_[2])[1]+4); check('and cannot be dragged itself',order()[0]==now_[0]); check('nor offers it','Drag' not in tip_(now_[0]))
+    q_.move(q_._items[5].id,q_._items[0].id); check('asked any other way, the queue keeps to that too',order()[0]==now_[0] and len(order())==30); was_=order(); q_.move(12345,1); q_.move(q_._items[3].id,q_._items[3].id); check('a row that is not there, or in front of itself: nothing happens',order()==was_)
+    q_.move(q_._items[3].id,None); check('no row to put it in front of: it goes last',order()[-1]==was_[3])
+    drag_(order()[3],mid(order()[1])[1]+4,end=False); moving=q_._items[3]; moving_=moving.name; moving.state='downloading'; pg.wait_for_timeout(900); pg.evaluate('refresh()'); pg.wait_for_timeout(300); check('its turn comes while it is dragged: let go, no error',pg.locator('#list li.held').count()==0 and moving.name==moving_); pg.mouse.up()
+    for i in q_._items: i.state='stopped'
+    saved_=[r['name'] for r in q_.save_rows()]; check('the new order is kept for next time',saved_==[i['name'] for i in q_.snapshot()['items']]); q_.clear_list(); pg.wait_for_timeout(2300)
+
     # playlist question (no download: cancelled)
     pg.fill('#url','https://www.youtube.com/watch?v=abc&list=PL123'); pg.press('#url','Enter'); pg.wait_for_timeout(200)
     check('asks about playlist', pg.is_visible('#ask') and 'playlist' in pg.inner_text('#asktext')); pg.screenshot(path=str(SHOTS/'shot_ask.png'))

@@ -16,6 +16,7 @@ Added
 - A link can be dropped anywhere on the window. It goes into the link box, and
   Enter or Download starts it.
 - The queue shows how big each saved file is.
+- Drag a waiting download up or down to change the order.
 - The app remembers your folder, and what you picked under Options. If the
   folder isn't there next time, files go to Downloads.
 - "Start all" downloads everything that is stopped or failed.

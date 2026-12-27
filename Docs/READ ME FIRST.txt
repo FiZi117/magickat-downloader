@@ -80,7 +80,7 @@ USING IT
 - In the queue: the X removes or cancels, the round arrow tries a failed one
   again, and clicking a failed one shows why. The folder button on a finished
   one opens its folder with the file selected. A double-click opens the file
-  itself.
+  itself. Drag what isn't downloaded yet up or down to change the order.
 - "Stop all" keeps the list, and the button turns into "Start all". That one
   downloads everything that is stopped or failed. The round arrow downloads
   just one of them.
