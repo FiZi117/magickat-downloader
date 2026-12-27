@@ -22,6 +22,7 @@ Added
   You can search the history, open a file's folder, or download something again.
   It is only kept on your PC, and you can switch it off or clear it.
 - The queue shows how big each saved file is.
+- Four new themes: Game Portal, Clear Green, White Console and Scene Kid.
 - Drag a waiting download up or down to change the order.
 - The app remembers your folder, and what you picked under Options. If the
   folder isn't there next time, files go to Downloads.

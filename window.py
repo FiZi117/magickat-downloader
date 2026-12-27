@@ -30,14 +30,15 @@ import history
 from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, DownloadQueue
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
-          "plain", "cone", "nightamp", "deck", "silverblue", "messenger")
+          "plain", "cone", "nightamp", "deck", "silverblue", "messenger",
+          "portal", "cleargreen", "console", "scene")
 DEFAULT_THEME = "deck"  # ui.html starts with the same one
 SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
 ICON = HERE / "logo.ico"
 NAME = "Magickat Downloader"
 SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
-DARK = ("bubblegum", "nightamp", "deck")
+DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene")
 # What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
 CHOICES = {"kind": ("mp4", "mp3"), "type": VIDEO, "sound": AUDIO, "quality": QUALITIES, "rate": SOUNDS}
 # What Windows calls each edge of a window.
