@@ -7,16 +7,16 @@
    "sha256": "87de2999d59fef2dc8e75da28e796ed88d82e76359d80c9177265bce33cbc020"
   },
   "Docs/READ ME FIRST.txt": {
-   "size": 7269,
-   "sha256": "33fc0a87448ff11ecca0d170b5a93cddcd7d96bf4afc51819c6feaae58c4230c"
+   "size": 7229,
+   "sha256": "af70f8939dddeb92baa095d52af500b557c7a32b6e7a2a38d17adac8f35fc11e"
   },
   "app.py": {
    "size": 2306,
    "sha256": "a25d888cea50a946a2a4a28fa4ed83fe61ef68e82f601a5483eeb34cf0fb74e0"
   },
   "downloader.py": {
-   "size": 58082,
-   "sha256": "6cadde6fc7f7e02d359e8b477ae172178214b64babf08a3e2d2726b9fac93075"
+   "size": 58032,
+   "sha256": "b2c49f62f5f5e00598d9e05cb5134bd4c3e72efaf0484e8450ed3a99d0a7bbca"
   },
   "logo.ico": {
    "size": 119069,

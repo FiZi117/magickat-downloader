@@ -55,7 +55,7 @@ UNFINISHED = ("reading", "waiting", "downloading", "processing")
 KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover")  # what save_rows() keeps
 MAX_ROWS = 5000  # most rows taken back from a file
 
-BOT = "The site wants proof that you're not a bot, so it refused this one. Turn off your VPN if you use one, and try again later."
+BOT = "The site wants proof that you're not a bot, so it refused this one. Wait a few hours, then try again."
 TOO_MUCH = "The site got too many requests from here and wants a break. Wait an hour or two, then try again."
 BLOCKED = {BOT: 6, TOO_MUCH: 3}  # after so many in a row, the app leaves that site alone
 SECOND_TRY = 20  # seconds before a refused video is tried once more. YouTube often refuses one and gives the next.
@@ -877,7 +877,7 @@ class DownloadQueue:
                 return
             self._refused[site] = 0
             self._stop(lambda i: site_of(i.url) == site and i is not self._saving, reason)  # that one did get through
-            self.say(f"{site} is blocking this PC for now, so I stopped its other downloads. Turn off your VPN if you use one, or wait a few hours.")
+            self.say(f"{site} is blocking this PC for now, so I stopped its other downloads. Try again in a few hours.")
 
     def _download(self, item, files, look=None):
         def unwanted():

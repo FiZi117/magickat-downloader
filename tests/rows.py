@@ -87,7 +87,7 @@ steps = [s['items'][0]['percent'] for s in seen]; check('the percentage never ru
 
 # ---- messages: what yt-dlp, FFmpeg, Windows and the sites really say
 for said, want in (
-        ("ERROR: [youtube] abc: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ", 'Turn off your VPN'),
+        ("ERROR: [youtube] abc: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ", 'refused this one'),
         ('ERROR: [youtube] abc: Unable to download API page: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)', 'too many requests'),
         ("ERROR: [youtube] abc: Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube for up to an hour. It is recommended to use `-t sleep`", 'too many requests'),
         ('ERROR: unable to write data: [Errno 28] No space left on device', 'drive is full'), ('ERROR: Postprocessing: Error writing trailer: No space left on device', 'drive is full'), ('[WinError 112] There is not enough space on the disk', 'drive is full'),

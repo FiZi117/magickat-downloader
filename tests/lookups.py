@@ -81,7 +81,7 @@ VIDEOS['p2'] = dict(VIDEOS['live']); out = fresh(); q.add([(f'http://127.0.0.1:{
 downloader.SECOND_TRY = .5
 bot = "Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser"
 out = fresh(broken={f'p{n}': [bot] * 9 for n in range(2, 10)}); q.add([(f'http://127.0.0.1:{Site.port}/list/n9', True)], 'mp3', '192', str(out)); q.add([(f'http://localhost:{Site.port}/full.mp4', False)], 'mp4', '1080', str(out)); r = done()
-check('a site that blocks us: after six in a row the rest of that site is stopped', states() == ['done'] + ['failed'] * 6 + ['stopped'] * 2 + ['done'] and all('VPN' in x['error'] for x in r[1:7]) and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) <= 8, (states(), looks()))
+check('a site that blocks us: after six in a row the rest of that site is stopped', states() == ['done'] + ['failed'] * 6 + ['stopped'] * 2 + ['done'] and all('not a bot' in x['error'] for x in r[1:7]) and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) <= 8, (states(), looks()))
 
 out = fresh(broken={f'p{n}': [bot] * 3 for n in range(1, 10)}); add(out, *(f'p{n}' for n in range(1, 10)), kind='mp3'); r = done()
 check('the same with nine separate links: asked six times, not nine', states() == ['failed'] * 6 + ['stopped'] * 3 and 'blocking' in q.snapshot()['notice']['text'] and len(looks()) == 6, (states(), looks()))
@@ -91,7 +91,7 @@ check('another site in between does not make it forget', states() == ['failed'] 
 out = fresh(broken={'p2': [bot] * 2, 'p4': [bot] * 2}); q.add([(f'http://127.0.0.1:{Site.port}/list/n5', True)], 'mp3', '192', str(out)); until(lambda: any(i.again for i in q._items)); said = q.snapshot()['notice']['text']; r = done()
 check('refused now and then: tried once more at the end, by itself', states() == ['done'] * 5 and looks()[-2:] == ['p2', 'p4'] and 'once more' in said, (states(), looks(), said))
 out = fresh(broken={'p1': [bot]}); add(out, 'p1', 'p2', 'p3'); r = done(); check('the same with separate links', states() == ['done'] * 3 and looks().count('p1') == 2 and looks()[-1] == 'p1', (states(), looks()))
-out = fresh(broken={'p1': [bot] * 9}); add(out, 'p1'); r = done(); check('refused twice: failed, with the reason', states() == ['failed'] and 'VPN' in r[0]['error'] and looks() == ['p1'] * 2, (r, looks()))
+out = fresh(broken={'p1': [bot] * 9}); add(out, 'p1'); r = done(); check('refused twice: failed, with the reason', states() == ['failed'] and 'not a bot' in r[0]['error'] and looks() == ['p1'] * 2, (r, looks()))
 Site.broken = {'p1': [bot]}; q.retry(r[0]['id']); r = done(); check('the round arrow gives it both tries again', states() == ['done'] and looks() == ['p1'] * 4, (r, looks()))
 downloader.SECOND_TRY = 3; out = fresh(broken={'p1': [bot]}); add(out, 'p1'); until(lambda: any(i.again for i in q._items)); waits = states(); add(out, 'p2'); began = time.time(); until(lambda: states()[1] == 'done'); took = time.time() - began; q.stop_all(); time.sleep(3.2)
 check('meanwhile a new link goes first, and Stop all ends the waiting too', waits == ['reading'] and took < 2.5 and states() == ['stopped', 'done'] and looks() == ['p1', 'p2'], (waits, took, states(), looks())); q.start_all(); check('and Start all goes on', done() and states() == ['done'] * 2, rows())
