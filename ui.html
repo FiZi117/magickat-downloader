@@ -142,7 +142,14 @@
   #tip[hidden] { display: none; }
   #tip { z-index: 15; max-width: 290px; max-height: calc(100vh - 8px); overflow: hidden; padding: 4px 8px 5px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
   #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
-  #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; }
+  #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; position: relative; transform-origin: 0 100%;
+          transition: transform .4s cubic-bezier(.3, 1.5, .5, 1), z-index 0s .4s; }
+  /* a happy cat comes closer for a moment */
+  #mascot.happy { transform: scale(var(--zoom)); z-index: 13; transition-delay: 0s; }
+  #mascot .lid, #mascot .lip { fill: none; stroke: var(--eye); stroke-width: 15; }
+  #mascot .lip { stroke: #f4f2ff; stroke-width: 7; }
+  #mascot .blush ellipse { fill: #ff8fb8; stroke: none; opacity: .75; }
+  #mascot .hearts path { opacity: 0; }
   #mascot svg { pointer-events: none; }
   #mascot svg { display: block; width: 100%; height: 100%; }
   /* at rest */
@@ -174,7 +181,7 @@
   @keyframes flicker { from { transform: rotate(-3deg) scale(1, .96); } to { transform: rotate(3deg) scale(1.03, 1.07); } }
   @keyframes wave { to { transform: translateX(-60px); } }
   @keyframes spark { 0% { transform: translateY(26px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #mascot svg * { animation: none !important; } #mascot { transition: none; } }
   #ver { margin-bottom: 7px; font: bold 11px Tahoma, "DejaVu Sans", sans-serif; letter-spacing: .3px; color: var(--ver, #6c737d); }
   #ver { text-decoration: none; cursor: pointer; }
   #ver:hover, #ver:focus-visible { text-decoration: underline; }
@@ -457,12 +464,20 @@
          <path class="shade" stroke="none" d="M112 312C150 352 200 366 256 366C312 366 362 352 400 312C376 358 322 381 256 381C190 381 136 358 112 312Z"/>
          <path class="ear" d="M118 80C144 96 170 120 188 142Q158 160 136 190C124 156 118 116 118 80ZM394 80C368 96 342 120 324 142Q354 160 376 190C388 156 394 116 394 80Z"/>
          <path class="gem" d="M256 148L272 184L256 220L240 184Z"/><path class="stone" d="M256 148L272 184L256 220L240 184Z"/><circle cx="256" cy="184" r="7" class="dot" stroke="none"/>
+         <g class="face">
          <path class="eye" d="M142 242L232 260C230 294 210 310 184 307C158 304 142 278 142 242ZM370 242L280 260C282 294 302 310 328 307C354 304 370 278 370 242Z"/>
          <g fill="#17121f" stroke="none"><ellipse cx="192" cy="272" rx="14" ry="24"/><ellipse cx="320" cy="272" rx="14" ry="24"/></g>
          <g fill="#fff" stroke="none"><circle cx="201" cy="265" r="8"/><circle cx="329" cy="265" r="8"/></g>
          <path fill="none" stroke-width="10" d="M134 238L236 262M378 238L276 262"/>
          <path class="nose" stroke-width="3" d="M246 310H266L256 322Z"/>
          <path fill="none" stroke="#f4f2ff" stroke-width="6" d="M214 332Q234 352 256 332Q282 360 312 322M304 320L320 323"/>
+         </g>
+         <!-- its smiles: content, laughing, sparkly eyes, a wink -->
+         <g class="face" style="display:none"><path class="lid" d="M145 288Q187 226 229 288"/><path class="lid" d="M283 288Q325 226 367 288"/><path class="lip" d="M204 326Q230 362 256 332Q282 362 308 326"/></g>
+         <g class="face" style="display:none"><path class="lid" d="M145 288Q187 226 229 288"/><path class="lid" d="M283 288Q325 226 367 288"/><path fill="#7a2348" stroke="#f4f2ff" d="M212 330Q234 344 256 332Q278 344 300 330Q296 376 256 376Q216 376 212 330Z"/><g stroke="none"><path fill="#ff8fb0" d="M230 364Q256 344 282 364Q270 373 256 373Q242 373 230 364Z"/><path fill="#fff" d="M222 338l12 3-4 11ZM290 338l-12 3 4 11Z"/></g></g>
+         <g class="face" style="display:none"><ellipse class="eye" cx="187" cy="272" rx="44" ry="42"/><g stroke="none"><ellipse cx="187" cy="274" rx="31" ry="34" fill="#17121f"/><circle cx="198" cy="259" r="12" fill="#fff"/><circle cx="176" cy="288" r="6.5" fill="#fff"/></g><ellipse class="eye" cx="325" cy="272" rx="44" ry="42"/><g stroke="none"><ellipse cx="325" cy="274" rx="31" ry="34" fill="#17121f"/><circle cx="336" cy="259" r="12" fill="#fff"/><circle cx="314" cy="288" r="6.5" fill="#fff"/></g><path fill="#7a2348" stroke="#f4f2ff" d="M212 330Q234 344 256 332Q278 344 300 330Q296 376 256 376Q216 376 212 330Z"/><g stroke="none"><path fill="#ff8fb0" d="M230 364Q256 344 282 364Q270 373 256 373Q242 373 230 364Z"/><path fill="#fff" d="M222 338l12 3-4 11ZM290 338l-12 3 4 11Z"/></g></g>
+         <g class="face" style="display:none"><path class="lid" d="M145 288Q187 226 229 288"/><path class="eye" d="M370 242L280 260C282 294 302 310 328 307C354 304 370 278 370 242Z"/><g stroke="none"><ellipse cx="320" cy="272" rx="14" ry="24" fill="#17121f"/><circle cx="329" cy="265" r="8" fill="#fff"/></g><path fill="none" stroke-width="10" d="M378 238L276 262"/><path class="lip" d="M208 330Q232 358 256 332Q284 364 312 322"/></g>
+         <g class="blush" style="display:none"><ellipse cx="146" cy="318" rx="24" ry="13"/><ellipse cx="366" cy="318" rx="24" ry="13"/><path class="nose" stroke-width="3" d="M246 310H266L256 322Z"/></g>
          <path fill="none" stroke="#f4f2ff" stroke-width="3" d="M140 306L66 290M142 324L78 334M372 306L446 290M370 324L434 334"/>
         </g>
         </g><g class="gem">
@@ -471,6 +486,7 @@
          <path transform="translate(104 408) scale(.75)" d="M0-32C4-10 10-4 32 0C10 4 4 10 0 32C-4 10-10 4-32 0C-10-4-4-10 0-32Z"/>
         </g>
         <circle cx="256" cy="256" r="246" fill="none" class="ring" stroke-width="10"/>
+        <g class="hearts" fill="#ff6f9f" stroke="#0b0a14" stroke-width="2"><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/><path d="M0 12C-16 0-14-14-6-14-2-14 0-10 0-8 0-10 2-14 6-14 14-14 16 0 0 12Z"/></g>
         </svg>
       </div><a id="ver" href="#" draggable="false" data-tip="Open the app's page on GitHub"></a></div>
       <button class="b" id="update" data-tip="Gets the newest version of the app and its download tools. Try this if downloads stop working.">Update</button>
@@ -1624,10 +1640,40 @@
     $("url").value = text.replace(/\s+/g, " ");
     checkLink();
   });
-  // The cat likes to be petted.
-  $("mascot").onclick = () => {
-    $("mascot").animate([{}, { transform: "scale(1.06, .93)" }, { transform: "scale(.97, 1.04)" }, {}], { duration: 380, easing: "ease-out" });
-    api().pet().then(refresh);
+
+  // ---- petting the cat ----
+  // Every tenth time it smiles for a moment, never twice the same way in a row.
+  const FACES = document.querySelectorAll("#mascot .face"), PETS = 10, SMILE = 4000;
+  let pets = 0, smiled = 0;
+  function face(n) {
+    FACES.forEach((one, at) => { one.style.display = at === n ? "" : "none"; });
+    document.querySelector("#mascot .blush").style.display = n ? "" : "none";
+    $("mascot").classList.toggle("happy", n > 0);
+  }
+  function comeCloser() {  // about twice as big, at every size of the window
+    $("mascot").style.setProperty("--zoom", (144 / $("mascot").offsetWidth).toFixed(2));
+  }
+  function smile() {
+    pets = 0;
+    const others = [1, 2, 3, 4].filter(n => n !== smiled);
+    smiled = others[Math.floor(Math.random() * others.length)];
+    comeCloser();
+    face(smiled);
+    setTimeout(() => face(0), SMILE);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll("#mascot .hearts path").forEach((heart, at) => {
+      const [x, y, size] = [[104, 190, 2], [408, 170, 2.4], [262, 110, 1.7]][at], step = (up, side, scale) => `translate(${x + side}px, ${y - up}px) scale(${size * scale})`;
+      heart.animate([{ transform: step(0, 0, .4), opacity: 0 }, { transform: step(20, 9, 1), opacity: 1, offset: .2 }, { transform: step(60, -9, 1), opacity: 1, offset: .65 }, { transform: step(90, 4, 1), opacity: 0 }],
+                    { duration: 1700, delay: 250 + at * 280, iterations: 2, easing: "linear" });
+    });
+  }
+  $("mascot").onclick = async () => {
+    if ($("mascot").classList.contains("happy")) return;
+    document.querySelector("#mascot svg").animate([{}, { transform: "scale(1.06, .93)" }, { transform: "scale(.97, 1.04)" }, {}], { duration: 380, easing: "ease-out" });
+    const tenth = ++pets === PETS;
+    if (tenth) smile();
+    if (await api().pet() && !tenth) smile();  // the achievement also counts the times from before the app was closed
+    refresh();
   };
 
   // ---- buttons ----

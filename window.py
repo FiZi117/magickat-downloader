@@ -192,7 +192,8 @@ class Api:
             self._queue.say("The history couldn't be saved. Is the disk full?")
 
     def pet(self):
-        self._history.pet()
+        """True if this one earned the achievement."""
+        return self._history.pet()
 
     # ---- the list for next time ----
 

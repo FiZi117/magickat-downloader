@@ -150,7 +150,9 @@ class History:
     def pet(self):
         def step(data):
             data["pets"] += 1
+        before = len(self.news)
         self._once(lambda data: data["pets"] >= PETS, step)
+        return any(one["id"] == SECRET for one in self.news[before:])
 
     def _once(self, known, step):
         """Something that only counts for an achievement. Nothing is written if that is known already."""
