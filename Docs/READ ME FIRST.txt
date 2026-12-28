@@ -2,19 +2,41 @@ MAGICKAT DOWNLOADER
 
 INSTALL (Windows 10 or 11)
 1. Unzip this folder somewhere permanent.
-2. Double-click setup.bat and accept the prompts. It installs what the app
-   needs: Python, FFmpeg, Deno and WebView2.
+2. Double-click setup.bat and accept the prompts.
    If Windows warns you: "More info", then "Run anyway". Only do this if you
    trust whoever gave you the app.
 3. Restart your PC, then open Magickat Downloader from your Desktop.
 Moved the folder? Run setup.bat again.
+
+WHAT SETUP.BAT INSTALLS
+Four programs, only if your PC doesn't have them yet:
+- Python     runs the app
+- FFmpeg     joins picture and sound, makes MP3s and GIFs
+- Deno       helps with YouTube
+- WebView2   shows the window (almost every PC already has it)
+A private folder with the app's own parts, such as yt-dlp, which does the
+downloading. It is %LOCALAPPDATA%\MagickatDownloader
+Two shortcuts: one on your Desktop, a spare one in this folder.
 
 USE
 Paste a link, pick Video or Audio, press Enter. Not sure about a file type?
 Click the question mark. If downloads stop working, click "Update".
 
 REMOVE
-Close the app and double-click uninstall.bat. Your downloads are kept.
+Close the app, double-click uninstall.bat, type Y and press Enter.
+- Removed: the app, its settings and history, its private folder and the
+  shortcuts.
+- Kept: everything you downloaded, any files of your own in this folder, and
+  the four programs above, because other programs may use them too.
+
+REMOVE THE REST TOO
+1. Open Windows Settings > Apps > Installed apps ("Apps & features" on
+   Windows 10).
+2. Search for Python, FFmpeg and Deno, and uninstall each one. Keep any that
+   you had before this app, or that something else uses.
+3. Leave WebView2. Windows and other programs need it.
+4. If this folder is still there, delete it. Move out what you want to keep
+   first.
 
 Only download videos you made yourself or have permission to save.
 YouTube's terms generally don't allow downloading without permission.
