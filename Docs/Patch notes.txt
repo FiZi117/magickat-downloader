@@ -1,5 +1,0 @@
-MAGICKAT DOWNLOADER - PATCH NOTES
-Newest first.
-
-1.0 - 28 December 2026
-The first release.
