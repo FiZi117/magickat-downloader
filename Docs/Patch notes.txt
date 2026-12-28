@@ -3,27 +3,3 @@ Newest first.
 
 1.0 - 28 December 2026
 The first release.
-Downloading
-- Paste a link and press Enter, or drop it anywhere on the window. Works with
-  videos from YouTube, TikTok and Instagram.
-- Video as MP4, MKV or Original, from 144p up to 4K. Chapters are kept.
-- Audio as MP3 (128 to 320 kbps), M4A, WAV or Original. Songs get their cover,
-  title, artist and album if the site has them.
-- Only need a part? The scissors save just that piece of a video or song.
-- GIF: turn up to 15 seconds of a video into a moving picture.
-- Playlists of up to 500 videos, each in a folder of its own.
-The queue
-- Add as many links as you like. Drag waiting ones to change the order.
-- "Stop all" and "Start all". What isn't finished when you close the app is in
-  the list again next time.
-- Double-click a finished download to open it, or show it in its folder.
-- The app's button on the taskbar shows how far the downloads are.
-- If something goes wrong, the app says why and what you can do about it.
-The rest
-- History, stats and 16 achievements, behind the clock button. They stay on
-  your PC, and you can switch them off.
-- 15 themes. The window can be resized, and the app remembers your choices.
-- "Update" gets the newest version of the app and its download tools. If a new
-  version doesn't start, the old one comes back.
-- Setup shows what it will install before it starts, and uninstall asks what
-  to remove. Everything of the app is in its own folder.
