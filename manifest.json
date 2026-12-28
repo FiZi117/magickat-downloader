@@ -3,12 +3,12 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 9884,
-   "sha256": "5052669ecc6aafacacb96e9b67171e01910c2d4fc14bb357aa0e37b8d087a629"
+   "size": 10007,
+   "sha256": "9a32f8df49fda6328090614cee0ae090d1e06be2ea3c9c1112741ab56577cf45"
   },
   "Docs/READ ME FIRST.txt": {
-   "size": 1656,
-   "sha256": "d04a1995486a5f8bdedd60d6a2be2ecbd5cea8f232fceb67f7def9b72ced6d0c"
+   "size": 1678,
+   "sha256": "e423204309f0c0fbb9f2e70bec713979b6c408d2766a967e74418060f239e801"
   },
   "app.py": {
    "size": 2306,
@@ -31,20 +31,20 @@
    "sha256": "4d0448df21172a3308dbb6039066d4b870ccf6f056d370970af2ade06797bbf2"
   },
   "recovery.py": {
-   "size": 6438,
-   "sha256": "0b1184d01db2648ba5b0ca7d4927ed8a4eaf2b274b8a9d8dbd0c3effc6db769f"
+   "size": 6633,
+   "sha256": "58df25a32961f3d57af6a13c97108f23801354752e7dd08f04258901eb4918ce"
   },
   "requirements.txt": {
    "size": 44,
    "sha256": "2abaafd58f01504eef418c98579ef22a647ec163bb4f6d62ca2354a28f0a9284"
   },
   "setup.bat": {
-   "size": 4217,
-   "sha256": "6e0e762dcbb6e053e4161f24d3d1dd5f21c47159316ec701e749004f5d206f7a"
+   "size": 4177,
+   "sha256": "5e55eb25f0c886f1b316cf5825f5512a9dede25153d566cfc236c4a0e13b7abf"
   },
   "setup.ps1": {
-   "size": 22683,
-   "sha256": "10a53d1d440cd0d2e91e0ff0b7474c81cb5fd2a9a6561acfb656e7a1a015f7e0"
+   "size": 24674,
+   "sha256": "7324b319026d22d8d8f2ab1845bc72b813a8546af1adfe35f449d990dc4f5675"
   },
   "shortcut.py": {
    "size": 2905,
@@ -119,12 +119,12 @@
    "sha256": "4cebcd4737d39875c26aadd77606a1b60b47de1b2620432e41402eaf9a3ce408"
   },
   "uninstall.bat": {
-   "size": 3213,
-   "sha256": "02fe1c6f3404fd82630d466236dc70143579435fe3f92dc8ff69eebe72e53279"
+   "size": 3405,
+   "sha256": "06d7da541f545e70417ca4fe5bad374e62e6511f9b6a8fa824bbdeada9187ee2"
   },
   "updater.py": {
-   "size": 15360,
-   "sha256": "5d3792279d4cd3a43357d7a29014673fdd5b90f74455174983a2a06edc2d14d4"
+   "size": 15396,
+   "sha256": "e0e088bf91e1e14df7bf87646ac8972a528b2cb9745485a7e3bd345415d59c7e"
   },
   "window.py": {
    "size": 24805,

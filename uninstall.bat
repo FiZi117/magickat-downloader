@@ -17,10 +17,11 @@ set "ANSWER="
 set /p "ANSWER=Type Y and press Enter to remove it: "
 if /i not "%ANSWER%"=="Y" goto cancel
 
-for %%d in (MagickatDownloader YouTubeDownloader) do if exist "%LOCALAPPDATA%\%%d" rmdir /s /q "%LOCALAPPDATA%\%%d"
-for %%d in (MagickatDownloader YouTubeDownloader) do if exist "%LOCALAPPDATA%\%%d" goto locked
+if exist "App data" rmdir /s /q "App data"
+if exist "App data" goto locked
 
-powershell -NoProfile -Command "foreach($n in 'Magickat Downloader','YouTube Downloader'){Remove-Item -LiteralPath ([Environment]::GetFolderPath('Desktop')+'\'+$n+'.lnk') -ErrorAction SilentlyContinue}"
+rem The Desktop shortcut stays if it belongs to another copy of the app.
+powershell -NoProfile -Command "$l=[Environment]::GetFolderPath('Desktop')+'\Magickat Downloader.lnk'; if((Test-Path -LiteralPath $l) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($l).WorkingDirectory.TrimEnd('\') -eq (Get-Location).Path.TrimEnd('\'))){Remove-Item -LiteralPath $l}"
 
 rem Only the app's own files are deleted. Anything else you put here is kept.
 rem manifest.json lists them; the names below are for versions that had no list yet.
@@ -40,6 +41,7 @@ rmdir "Notes - READ ME FIRST" 2>nul
 
 echo.
 echo Magickat Downloader has been removed.
+if exist "%LOCALAPPDATA%\MagickatDownloader" echo Older versions also used the folder "%LOCALAPPDATA%\MagickatDownloader". Delete it if you have no other copy.
 pause
 goto finish
 

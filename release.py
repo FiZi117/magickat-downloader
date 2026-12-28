@@ -95,7 +95,7 @@ def make(version):
         print(f"NOTE: the version is still {version}. People who already have {version} won't get these changes.")
     if not updater.REPO:
         print('NOTE: REPO in updater.py is still empty, so the app can\'t find its updates. Set it to "owner/name".')
-    others = [p for p in HERE.rglob("*") if p.is_file() and not {".git", "tests"} & set(p.relative_to(HERE).parts) and "__pycache__" not in p.parts
+    others = [p for p in HERE.rglob("*") if p.is_file() and not {".git", "tests", "App data"} & set(p.relative_to(HERE).parts) and "__pycache__" not in p.parts
               and p.suffix != ".lnk" and (n := p.relative_to(HERE).as_posix()) not in files and n not in NOT_APP]
     for path in others:
         print(f"NOTE: {path.relative_to(HERE)} is not part of the app and won't reach anyone.")

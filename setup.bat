@@ -21,13 +21,13 @@ where py >nul 2>nul || goto nopython
 
 echo Setting up the app... If Magickat Downloader is open, close it first.
 rem Forget a half-finished update, so it can't undo the files you have now.
-for /d %%d in ("%LOCALAPPDATA%\MagickatDownloader\update-*") do rmdir /s /q "%%d"
+for /d %%d in ("App data\update-*" "%LOCALAPPDATA%\MagickatDownloader\update-*") do rmdir /s /q "%%d"
 rem --clear starts from an empty folder, so running setup again also repairs broken packages.
-py -3 -m venv --clear "%LOCALAPPDATA%\MagickatDownloader\venv" || goto failed
-"%LOCALAPPDATA%\MagickatDownloader\venv\Scripts\python.exe" -m pip install -U pip -r requirements.txt || goto failed
+py -3 -m venv --clear "%~dp0App data\venv" || goto failed
+"%~dp0App data\venv\Scripts\python.exe" -m pip install -U pip -r requirements.txt || goto failed
 
 rem One shortcut for the Desktop and a spare in this folder, to copy from if the first one is lost.
-"%LOCALAPPDATA%\MagickatDownloader\venv\Scripts\python.exe" shortcut.py || goto failed
+"%~dp0App data\venv\Scripts\python.exe" shortcut.py || goto failed
 rem The app used to be called YouTube Downloader, so take its old shortcut away.
 powershell -NoProfile -Command "$o=[Environment]::GetFolderPath('Desktop')+'\YouTube Downloader.lnk'; if((Test-Path $o) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($o).TargetPath -like '*\YouTubeDownloader\venv\*')){Remove-Item -LiteralPath $o}"
 rem Before 2.8 the private folder was called YouTubeDownloader. It goes to the Recycle Bin.

@@ -10,7 +10,7 @@ from ctypes import POINTER, Structure, byref, c_int, c_int32, c_int64, c_size_t,
 from ctypes.wintypes import BOOL, DWORD, HANDLE, LPCWSTR, LPWSTR, UINT, WORD
 from pathlib import Path
 
-INSTALLED = Path(os.environ.get('LOCALAPPDATA', '')) / 'MagickatDownloader' / 'venv' / 'Scripts' / 'python.exe'
+INSTALLED = next((p for p in (Path(f) / 'venv' / 'Scripts' / 'python.exe' for f in (Path(__file__).resolve().parent.parent / 'App data', Path(os.environ.get('LOCALAPPDATA', '')) / 'MagickatDownloader')) if p.exists()), Path('none'))
 
 class Start(Structure):  # STARTUPINFO
     _fields_ = [('size', DWORD), ('r1', LPWSTR), ('desktop', LPWSTR), ('title', LPWSTR), *((n, DWORD) for n in ('x', 'y', 'w', 'h', 'cx', 'cy', 'fill', 'flags')),

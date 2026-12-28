@@ -74,7 +74,7 @@ class Copy:
         r = subprocess.run(self.command(str(E2E/'driver.py'), str(self.app), json.dumps(opt), python=python), capture_output=True, env=e, timeout=400, stdin=subprocess.DEVNULL, cwd=TMP)
         if r.returncode != code: raise AssertionError(f'exit {r.returncode}: {opt} {r.stdout.decode()[-600:]} {r.stderr.decode()[-1500:]}')
         return json.loads(r.stdout.decode().strip().splitlines()[-1]) if code == 0 else None
-    def now(self): return tree(self.app)
+    def now(self): return {n: d for n, d in tree(self.app).items() if not n.startswith('App data/')}  # without its private folder
     def untouched(self): return self.now() == self.before and (self.app/'extras').is_symlink() == (self.app/'extras').exists()
     def expected(self, files): return {**files, 'settings.json': b'{"theme": "lime"}', 'themes/mine.css': b'my own', 'My notes.txt': b'mine'}
 
@@ -248,11 +248,11 @@ sys.meta_path.insert(0, F())''')
         time.sleep(.5); return lines()
     serve(GOOD); c = Copy(); l = play(c)
     check('2.9 opens, Update, closes, 3.0 opens by itself with a message', len(l) == 3 and l[0]['version'] == '2.9' and l[2]['version'] == '3.0' and l[2]['color'] == 'blue' and l[2]['notice'].startswith('Updated to version 3.0'), l)
-    check('and it is final', not list(c.local.rglob('journal.json')) and c.now() == c.expected(GOOD))
+    check('and it is final', not list(c.root.rglob('journal.json')) and c.now() == c.expected(GOOD))
     serve(release('3.0', {'window.py': BASE['window.py'] + b'\nCRASH = 1\n'})); c = Copy(); l = play(c)
     check('3.0 crashes while opening: 2.9 comes back by itself and says so', len(l) == 3 and l[2]['version'] == '2.9' and "3.0 didn't start" in l[2]['notice'] and c.untouched(), l)
     serve(release('3.0', {'window.py': BASE['window.py'] + b'\nHANG = 1\n'})); c = Copy(); l = play(c)
-    j = next(c.local.rglob('journal.json')); d = json.loads(j.read_text()); d['tried'] -= 61; j.write_text(json.dumps(d))
+    j = next(c.root.rglob('journal.json')); d = json.loads(j.read_text()); d['tried'] -= 61; j.write_text(json.dumps(d))
     l = play(c, click='', wait=lambda l: len(l) >= 1)
     check('3.0 opens but its page is dead: the next start brings 2.9 back', l and l[-1]['version'] == '2.9' and c.untouched(), l)
     serve(GOOD); c = Copy(); c(kill=5, code=9); l = play(c, click='', wait=lambda l: len(l) >= 1)
@@ -287,6 +287,7 @@ sys.meta_path.insert(0, F())''')
         else: Hub.files = NEXT
         r = c(); check(f'{name}: ' + ('takes the next build with the same number' if three else 'the same number again is nothing new'), r['reopen'] == three and is_now(c, NEXT if three else NEW) and kept(c), r)
         c = ready(); c(kill=9, code=9); r = c(do='start'); check(f'{name}: a power cut halfway brings it back', r['back'] is True and is_now(c, old) and kept(c), r)
+        c = ready(); c(); c(do='start'); r = c(do='start', tried_ago=61); check(f'{name}: a new version that never opens is taken back', r['back'] is True and is_now(c, old) and kept(c), r)
         # and with its own window, from the click to the reopened window
         if three: Hub.v3 = NEW
         else: Hub.files = NEW

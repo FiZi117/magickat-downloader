@@ -14,8 +14,9 @@ Four programs, only if your PC doesn't have them yet:
 - FFmpeg     joins picture and sound, makes MP3s and GIFs
 - Deno       helps with YouTube
 - WebView2   shows the window (almost every PC already has it)
-A private folder with the app's own parts, such as yt-dlp, which does the
-downloading. It is %LOCALAPPDATA%\MagickatDownloader
+They are normal programs with a place of their own in Windows.
+Everything else stays in this folder. "App data" holds the app's own parts,
+such as yt-dlp, which does the downloading.
 Two shortcuts: one on your Desktop, a spare one in this folder.
 
 USE
@@ -24,7 +25,7 @@ Click the question mark. If downloads stop working, click "Update".
 
 REMOVE
 Close the app and double-click uninstall.bat. It asks what to remove:
-- App data: your settings, your history and the private folder.
+- Your settings and history.
 - The extra programs: Python, FFmpeg and Deno. Tick them only if nothing else
   on your PC uses them. If one isn't on the list, you had it before the app.
 Always kept: everything you downloaded, any files of your own in this folder,

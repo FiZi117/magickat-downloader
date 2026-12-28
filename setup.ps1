@@ -1,12 +1,13 @@
 # The popup of setup.bat, and with -Remove the one of uninstall.bat. Double-click those, not this file.
 # It uses only what every Windows has. If it can't open, the .bat files ask their questions in the black window.
 # It tells them how it went: 10 done, 11 cancelled, anything else: the popup didn't work.
-# -Quiet and -Pick are for the tests: no window, and what would have been ticked.
-param([switch]$Remove, [switch]$Quiet, [string]$Pick = '')
+# -Quiet, -Pick and -Other are for the tests: no window, what would have been ticked, and if there is another copy.
+param([switch]$Remove, [switch]$Quiet, [string]$Pick = '', [switch]$Other)
 $ErrorActionPreference = 'Stop'
 $windows = [Environment]::OSVersion.Platform -eq 'Win32NT'
 $here = $PSScriptRoot
-$private = Join-Path $env:LOCALAPPDATA 'MagickatDownloader'
+$private = Join-Path $here 'App data'
+$before = Join-Path $env:LOCALAPPDATA 'MagickatDownloader'  # until 3.0, and then for all copies of the app together
 $note = Join-Path $private 'setup.json'  # which programs setup added, so that uninstall knows
 $logs = [IO.Path]::GetTempPath()
 $yes = [string][char]0x2713; $no = [string][char]0x2013; $dots = [string][char]0x2026
@@ -55,12 +56,39 @@ function Test-Program($name) {
 }
 
 function Test-AppOpen {
-    $inside = $private + [IO.Path]::DirectorySeparatorChar
-    [bool](Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($inside, 'OrdinalIgnoreCase') })
+    foreach ($folder in @($private) + @(if (-not $script:elsewhere) { $before })) {
+        $inside = $folder + [IO.Path]::DirectorySeparatorChar
+        if (Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($inside, 'OrdinalIgnoreCase') }) { return $true }
+    }
+    $false
+}
+
+# Does the Desktop shortcut open another copy of the app? Then the shortcut and the old folder are not ours to remove.
+function Test-OtherCopy {
+    if ($Quiet) { return [bool]$Other }
+    try {
+        $link = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Magickat Downloader.lnk'
+        if (-not (Test-Path -LiteralPath $link)) { return $true }  # can't tell, so be careful
+        $at = (New-Object -ComObject WScript.Shell).CreateShortcut($link).WorkingDirectory
+        if (-not $at -or $at.Contains('?')) { return $true }  # it can't read every letter
+        ($at.TrimEnd('\') -ne $here.TrimEnd('\')) -and (Test-Path -LiteralPath (Join-Path $at 'app.py'))
+    } catch { $true }
+}
+
+function Remove-Before {
+    if ($script:elsewhere -or -not (Test-Path -LiteralPath $before)) { return }
+    try { Remove-Item -LiteralPath $before -Recurse -Force } catch { }  # it only takes up room
+}
+
+function Add-LineAboutBefore {
+    if (Test-Path -LiteralPath $before) { Add-Line "Older versions kept their parts in $before. Delete that folder if you have no other copy of the app." }
 }
 
 function Read-Note {
-    try { , @((Get-Content -LiteralPath $note -Raw | ConvertFrom-Json).added) } catch { $null }  # the comma keeps an empty list a list
+    foreach ($file in $note, (Join-Path $before 'setup.json')) {
+        try { return , @((Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).added) } catch { }
+    }
+    $null  # the comma keeps an empty list a list
 }
 
 # ---- the window ----
@@ -218,9 +246,9 @@ function Stop-Steps {
 function Get-Python { if (Test-Command 'py') { 'py' } else { throw 'no Python' } }
 
 function Save-Note {
-    $before = Read-Note
-    if ($again -and $null -eq $before) { return }  # set up before there was a note: nobody knows any more
-    $added = @($before) + @($rows.Values | Where-Object { $_.Id -and $_.State -eq 'ready' } | ForEach-Object { $_.Name })
+    $known = Read-Note
+    if ($again -and $null -eq $known) { return }  # set up before there was a note: nobody knows any more
+    $added = @($known) + @($rows.Values | Where-Object { $_.Id -and $_.State -eq 'ready' } | ForEach-Object { $_.Name })
     $null = New-Item -ItemType Directory -Force -Path $private
     @{ added = @($added | Where-Object { $_ } | Select-Object -Unique) } | ConvertTo-Json | Set-Content -LiteralPath $note -Encoding ASCII
 }
@@ -231,7 +259,8 @@ function Show-Setup {
     foreach ($program in $programs) {
         $rows[$program.Name] = @{ Name = $program.Name; Id = $program.Id; What = $program.What; State = $(if (Test-Program $program.Name) { 'here' } else { 'wanted' }) }
     }
-    $script:again = Test-Path -LiteralPath (Join-Path $private 'venv')
+    $script:again = (Test-Path -LiteralPath (Join-Path $private 'venv')) -or (Test-Path -LiteralPath (Join-Path $before 'venv'))
+    $script:elsewhere = Test-OtherCopy
     $rows['App data'] = @{ Name = 'App data'; What = "the app's own parts"; State = 'wanted' }
     $rows['Shortcuts'] = @{ Name = 'Shortcuts'; What = 'Desktop and this folder'; State = 'wanted' }
     Show-Page 'Set up Magickat Downloader?' 'Nothing is installed until you click Install.' 'Install' { Start-Setup } 'Cancel'
@@ -240,6 +269,10 @@ function Show-Setup {
         else { Add-Row '+' $row.Name $row.What $(if ($again -and -not $row.Id) { 'will be renewed' } else { 'will be added' }) }
     }
     Add-Line "Windows may ask for permission for some of them. With Install you also accept the programs' own terms."
+    if ($env:OneDrive -and $here.StartsWith($env:OneDrive, 'OrdinalIgnoreCase') -and (Get-Process OneDrive -ErrorAction SilentlyContinue)) {
+        Add-Line 'This folder is inside OneDrive, which will upload the app too. A folder such as C:\Magickat works better.'
+    }
+    if ($here.Length -gt 100) { Add-Line 'The path of this folder is very long, which can go wrong. A folder such as C:\Magickat works better.' }
 }
 
 function Start-Setup {
@@ -258,7 +291,7 @@ function Start-Setup {
     if (-not $windows) { $python = Join-Path $private 'venv/bin/python' }
     $null = $steps.Add(@{ Row = 'App data'; Need = 'Python'; Do = {
         # Forget a half-finished update, so it can't undo the files you have now.
-        Get-ChildItem -Path $private -Filter 'update-*' -Directory -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force } })
+        foreach ($folder in $private, $before) { Get-ChildItem -LiteralPath $folder -Filter 'update-*' -Directory -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force } } })
     # --clear starts from an empty folder, so running setup again also repairs broken packages.
     $null = $steps.Add(@{ Row = 'App data'; File = { Get-Python }; Text = "-3 -m venv --clear `"$(Join-Path $private 'venv')`"" })
     $null = $steps.Add(@{ Row = 'App data'; File = { $python }.GetNewClosure(); Text = '-m pip install -U pip -r requirements.txt' })
@@ -294,6 +327,7 @@ function Show-SetupDone {
         Show-Page 'All done' 'Magickat Downloader is on your Desktop.' 'Open Magickat' { Open-App; Close-Window } 'Close'
         Add-Line 'Keep this folder where it is. If you move it, run setup.bat again.'
         Add-Line 'To remove the app later, use uninstall.bat in this folder.'
+        Remove-Before; Add-LineAboutBefore
         return
     }
     Show-Page "Something couldn't be installed" 'The app needs it. Check your internet, then try again.' 'Try again' { Show-Setup } 'Close'
@@ -308,10 +342,11 @@ function Open-App { Start-Process -FilePath (Join-Path $here 'Magickat Downloade
 function Show-Remove {
     Update-Path
     $added = Read-Note
+    $script:elsewhere = Test-OtherCopy
     $script:offered = @($programs | Where-Object { $_.Name -ne 'WebView2' -and ($null -eq $added -or $added -contains $_.Name) -and (Test-Program $_.Name) })
     $script:ticks = @{}
     Show-Page 'Remove Magickat Downloader?' 'Your downloaded videos and music are always kept.' 'Remove' { Start-Remove } 'Cancel'
-    Add-Box 'App data' 'App data' "settings, history and the app's private folder" $true
+    Add-Box 'Settings' 'Settings and history' 'also the achievements and the list' $true
     if ($offered) {
         Add-Line $(if ($null -eq $added) { 'Extra programs the app uses:' } else { 'Extra programs that setup added:' })
         foreach ($program in $offered) { Add-Box $program.Name $program.Name $program.What $false }
@@ -329,9 +364,9 @@ function Start-Remove {
     $script:rows = [ordered]@{ 'The app' = @{ Name = 'The app'; State = 'wanted' } }
     $script:steps = New-Object Collections.ArrayList
     $null = $steps.Add(@{ Row = 'The app'; Do = { Remove-AppFiles } })
-    if ($ticks['App data']) {
-        $rows['App data'] = @{ Name = 'App data'; State = 'wanted' }
-        $null = $steps.Add(@{ Row = 'App data'; Do = { Remove-AppData } })
+    if ($ticks['Settings']) {
+        $rows['Settings'] = @{ Name = 'Settings'; State = 'wanted' }
+        $null = $steps.Add(@{ Row = 'Settings'; Do = { Remove-Settings } })
     }
     foreach ($program in @($offered | Where-Object { $ticks[$_.Name] })) {
         $rows[$program.Name] = @{ Name = $program.Name; State = 'wanted' }
@@ -343,10 +378,10 @@ function Start-Remove {
 
 # Only the app's own files. Anything else in this folder is kept. uninstall.bat deletes itself at the end.
 function Remove-AppFiles {
-    foreach ($name in 'Magickat Downloader', 'YouTube Downloader') {
-        foreach ($folder in [Environment]::GetFolderPath('Desktop'), $here) {
-            if ($folder) { Remove-Item -LiteralPath (Join-Path $folder "$name.lnk") -ErrorAction SilentlyContinue }
-        }
+    if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
+    Remove-Before
+    foreach ($folder in @($here) + @(if (-not $script:elsewhere) { [Environment]::GetFolderPath('Desktop') })) {
+        if ($folder) { Remove-Item -LiteralPath (Join-Path $folder 'Magickat Downloader.lnk') -ErrorAction SilentlyContinue }
     }
     $list = Join-Path $here 'manifest.json'
     $files = (Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).files.PSObject.Properties.Name
@@ -360,12 +395,8 @@ function Remove-AppFiles {
     Remove-Item -LiteralPath $list
 }
 
-function Remove-AppData {
+function Remove-Settings {
     foreach ($name in 'settings.json', 'queue.json', 'history.json') { Remove-Item -LiteralPath (Join-Path $here $name) -ErrorAction SilentlyContinue }
-    foreach ($name in 'MagickatDownloader', 'YouTubeDownloader') {
-        $folder = Join-Path $env:LOCALAPPDATA $name
-        if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
-    }
 }
 
 function Show-RemoveDone {
@@ -374,16 +405,17 @@ function Show-RemoveDone {
         Show-Page "The app couldn't be removed" 'Your downloads are still where you saved them.' 'Close' { Close-Window }
     } else { Show-Page 'Magickat Downloader is gone' 'Your downloads are still where you saved them.' 'Close' { Close-Window } }
     foreach ($row in $rows.Values) { if ($row.State -eq 'failed') { Add-Row '!' $row.Name '' $words.failed } else { Add-Row $yes $row.Name '' 'removed' } }
-    if (-not $ticks['App data']) { Add-Row $no 'App data' '' 'kept' }
+    if (-not $ticks['Settings']) { Add-Row $no 'Settings' '' 'kept' }
     foreach ($program in $offered) { if (-not $ticks[$program.Name]) { Add-Row $no $program.Name '' 'kept' } }
     if (@($rows.Values | Where-Object { $_.State -eq 'failed' })) {
-        Add-Line "Programs can be removed in Windows Settings > Apps. The app's private folder is $private"
+        Add-Line 'Programs can be removed in Windows Settings > Apps.'
     }
+    Add-LineAboutBefore
 }
 
 # ---- go ----
 
-$script:result = 11; $script:busy = $false; $script:clock = $null; $script:running = $null; $script:ticks = @{}
+$script:result = 11; $script:busy = $false; $script:clock = $null; $script:running = $null; $script:ticks = @{}; $script:elsewhere = $true
 if ($Quiet) {
     if ($Remove) {
         Show-Remove

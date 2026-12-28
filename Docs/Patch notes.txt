@@ -34,7 +34,9 @@ Added
 Changed
 - Setup first shows what it will install, and starts when you click Install.
   No restart any more, and no running it twice.
-- Uninstall asks if it should also remove the app data and the extra programs.
+- Uninstall asks if it should also remove your settings and the extra programs.
+- Everything of the app is in its own folder now, and no longer in AppData. Run
+  setup.bat once to move an older copy.
 - Faster: each link is looked up once instead of twice, and the next video in
   the list is looked up while the one before it downloads.
 - Lighter: the window only draws what has changed, and nothing while it is

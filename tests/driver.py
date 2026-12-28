@@ -23,7 +23,7 @@ kill, fail, count = opt.get("kill"), opt.get("fail"), [0]
 def watch(name):
     real = getattr(recovery, name)
     def wrapped(target, *a):
-        inside = str(target).startswith(str(recovery.HERE)) or target == recovery.JOURNAL
+        inside = target.is_relative_to(recovery.HERE) and not target.is_relative_to(recovery.PRIVATE) or target == recovery.JOURNAL
         if inside:
             count[0] += 1
             if kill == count[0]: 
