@@ -32,10 +32,10 @@ Close the app, then double-click `uninstall.bat` and choose what to remove. Your
 
 ## Releasing a new version
 
-New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`. Copies with `"channel": "v3"` follow `v3-temporary-beforetest`, where 3.0 is being built one feature at a time.
+New work goes to the `test` branch first. Everyone's **Update** button follows `main`, except in copies with `"channel": "test"` in their `settings.json`. `test-old` is a leftover from before 1.0, and nothing uses it.
 
 1. On `test`, change the files and add an entry for the new version at the top of `Docs/Patch notes.txt`.
 2. Run `python tests/run.py`. It needs FFmpeg and must end with "ALL GOOD". On Linux or a Mac it also needs Chrome, for the page. On Windows it opens the real app instead, on a desktop that nobody sees, so nothing pops up. Run it on both if you can.
-3. Run `python release.py 3.0` with the new version number. It checks the files and writes `manifest.json`. More test builds can keep the same number.
+3. Run `python release.py 1.1` with the new version number. It checks the files and writes `manifest.json`. More test builds can keep the same number. (`manifest.json` also has a number that is 2 higher, for copies from before 1.0. `updater.py` explains it.)
 4. Commit and push `test`, then `python release.py --verify test`. Test copies can update now.
 5. To release it, bring `main` up to the same commit and push it, then `python release.py --verify`.

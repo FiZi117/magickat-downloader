@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 _KEY = f"update-{zlib.crc32(os.path.normcase(HERE).encode()):08x}"
 PRIVATE = HERE / "App data"  # the app's Python packages are in there too
-# Until 3.0 this was in AppData, for all copies together. The update that brings this file has its journal there.
+# Before 1.0 this was in AppData, for all copies together. The update that brings this file has its journal there.
 _BEFORE = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "MagickatDownloader"
 if (_BEFORE / _KEY / "journal.json").exists():
     PRIVATE = _BEFORE

@@ -131,9 +131,9 @@ QUEUE.unlink(); session(lambda a: None); check('nothing left to do: no list is m
 
 print('--- test builds')
 made = []; create = FakeView.create_window; FakeView.create_window = lambda self, name, **k: made.append((name, k, app.taskbar.APP_ID)) or create(self, name, **k); usual_id, channel, test = app.taskbar.APP_ID, app.updater.channel, []
-for name in ('', 'test', 'v3'): app.taskbar.APP_ID, app.updater.channel = usual_id, lambda: name; session(lambda a: test.append(a.get_state()['test']))
+for name in ('', 'test'): app.taskbar.APP_ID, app.updater.channel = usual_id, lambda: name; session(lambda a: test.append(a.get_state()['test']))
 app.taskbar.APP_ID, app.updater.channel = usual_id, channel
-check('each channel has a name of its own', [m[0] for m in made] == ['Magickat Downloader', 'Magickat Downloader TEST', 'Magickat Downloader 3.0 TEST'], [m[0] for m in made])
-check('and a place of its own on the taskbar', [m[2] for m in made] == [usual_id, usual_id + '.Test', usual_id + '.V3'], [m[2] for m in made]); check('the page says TEST for both', test == [False, True, True], test)
+check('each channel has a name of its own', [m[0] for m in made] == ['Magickat Downloader', 'Magickat Downloader TEST'], [m[0] for m in made])
+check('and a place of its own on the taskbar', [m[2] for m in made] == [usual_id, usual_id + '.Test'], [m[2] for m in made]); check('the page says TEST', test == [False, True], test)
 check('the page opens as an address, so a # in the folder does no harm', made[0][1]['url'].startswith('file:///') and made[0][1]['url'].endswith('/ui.html'), made[0][1]['url'])
 print(sum(ok), 'of', len(ok), 'passed')

@@ -19,12 +19,12 @@ def check(label, cond, extra=''):
 
 # ---- releases ----
 def tree(folder): return {p.relative_to(folder).as_posix(): p.read_bytes() for p in Path(folder).rglob('*') if p.is_file()}
-def manifest_of(files, version, python='3.10'):
-    return json.dumps(dict(version=version, python=python, files={n: dict(size=len(d), sha256=hashlib.sha256(d).hexdigest()) for n, d in files.items()})).encode()
+def manifest_of(files, version, python='3.10', **more):
+    return json.dumps(dict(version=version, python=python, **more, files={n: dict(size=len(d), sha256=hashlib.sha256(d).hexdigest()) for n, d in files.items()})).encode()
 BASE = {n: d for n, d in tree(MASTER).items() if n not in ('settings.json', 'manifest.json') and '__pycache__' not in n}
-def release(version, change={}, drop=(), python='3.10'):
+def release(version, change={}, drop=(), python='3.10', **more):
     files = {n: d for n, d in {**BASE, **change}.items() if n not in drop}
-    return {**files, 'manifest.json': manifest_of(files, version, python)}
+    return {**files, 'manifest.json': manifest_of(files, version, python, **more)}
 OLD = release('2.9')
 GOOD = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- 3.0 -->\n', 'window.py': BASE['window.py'] + b'\nNEWS = "blue"\n',
     'app.py': BASE['app.py'] + b'# 3.0\n', 'setup.bat': BASE['setup.bat'] + b'rem 3.0\r\n', 'themes/neon.css': b'body{}\r\n\n\r', 'extras/deep/one.txt': b'x\r\n'},
@@ -117,9 +117,14 @@ Hub.test = two; r = c(); check('a new build with the same number arrives too', r
 Hub.test = release('2.8', {'ui.html': b'old'}); now = c.now(); r = c(); check('but it never goes back', not r['reopen'] and c.now() == now, r)
 serve(OLD, refs=429); Hub.test = one; c = tester(); check('second address works for test builds', c()['reopen'] and c.now()['ui.html'] == b'test one')
 serve(GOOD); Hub.test = None; c = tester(); r = c(); check('no test branch: says so, does not take the normal version', 'no test version' in r['text'] and c.untouched(), r)
-Hub.test = one; Hub.v3 = release('3.0', {'ui.html': b'three'}); c = tester(); r = c(); check('a test copy does not get 3.0', r['reopen'] and c.now()['ui.html'] == b'test one', r)
-c = tester(); c.put('settings.json', b'{"channel": "v3"}'); r = c(); check('a 3.0 copy follows its own branch', r['reopen'] and c.now()['ui.html'] == b'three' and c.now()['settings.json'] == b'{"channel": "v3"}', r)
-Hub.v3 = None; c = tester(); c.put('settings.json', b'{"channel": "v3"}'); c.before = c.now(); r = c(); check('3.0 branch gone: says so, takes nothing else', 'no test version' in r['text'] and c.untouched(), r); Hub.test = None
+Hub.test = one
+c = tester(); c.put('settings.json', b'{"channel": "v3"}'); r = c(); check('a copy that followed the 3.0 branch gets the test builds now', r['reopen'] and c.now()['ui.html'] == b'test one' and c.now()['settings.json'] == b'{"channel": "v3"}', r)
+Hub.test = None
+serve(release('3.0', {'ui.html': b'one'}, shown='1.0')); c = Copy(); r = c(); check('1.0 is newer than the test builds before it', r['reopen'] and any('Downloading version 1.0 (' in s for s in r['steps']), r); check('and is called 1.0', c(do='arrived')['note'].startswith('Updated to version 1.0.'))
+r = c(); check('also when there is nothing newer', r['text'] == 'Everything is up to date (version 1.0).', r)
+serve(release('3.1', {'ui.html': b'two'}, shown='1.1')); r = c(); check('1.1 is newer than 1.0', r['reopen'] and c.now()['ui.html'] == b'two', r); c(do='start'); r = c(do='start', tried_ago=61); check('1.1 fails: 1.0 is back, with the right names', r['back'] and c.now()['ui.html'] == b'one' and "Version 1.1 didn't start on this PC, so 1.0 is back." in c(do='arrived')['note'], r)
+serve(release('3.1', {'ui.html': b'two'}, shown='1.1; rm')); r = c(); check('an odd number to show is refused', not r['reopen'] and "doesn't look right" in r['text'], r)
+serve(GOOD)
 for odd in (b'{"channel": "main"}', b'{"channel": "v3-temporary-beforetest"}', b'{"channel": ["test"]}', b'{"channel": {"v3": 1}}', b'{"channel": null}', b'{"channel": "../test"}', b'[]', b'"v3"', b'', b'{broken', b'\xff', b'\0' * 90, b'[' * 200_000, b'{"channel":' * 100_000):
     c = Copy(); c.put('settings.json', odd); check(f'settings {odd[:50]!r}: normal version', c()['reopen'] and c.now()['ui.html'] == GOOD['ui.html'] and c.now()['settings.json'] == odd)
 serve(release('2.12', drop=[n for n in BASE if n.startswith('Docs/')], change={'Papers/Patch notes.txt': b'x'})); c = Copy(); c(); check('a renamed folder leaves nothing behind', not (c.app/'Docs').exists() and (c.app/'Papers/Patch notes.txt').exists())
@@ -265,7 +270,7 @@ sys.meta_path.insert(0, F())''')
         try: names = json.loads(show('manifest.json') or b'{}').get('files')
         except OSError: names = None  # no Git
         return {n: show(n) for n in (*names, 'manifest.json')} if names else None
-    NEW = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- one -->\n'}); NEXT = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- two -->\n'})
+    NEW = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- one -->\n'}, shown='1.0'); NEXT = release('3.0', {'ui.html': BASE['ui.html'] + b'<!-- two -->\n'}, shown='1.0')
     ROW = {'url': 'https://a.test/1', 'kind': 'mp4', 'quality': '720', 'folder': str(T), 'name': 'my list', 'whole': False, 'prefix': '', 'depth': 0, 'read': True, 'cover': False, 'pieces': []}
     MINE = {'theme': 'lime', 'cover': False, 'choices': {'kind': 'mp3', 'type': 'original', 'sound': 'wav', 'quality': '720', 'rate': '320'}, 'folder': str(T), 'size': [700, 600]}
     for name, commit, version, more in (('the 3.0 test build', 'af19244', '3.0', {'channel': 'v3'}), ('2.11', 'be9528f', '2.11', {})):
@@ -277,23 +282,24 @@ sys.meta_path.insert(0, F())''')
         def is_now(c, files): now = c.now(); return all(now.get(n) == d for n, d in files.items()) and set(now) == {*files, 'settings.json', 'queue.json', 'themes/mine.css', 'My notes.txt'}
         three = bool(more); extra = ' test' if three else ''
         # what the others have must not reach this copy
-        if three: serve(release('9.9')); Hub.test, Hub.v3 = release('9.8'), NEW
+        if three: serve(release('9.9')); Hub.test, Hub.v3 = NEW, NEW  # its first update comes from its own branch, the next ones from test
         else: serve(NEW); Hub.test, Hub.v3 = release('9.8'), release('9.7')
         c = ready(); r = c(); check(f'{name}: updates to this version', r['reopen'] and is_now(c, NEW), (r, set(c.now()) ^ set(NEW)))
         check(f'{name}: settings and list exactly as they were', [c.now()[n] for n in ('settings.json', 'queue.json')] == [json.dumps(x).encode() for x in (wish, [ROW])])
         r = c(do='arrived'); check(f'{name}: says so', r['note'].startswith(f'Updated to version 3.0{extra}.'), r)
-        r = c(); check(f'{name}: then it is up to date', not r['reopen'] and f'up to date (version 3.0{extra})' in r['text'], r)
-        if three: Hub.v3 = NEXT
+        r = c(); check(f'{name}: then it is up to date', not r['reopen'] and f'up to date (version 1.0{extra})' in r['text'], r)
+        if three: Hub.test, Hub.v3 = NEXT, None
         else: Hub.files = NEXT
         r = c(); check(f'{name}: ' + ('takes the next build with the same number' if three else 'the same number again is nothing new'), r['reopen'] == three and is_now(c, NEXT if three else NEW) and kept(c), r)
+        if three: Hub.v3 = NEXT
         c = ready(); c(kill=9, code=9); r = c(do='start'); check(f'{name}: a power cut halfway brings it back', r['back'] is True and is_now(c, old) and kept(c), r)
         c = ready(); c(); c(do='start'); r = c(do='start', tried_ago=61); check(f'{name}: a new version that never opens is taken back', r['back'] is True and is_now(c, old) and kept(c), r)
         # and with its own window, from the click to the reopened window
-        if three: Hub.v3 = NEW
+        if three: Hub.test = Hub.v3 = NEW
         else: Hub.files = NEW
         c = ready(); l = play(c, click=version)
-        check(f'{name}: click, close, reopen, with everything in place', len(l) == 3 and l[2]['notice'].startswith(f'Updated to version 3.0{extra}.') and l[2]['version'] == '3.0' and is_now(c, NEW) and kept(c), l)
-        if three: Hub.v3 = NEXT; l = play(c, click='3.0'); check(f'{name}: and the same for the next build, by this version', len(l) == 3 and is_now(c, NEXT) and kept(c), l)
+        check(f'{name}: click, close, reopen, with everything in place', len(l) == 3 and l[2]['notice'].startswith(f'Updated to version 1.0{extra}.') and l[2]['version'] == '1.0' and is_now(c, NEW) and kept(c), l)
+        if three: Hub.test = NEXT; l = play(c, click='1.0'); check(f'{name}: and the same for the next build, by this version', len(l) == 3 and is_now(c, NEXT) and kept(c), l)
     Hub.test = Hub.v3 = None
 
     print('--- with the real pip')
@@ -319,7 +325,7 @@ sys.meta_path.insert(0, F())''')
     window.updater.run = lambda tell: (tell('Working'), time.sleep(.5), updater.Result('Everything is up to date (version 2.9).', False))[2]
     api = window.Api(); api._queue.busy = lambda: True; api.update(); check('refuses while downloads run', not api._updating and 'Let the queue finish' in api._queue.snapshot()['notice']['text'])
     del api._queue.busy; item = window.DownloadQueue; api.update(); time.sleep(.1); s = api.get_state()
-    check('shows its progress', s['updating'] and s['step'] == 'Working' and s['version'] == updater.installed()['version'], s)
+    check('shows its progress', s['updating'] and s['step'] == 'Working' and s['version'] == updater.shown(updater.installed()), s)
     check('nothing can be added meanwhile', api.add([['https://x.test/a', False]], 'mp4', '1080') is False)
     called = []; api._queue.retry = called.append; api.retry(1); check('nor retried', not called)
     time.sleep(.7); s = api.get_state(); check('then says the result', not s['updating'] and 'up to date' in s['notice']['text'], s); api.retry(1); check('retry works again', called == [1])
@@ -329,8 +335,8 @@ sys.meta_path.insert(0, F())''')
     f = T/'repo'; shutil.copytree(REPO, f); run = lambda *a: subprocess.run([PY, 'release.py', *a], cwd=f, capture_output=True, text=True)
     r = run('99.0'); check('asks for patch notes first', r.returncode and 'no entry for 99.0' in r.stderr, r)
     notes = f/'Docs/Patch notes.txt'; notes.write_bytes(notes.read_bytes().replace(b'Newest first.\r\n\r\n', b'Newest first.\r\n\r\n99.0 - 1 January 2027\r\nAdded\r\n- x\r\n\r\n', 1)); (f/'themes/new.css').write_text('x'); (f/'stray.mp4').write_text('x')
-    r = run('99.0'); check('makes 99.0', r.returncode == 0 and json.loads((f/'manifest.json').read_text())['version'] == '99.0' and 'New: themes/new.css' in r.stdout and 'stray.mp4 is not part' in r.stdout, r)
-    check('refuses to go back', run('2.9').returncode != 0)
+    r = run('99.0'); check('makes 99.0', r.returncode == 0 and json.loads((f/'manifest.json').read_text())['version'] == '101.0' and json.loads((f/'manifest.json').read_text())['shown'] == '99.0' and 'New: themes/new.css' in r.stdout and 'stray.mp4 is not part' in r.stdout, r)
+    r = run('0.9'); check('refuses to go back', r.returncode and '0.9 is older than 99.0' in r.stderr, r)
     (f/'window.py').write_text('def x(:'); check('refuses broken Python', 'window.py' in run().stderr); shutil.copy(REPO/'window.py', f)
     (f/'ui.html').write_text('C:' + '\\Users\\' + 'someone'); check('refuses private paths', 'private' in run().stderr); shutil.copy(REPO/'ui.html', f)
     (f/'setup.bat').write_bytes(b'a\nb'); check('refuses wrong line endings in .bat', 'CRLF' in run().stderr); shutil.copy(REPO/'setup.bat', f); run()
@@ -339,10 +345,10 @@ sys.meta_path.insert(0, F())''')
     env = {**os.environ, 'no_proxy': '127.0.0.1'}; ask = lambda: subprocess.run([PY, '-c', go], cwd=f, env=env, capture_output=True, text=True)
     r = ask(); check('--verify is happy with a complete upload', r.returncode == 0 and 'Good: version 99.0' in r.stdout, r)
     Hub.files = {**Hub.files, 'setup.bat': Hub.files['setup.bat'].replace(b'\r\n', b'\n')}; r = ask(); check('--verify notices rewritten line endings', r.returncode and 'setup.bat' in r.stderr, r)
-    Hub.v3 = {n: d for n, d in tree(f).items()}; Hub.files = {}
-    go = f"import runpy, sys; sys.path.insert(0, '.'); import updater as u; u.RAW='{URL}/raw./{{repo}}/{{commit}}/{{path}}'; u.REFS='{URL}/{{repo}}/info/refs?service=x'; sys.argv[1:] = ['--verify', 'v3']; runpy.run_path('release.py', run_name='__main__')"
-    r = ask(); check('--verify v3 looks at the 3.0 branch', r.returncode == 0 and 'Good: version 99.0' in r.stdout and 'Test copies' in r.stdout, r)
-    r = run('--verify', 'v4'); check('--verify does not know other names', r.returncode and '--verify test' in r.stderr, r); Hub.v3 = None
+    Hub.test = {n: d for n, d in tree(f).items()}; Hub.files = {}
+    go = f"import runpy, sys; sys.path.insert(0, '.'); import updater as u; u.RAW='{URL}/raw./{{repo}}/{{commit}}/{{path}}'; u.REFS='{URL}/{{repo}}/info/refs?service=x'; sys.argv[1:] = ['--verify', 'test']; runpy.run_path('release.py', run_name='__main__')"
+    r = ask(); check('--verify test looks at the test branch', r.returncode == 0 and 'Good: version 99.0' in r.stdout and 'Test copies' in r.stdout, r)
+    r = run('--verify', 'v3'); check('--verify does not know other names', r.returncode and '--verify test' in r.stderr, r); Hub.test = None
     (f/'queue.json').write_text('[]'); (f/'history.json').write_text('{}'); r = run(); check('the unfinished list and the history never get into a version', r.returncode == 0 and 'history.json' not in r.stdout + (f/'manifest.json').read_text() and 'queue.json' not in r.stdout + (f/'manifest.json').read_text(), r)
     one = [l for p in MASTER.glob('*.py') for l in p.read_text().splitlines() if 'FiZi117' in l]
     check('the page is written in exactly one place', one == ['REPO = "FiZi117/magickat-downloader"  # the app\'s public GitHub page, "owner/name"'], one)

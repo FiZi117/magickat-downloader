@@ -70,7 +70,8 @@ class Api:
         self._reopen = False   # start the app again once the window is gone
         self._greeted = False
         self._before = None    # where the window was before it was made full size
-        self._version = updater.installed()["version"]
+        manifest = updater.installed()
+        self._version, self._compared = updater.shown(manifest), manifest["version"]
         self._channel = updater.channel()
 
     # ---- queue ----
@@ -134,7 +135,10 @@ class Api:
     def _greet(self):
         """What there is to say when the app opens. Only one message fits, so they are joined."""
         lost = "Your last folder isn't there, so files go to Downloads for now." if self._lost else ""
-        news = " ".join(filter(None, (recovery.arrived(), lost)))
+        arrived = recovery.arrived()
+        # A copy from before 1.0 wrote this, and only knew the compared number.
+        arrived = arrived.replace(f"Updated to version {self._compared}", f"Updated to version {self._version}", 1)
+        news = " ".join(filter(None, (arrived, lost)))
         if news:  # stays on screen. The page itself adds how many downloads are waiting.
             self._queue.say(news, sticky=True)
         elif self._waiting:
@@ -595,8 +599,8 @@ def main():
     if mine:
         api._load_queue()
     name = NAME
-    if api._channel:  # so that it never gets mixed up with the normal app, or with the other test app
-        name += " 3.0 TEST" if api._channel == "v3" else " TEST"
+    if api._channel:  # so that it never gets mixed up with the normal app
+        name += " TEST"
         taskbar.APP_ID += "." + api._channel.capitalize()
     page = Path(__file__).with_name("ui.html")
     if os.name == "nt":

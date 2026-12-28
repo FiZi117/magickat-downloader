@@ -1,9 +1,9 @@
 """Prepares a new version for GitHub.
 
-  python release.py 3.0       makes this folder version 3.0
+  python release.py 1.1       makes this folder version 1.1
   python release.py           makes the list again without changing the version
   python release.py --verify       after uploading: checks what GitHub gives out against this folder
-  python release.py --verify test  the same for the test branch, or v3 for the 3.0 one
+  python release.py --verify test  the same for the test branch
 
 It writes manifest.json, which the app's Update button works from. Never edit that by hand.
 """
@@ -63,15 +63,21 @@ def problems(files, version):
             yield f"{needed} is missing"
 
 
+def compared(version):
+    """The number the updater compares: 1.0 is 3.0 there. updater.py says why."""
+    first, rest = version.split(".", 1)
+    return f"{int(first) + 2}.{rest}"
+
+
 def make(version):
     old = updater.installed()
-    version = version or old["version"]
+    version = version or updater.shown(old)
     try:
         updater.number(version)
     except ValueError:
-        sys.exit("Give a version, like: python release.py 3.0")
-    if old["version"] and updater.number(version) < updater.number(old["version"]):
-        sys.exit(f"{version} is older than {old['version']}. The app never goes back to an older version.")
+        sys.exit("Give a version, like: python release.py 1.1")
+    if old["version"] and updater.number(compared(version)) < updater.number(old["version"]):
+        sys.exit(f"{version} is older than {updater.shown(old)}. The app never goes back to an older version.")
     files = app_files()
     wrong = list(problems(files, version))
     if wrong:
@@ -81,7 +87,7 @@ def make(version):
     for name, path in files.items():
         data = path.read_bytes()
         entries[name] = {"size": len(data), "sha256": updater.hashlib.sha256(data).hexdigest()}
-    text = json.dumps({"version": version, "python": PYTHON, "files": entries}, indent=1) + "\n"
+    text = json.dumps({"version": compared(version), "shown": version, "python": PYTHON, "files": entries}, indent=1) + "\n"
     updater.read_manifest(text)
     (HERE / updater.MANIFEST).write_bytes(text.encode())
 
@@ -91,7 +97,7 @@ def make(version):
                          ("Changed", {n for n in files if n in before and entries[n] != before[n]})):
         if names:
             print(f"{title}: {', '.join(sorted(names))}")
-    if entries != before and version == old["version"]:
+    if entries != before and compared(version) == old["version"]:
         print(f"NOTE: the version is still {version}. People who already have {version} won't get these changes.")
     if not updater.REPO:
         print('NOTE: REPO in updater.py is still empty, so the app can\'t find its updates. Set it to "owner/name".')
@@ -114,8 +120,8 @@ def verify(branch=""):
     if bad:
         sys.exit("GitHub gives out different contents for: " + ", ".join(bad))
     if manifest != updater.installed():
-        sys.exit(f"GitHub has {manifest['version']}, but it isn't the same as this folder.")
-    print(f"Good: version {manifest['version']} is on GitHub and complete. {'Test copies' if branch else 'The Update button'} will find it.")
+        sys.exit(f"GitHub has {updater.shown(manifest)}, but it isn't the same as this folder.")
+    print(f"Good: version {updater.shown(manifest)} is on GitHub and complete. {'Test copies' if branch else 'The Update button'} will find it.")
 
 
 if __name__ == "__main__":

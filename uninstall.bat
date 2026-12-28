@@ -31,7 +31,7 @@ for %%f in (app.py downloader.py taskbar.py shortcut.py history.py ui.html logo.
 for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger portal cleargreen console scene) do if exist "themes\%%f.css" del /q "themes\%%f.css"
 if exist "Docs\READ ME FIRST.txt" del /q "Docs\READ ME FIRST.txt"
 if exist "Docs\Patch notes.txt" del /q "Docs\Patch notes.txt"
-rem Until 2.10 that folder had another name.
+rem Until 0.20 that folder had another name.
 if exist "Notes - READ ME FIRST\READ ME FIRST.txt" del /q "Notes - READ ME FIRST\READ ME FIRST.txt"
 if exist "Notes - READ ME FIRST\Patch notes.txt" del /q "Notes - READ ME FIRST\Patch notes.txt"
 if exist "Notes - READ ME FIRST\Patches.txt" del /q "Notes - READ ME FIRST\Patches.txt"

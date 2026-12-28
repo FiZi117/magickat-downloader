@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 $windows = [Environment]::OSVersion.Platform -eq 'Win32NT'
 $here = $PSScriptRoot
 $private = Join-Path $here 'App data'
-$before = Join-Path $env:LOCALAPPDATA 'MagickatDownloader'  # until 3.0, and then for all copies of the app together
+$before = Join-Path $env:LOCALAPPDATA 'MagickatDownloader'  # before 1.0, and then for all copies of the app together
 $note = Join-Path $private 'setup.json'  # which programs setup added, so that uninstall knows
 $logs = [IO.Path]::GetTempPath()
 $yes = [string][char]0x2713; $no = [string][char]0x2013; $dots = [string][char]0x2026
@@ -306,7 +306,7 @@ function Stop-Setup {
     Add-Line 'What was already added stays. Run setup.bat again to finish, or uninstall.bat to remove it.'
 }
 
-# Before 2.8 the app was called YouTube Downloader. Its private folder goes to the Recycle Bin.
+# Before 0.18 the app was called YouTube Downloader. Its private folder goes to the Recycle Bin.
 function Remove-OldApp {
     if (-not $windows) { return }
     try {

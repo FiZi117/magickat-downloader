@@ -34,12 +34,12 @@ WORKING_NAME = "%(title,id).150B [%(id)s].%(ext)s"   # what it is called until i
 QUALITIES = ("best", "2160", "1440", "1080", "720", "480", "360", "240", "144")
 VIDEO = ("mp4", "mkv", "original", "gif")  # "original" and "audio" are the site's own video and sound, never converted
 AUDIO = ("mp3", "m4a", "wav", "audio")
-OLD_KINDS = {"video": "original", "webm": "original"}  # what 2.12 called them in its list of downloads
+OLD_KINDS = {"video": "original", "webm": "original"}  # what a test build before 1.0 called them in its list of downloads
 TYPE_NAMES = {"original": "Original", "audio": "Original", "webm": "WebM", "opus": "Opus"}  # the others are in capitals
 SOUNDS = ("320", "256", "192", "128")  # MP3 quality, in kbps
 DEFAULT_SOUND = "192"
 DEFAULT_QUALITY = "1080"  # playlist folders only mention the quality when it isn't this one
-OWN = ("original", "source")  # how the site's own sound is noted inside the file ("source" by 2.12)
+OWN = ("original", "source")  # how the site's own sound is noted inside the file ("source" by a test build before 1.0)
 BIG_WAV = ["-rf64", "auto"]   # a WAV of many hours is too big for the usual kind
 # What a click may open: only media, never anything that Windows would run.
 PLAYABLE = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".flv", ".3gp", ".ts", ".mpg", ".ogv", ".wmv",
@@ -1028,7 +1028,7 @@ class DownloadQueue:
             if item.part_name():
                 tail += f" ({item.part_name('.', '-')})"
         folder = os.path.join(item.folder, folder_name(title, tail))
-        older = os.path.join(item.folder, folder_name(title, tail.replace(" original", " source", 1)))  # by 2.12
+        older = os.path.join(item.folder, folder_name(title, tail.replace(" original", " source", 1)))  # by a test build before 1.0
         if os.path.isdir(older) and not os.path.isdir(folder):
             folder = older  # go on in there, instead of saving the whole list once more
         width = max(2, len(str(len(found))))
@@ -1210,7 +1210,7 @@ class DownloadQueue:
                 info["same"] = {item.ext: (info["label"],)}
             elif item.kind == "mp3":
                 item.ext, info["called"] = "mp3", item.quality + " kbps"
-                fits = ("", DEFAULT_SOUND + " kbps")  # every MP3 from before 3.0 has the usual quality, and doesn't say so
+                fits = ("", DEFAULT_SOUND + " kbps")  # every MP3 from before 1.0 has the usual quality, and doesn't say so
                 if own != "mp3":  # an MP3 is copied, whatever was asked
                     item.got = item.quality
                     if item.quality != DEFAULT_SOUND:

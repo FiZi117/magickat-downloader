@@ -4,6 +4,9 @@ manifest.json lists every file of a version with its size and SHA-256. Only file
 list are ever written or deleted. The careful swapping and undoing is in recovery.py.
 
 Everyone gets the main branch. A copy with a "channel" from CHANNELS in its settings.json gets that test branch.
+
+A manifest has two numbers. "shown" is the one people see, such as 1.0. "version" is the one that is compared,
+and is 2 higher: the test builds before 1.0 were numbered up to 3.0, and those copies never take a lower one.
 """
 import hashlib
 import http.client
@@ -22,7 +25,7 @@ import recovery
 
 REPO = "FiZi117/magickat-downloader"  # the app's public GitHub page, "owner/name"
 
-CHANNELS = {"test": "test", "v3": "v3-temporary-beforetest"}  # "channel" in settings.json: the branch it follows
+CHANNELS = {"test": "test"}  # "channel" in settings.json: the branch it follows
 COMPONENTS = ("yt-dlp[default,curl-cffi]",)  # always brought to the newest version
 MANIFEST = "manifest.json"
 REFS = "https://github.com/{repo}/info/refs?service=git-upload-pack"
@@ -45,7 +48,7 @@ class Offline(Problem):
 # ---- the manifest ----
 
 def number(version):
-    """"2.10" as something that can be compared, so that it is newer than "2.9"."""
+    """"1.10" as something that can be compared, so that it is newer than "1.9"."""
     if not isinstance(version, str) or not re.fullmatch(r"\d{1,4}(\.\d{1,4}){1,3}", version):
         raise ValueError(f"not a version: {version!r}")
     parts = [int(part) for part in version.split(".")]
@@ -70,6 +73,7 @@ def read_manifest(data):
     if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict) or not manifest["files"]:
         raise ValueError("no list of files")
     number(manifest.get("version"))
+    number(shown(manifest))
     number(manifest.get("python"))
     for path, entry in manifest["files"].items():
         if not allowed(path):
@@ -80,6 +84,11 @@ def read_manifest(data):
     if len({path.lower() for path in manifest["files"]}) != len(manifest["files"]):
         raise ValueError("the same file twice")
     return manifest
+
+
+def shown(manifest):
+    """The number people see. The test builds before 1.0 have only one."""
+    return manifest.get("shown", manifest["version"])
 
 
 def installed():
@@ -97,6 +106,8 @@ def channel():
     except (OSError, ValueError, RecursionError):  # missing, damaged, or nothing but brackets
         return ""
     name = settings.get("channel") if isinstance(settings, dict) else ""
+    if name == "v3":
+        name = "test"  # the test builds that became 1.0 had a branch of their own
     return name if isinstance(name, str) and name in CHANNELS else ""
 
 
@@ -203,7 +214,7 @@ def prepare(commit, manifest, data, tell):
         else:
             missing.append(path)
     for at, path in enumerate(missing, 1):
-        tell(f"Downloading version {manifest['version']} ({at} of {len(missing)})\u2026")
+        tell(f"Downloading version {shown(manifest)} ({at} of {len(missing)})\u2026")
         entry = manifest["files"][path]
         content = fetch_file(commit, path, entry["size"])
         if not matches(content, entry):
@@ -220,7 +231,7 @@ def try_out(manifest):
     test = subprocess.run([sys.executable, str(recovery.NEW / "app.py"), "--check"], cwd=recovery.NEW,
                           capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
     if test.returncode != 0:
-        raise Problem(f"Version {manifest['version']} doesn't work on this PC, so you still have the old one.")
+        raise Problem(f"Version {shown(manifest)} doesn't work on this PC, so you still have the old one.")
 
 
 def swap(current, manifest, note):
@@ -242,7 +253,7 @@ def swap(current, manifest, note):
     for path in changed + dropped:
         if (here / path).exists():
             recovery.write(recovery.OLD / path, (here / path).read_bytes())
-    entry = {"old": current["version"] or "the old version", "new": manifest["version"],
+    entry = {"old": shown(current) or "the old version", "new": shown(manifest),
              "changed": changed + dropped, "note": note}
     recovery.write_journal(state="swapping", **entry)
     try:
@@ -293,14 +304,14 @@ def run(tell):
             return Result("The update is ready. Close and reopen the app.", False)
         current, found, trouble = installed(), None, ""
         branch = CHANNELS.get(channel(), "")
-        extra = " test" if branch else ""  # "2.11 test"
+        extra = " test" if branch else ""  # "1.1 test"
         try:
             if REPO:
                 tell("Looking for a new version\u2026")
                 found = newer_version(current, branch)
                 if found:
                     if sys.version_info < number(found[1]["python"])[:2]:
-                        raise Problem(f"Version {found[1]['version']} needs a newer Python. "
+                        raise Problem(f"Version {shown(found[1])} needs a newer Python. "
                                       "Run setup.bat once, then click Update again.")
                     prepare(*found, tell)
         except Problem as problem:
@@ -312,7 +323,7 @@ def run(tell):
         worked, changed = update_components()
 
         if found:
-            version = found[1]["version"] + extra
+            version = shown(found[1]) + extra
             note = f"Updated to version {version}. See Patch notes for what's new."
             if not worked:
                 note = f"Updated to version {version}, but yt-dlp couldn't update. Click Update again later."
@@ -332,11 +343,11 @@ def run(tell):
 
     if changed:
         recovery.leave_note("Updated yt-dlp. " + (trouble or (
-            f"The app is already the newest version ({current['version']}{extra})." if REPO and current["version"] else "")))
+            f"The app is already the newest version ({shown(current)}{extra})." if REPO and current["version"] else "")))
         return Result("Updated yt-dlp. The app reopens by itself. If it doesn't, open it again.", True)
     if trouble:
         return Result(trouble, False)
     if not worked:
         return Result("Couldn't update yt-dlp. Check your internet, then try again.", False)
-    return Result(f"Everything is up to date (version {current['version']}{extra})." if REPO and current["version"]
+    return Result(f"Everything is up to date (version {shown(current)}{extra})." if REPO and current["version"]
                   else "yt-dlp is up to date.", False)

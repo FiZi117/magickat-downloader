@@ -30,7 +30,7 @@ rem One shortcut for the Desktop and a spare in this folder, to copy from if the
 "%~dp0App data\venv\Scripts\python.exe" shortcut.py || goto failed
 rem The app used to be called YouTube Downloader, so take its old shortcut away.
 powershell -NoProfile -Command "$o=[Environment]::GetFolderPath('Desktop')+'\YouTube Downloader.lnk'; if((Test-Path $o) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($o).TargetPath -like '*\YouTubeDownloader\venv\*')){Remove-Item -LiteralPath $o}"
-rem Before 2.8 the private folder was called YouTubeDownloader. It goes to the Recycle Bin.
+rem Before 0.18 the private folder was called YouTubeDownloader. It goes to the Recycle Bin.
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $old=$env:LOCALAPPDATA+'\YouTubeDownloader'; if(Test-Path -LiteralPath ($old+'\venv\Scripts\pythonw.exe')){ try { Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($old+'\venv','OnlyErrorDialogs','SendToRecycleBin'); if(-not (Get-ChildItem -LiteralPath $old -Force)){ Remove-Item -LiteralPath $old }; Write-Host 'Moved the old YouTubeDownloader files to the Recycle Bin.' } catch { Write-Host 'The old YouTubeDownloader folder is still there. Close the old app and run setup.bat again.' } }"
 echo.
 if defined MISSING goto missing
