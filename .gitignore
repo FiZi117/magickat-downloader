@@ -1,0 +1,13 @@
+settings.json
+App data/
+queue.json
+history.json
+*.lnk
+__pycache__/
+*.pyc
+*.updating
+*.zip
+.venv/
+venv/
+desktop.ini
+Thumbs.db

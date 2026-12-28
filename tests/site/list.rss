@@ -1,0 +1,6 @@
+<?xml version="1.0"?><rss version="2.0"><channel><title>My: Test/Playlist?</title>
+<item><title>Video one</title><link>http://127.0.0.1:8765/one.mp4</link></item>
+<item><title>Video two</title><link>http://127.0.0.1:8765/two.mp4</link></item>
+<item><title>Video three</title><link>http://127.0.0.1:8765/three.mp4</link></item>
+<item><title>Broken one</title><link>http://127.0.0.1:8765/gone.mp4</link></item>
+</channel></rss>

@@ -1,0 +1,15 @@
+body{font-family:"Segoe UI","Open Sans",sans-serif;background:#8a8a8a;padding:0 1px 1px}
+.title{background:#fff;color:#111;text-shadow:none;margin:0 -1px;font-weight:normal;font-size:12px}
+.cap,.cap.x{background:#fff;border:0;color:#333;font-weight:normal}
+main{background:#f0f0f0;padding:6px;gap:6px}
+fieldset{border:1px solid #bbb;border-radius:0;background:#fff;padding:4px 6px 6px}
+legend{color:#333;background:#e4e4e4;border:1px solid #bbb;padding:0 8px;font-size:11px}
+input[type=text],select{border-color:#aaa}
+button.b{border-radius:0;border-color:#adadad;background:#e1e1e1}
+.bar{--lit:#e6e6e6;--glow:#0000;--unlit:#5c5c5c;background:#1b1b1b;border-color:#555;border-radius:0}
+#status{background:#fff;border:1px solid #bbb;padding:4px 6px;font-size:11px}
+:is(#list,#pages){border-color:#bbb}
+:is(#list,#pages) li.active{background:#cde3f8}
+.sw{--on:#3a6ea5}
+.title{--glow:#0000;--glow-x:#0000}.cap:hover{filter:none;background:#dcdcdc}.cap.x:hover{background:#e81123;color:#fff}.theme-btn:hover{background:#e6e6e6}
+body{--hover:#0078d7}button.b:hover:enabled,#go:hover:enabled{filter:none;box-shadow:none;background:#e5f1fb;border-color:#0078d7}
