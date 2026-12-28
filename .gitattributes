@@ -6,5 +6,6 @@ release.py export-ignore
 tests export-ignore
 README.md export-ignore
 Docs/screenshot.png export-ignore
+"Project history" export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore

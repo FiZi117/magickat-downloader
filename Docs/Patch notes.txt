@@ -2,235 +2,28 @@ MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
 1.0 - 28 December 2026
-The first official release. Everything before it was a test build and is now
-numbered 0.1 to 0.21. What was called 2.11 is 0.21 now. This is what's new
-since then.
-Added
-- A file type for videos: MP4, MKV or Original. MP4 is still the first choice.
-- A file type for audio too: MP3, M4A, WAV or Original, which is the site's own
-  sound without converting it.
-- MP3s can be 128, 192, 256 or 320 kbps. 192 is still the first choice.
-- The question mark beside the file types explains them all. The queue shows
-  the type that was really saved.
-- Songs get their title, artist and album, if the site knows all three.
-- M4A and Original songs get a cover too, not only MP3s.
-- Chapters are saved inside the video, if it has them.
-- A link can be dropped anywhere on the window. It goes into the link box, and
-  Enter or Download starts it.
-- The scissors beside the link box save only a part of a video or song: set the
-  start and the end, then OK. The file's name says which part it is.
-- GIF, a new file type: pick up to 15 seconds and get them as a moving picture.
-- The clock beside "Theme" opens your history, some stats and 16 achievements.
-  You can search the history, open a file's folder, or download something again.
-  It is only kept on your PC, and you can switch it off or clear it.
-- The queue shows how big each saved file is.
-- Four new themes: Game Portal, Clear Green, White Console and Scene Kid.
-- Drag a waiting download up or down to change the order.
-- The app remembers your folder, and what you picked under Options. If the
-  folder isn't there next time, files go to Downloads.
-- "Start all" downloads everything that is stopped or failed.
-- Downloads that weren't finished when you closed the app are in the list
-  again next time, waiting for "Start all".
-- The app's button on the taskbar shows how far the downloads are, blinks when
-  they are finished and turns red if one failed.
-Changed
-- Setup first shows what it will install, and starts when you click Install.
-  No restart any more, and no running it twice.
-- Uninstall asks if it should also remove your settings and the extra programs.
-- Everything of the app is in its own folder now, and no longer in AppData. Run
-  setup.bat once to move an older copy.
-- Faster: each link is looked up once instead of twice, and the next video in
-  the list is looked up while the one before it downloads.
-- Lighter: the window only draws what has changed, and nothing while it is
-  minimized.
-- Clearer messages when something goes wrong, with what you can do about it.
-- If YouTube refuses a video, the app tries it once more at the end by itself.
-- If a site blocks your PC for a while, the app stops asking it again and
-  again, and says so.
-Fixed
-- If the connection broke off, a video could be saved with a piece missing. The
-  app now tries again, and says so if it can't get the whole video.
-- A download that failed could leave a half-finished file in your folder. It is
-  now removed when you take the row off the list.
-- Once a site had sent a broken file, that video failed every time. "Try again"
-  now downloads it again.
-- A finished download could get lost if another program, such as antivirus, was
-  looking at the file at that moment.
-- MP4 also works for old or small videos that an MP4 can't hold as they are.
-  They used to fail. The app now converts them.
-- Many videos with the same title: the 100th and later ones are saved too.
-- A video without a real title could be saved outside your folder if the site
-  gave it an odd code.
-- Closing the app also ends a conversion that is still running.
-- The list no longer jumps back when you have scrolled to another place in it.
-- "Open folder" is no longer cut off in small windows.
-- The app opened an empty window if its folder had a # in the name.
-- Windows without WebView2 showed an empty window. Setup now installs it.
-- Setup failed if the Windows user name had letters such as đ or ć in it.
-- Setup says so if Python, FFmpeg, Deno or WebView2 couldn't be installed.
-
-0.21 - 25 December 2026
-Added
-- Double-clicking a finished download opens the video or song itself. The
-  folder button still opens its folder.
-- The link box turns green when there is a proper link in it.
-- Clicking the version number opens the app's page on GitHub.
-Changed
-- "Stop all" keeps the list. Click the round arrow on a stopped one to download
-  it after all.
-- The notes folder is now simply called "Docs".
-
-0.20 - 25 December 2026
-Added
-- Finished downloads have a folder button in the queue. It opens the folder
-  with that file selected. Double-clicking the row does the same.
-- The window can be resized: drag any edge or corner. The app remembers the
-  size.
-- A full size button beside minimize. Double-clicking the top bar does the
-  same, and doing it again brings the old size back.
-Changed
-- The progress bar is now a terminal-style line, in each theme's colours.
-- While something is running, the cat turns icy blue, the flame on its tail
-  fills up with the download, and the gem on its forehead glows through the
-  colours of all the themes.
-- Everything you can click answers softly to the mouse, in every theme.
-- "Clear done" is now "Clear list". It removes everything that is finished,
-  failed ones too. Downloads still to do stay.
-- Blue Glass Deck is now the default theme. If you have picked a theme before,
-  you keep it.
-
-0.19.1 - 25 December 2026
-Changed
-- If setup fails, its message now says to send the text to whoever gave you
-  the app.
-
-0.19 - 25 December 2026
-Added
-- "Update" now updates the app itself too, not only yt-dlp. New versions come
-  from the app's GitHub page, and the app closes and opens again by itself.
-- If an update is cut off, damaged or doesn't start, the version you had
-  comes back.
-Changed
-- "Update" says when everything is already up to date.
-- Setup installs Python 3.13 if the PC only has a version older than 3.11,
-  because yt-dlp needs a newer one.
-Fixed
-- Without internet, "Update" could say it had updated when it hadn't.
-
-0.18 - 25 December 2026
-Added
-- A "Magickat Downloader" shortcut inside the app folder. Copy it to your
-  Desktop if the icon there ever gets deleted.
-Changed
-- The private folder in AppData is now called MagickatDownloader. Setup moves
-  the old YouTubeDownloader files to the Recycle Bin.
-
-0.17 - 25 December 2026
-Changed
-- The app has a new name: Magickat Downloader.
-- The version number shows beside the cat.
-
-0.16 - 25 December 2026
-Changed
-- File names are just the video's title, without the code in brackets or the
-  quality. If two different videos share a title, the second gets "(2)".
-  The same video in another quality gets it added, such as "(720p)".
-- MP4 playlist folders mention the quality when it isn't 1080p, such as
-  "Angel mp4 720p".
-- Files you already have keep their old names and still count as saved.
-
-0.15 - 25 December 2026
-Changed
-- MP3 playlists saved with "Save album cover" off get their own folder, such
-  as "Angel mp3 - no cover".
-
-0.14 - 25 December 2026
-Changed
-- Playlist folders end in the format, such as "Angel mp3" and "Angel mp4",
-  so songs and videos don't mix. Folders you already have are left alone.
-- When something says "Already saved", the status box suggests moving the
-  folder or picking a new location.
-- Chrome Player theme: the status box grows to fit longer messages.
-
-0.13 - 25 December 2026
-Added
-- "Save album cover" switch for MP3. It puts the video's picture inside the
-  song, cut to a square.
-
-0.12 - 25 December 2026
-Changed
-- The taskbar shows the cat instead of the Python icon, and the app can be
-  pinned to the taskbar.
-- The dark themes have dark scrollbars.
-
-0.11 - 25 December 2026
-Added
-- More qualities: 4K, 1440p, 360p, 240p and 144p.
-- A finished row shows the quality that was actually saved.
-Changed
-- MP4 file names end with the quality, like "Title [id] 1080p.mp4".
-Fixed
-- On widescreen videos, choosing 1080p could download the bigger 1440p file.
-
-0.10 - 25 December 2026
-Added
-- Download queue: keep pasting links while others download, or paste
-  several at once.
-- Playlists: saved into their own folder, numbered in order (up to 500).
-- Cancel, try again, "Stop all" and "Clear done".
-Changed
-- The window is taller, to fit the queue.
-- "Download" and Enter add to the queue, and the link box clears itself.
-- A file you already have shows "Already saved".
-Fixed
-- Making an MP3 could delete an MP4 of the same video (TikTok, Instagram).
-
-0.9 - 25 December 2026
-Added
-- TikTok and Instagram video downloads (needs the curl_cffi component).
-- This patch notes file.
-Changed
-- Clearer messages when a post can't be downloaded.
-- Setup and Update now install curl_cffi.
-- The uninstaller also removes this file.
-
-0.8 - 24 December 2026
-Added
-- "Notes - READ ME FIRST" folder with install and removal instructions.
-- uninstall.bat, to remove the app.
-
-0.7 - 24 December 2026
-Added
-- Buddy List theme (instant messenger style).
-
-0.6 - 24 December 2026
-Added
-- Five themes: Plain Columns, Orange Cone, Night Amp, Blue Glass Deck and
-  Silver Blue Player.
-
-0.5 - 24 December 2026
-Fixed
-- The window was smaller than designed on Windows, so the cat covered the
-  progress bar and status text.
-
-0.4 - 24 December 2026
-Changed
-- The app's Python packages now install under AppData, so they are not
-  synced by OneDrive.
-
-0.3 - 24 December 2026
-Added
-- The cat logo, in the title bar, the window and the Desktop shortcut.
-
-0.2 - 24 December 2026
-Added
-- Theme menu, which remembers your choice.
-- Themes: Aqua Glass (default), Chrome Player, Lime Share, Bubblegum Y2K and
-  Classic XP.
-
-0.1 - 24 December 2026
-First version
-- Paste a link and download it as MP4 (480p to best quality) or MP3.
-- Choose the save folder, open it, and see a progress bar.
-- Update button for yt-dlp.
-- Windows XP style window.
+The first release.
+Downloading
+- Paste a link and press Enter, or drop it anywhere on the window. Works with
+  videos from YouTube, TikTok and Instagram.
+- Video as MP4, MKV or Original, from 144p up to 4K. Chapters are kept.
+- Audio as MP3 (128 to 320 kbps), M4A, WAV or Original. Songs get their cover,
+  title, artist and album if the site has them.
+- Only need a part? The scissors save just that piece of a video or song.
+- GIF: turn up to 15 seconds of a video into a moving picture.
+- Playlists of up to 500 videos, each in a folder of its own.
+The queue
+- Add as many links as you like. Drag waiting ones to change the order.
+- "Stop all" and "Start all". What isn't finished when you close the app is in
+  the list again next time.
+- Double-click a finished download to open it, or show it in its folder.
+- The app's button on the taskbar shows how far the downloads are.
+- If something goes wrong, the app says why and what you can do about it.
+The rest
+- History, stats and 16 achievements, behind the clock button. They stay on
+  your PC, and you can switch them off.
+- 15 themes. The window can be resized, and the app remembers your choices.
+- "Update" gets the newest version of the app and its download tools. If a new
+  version doesn't start, the old one comes back.
+- Setup shows what it will install before it starts, and uninstall asks what
+  to remove. Everything of the app is in its own folder.
