@@ -2,7 +2,7 @@
 from common import *
 import hashlib, http.server, json, os, re, shutil, socket, subprocess, sys, threading, time, urllib.parse
 from pathlib import Path
-GITHUB = {'README.md', 'release.py', '.gitignore', '.gitattributes', 'Docs/screenshot.png', 'Project history/All patch notes.txt'}  # in the repository, but not in the app
+GITHUB = {'README.md', 'release.py', '.gitignore', '.gitattributes', 'Docs/screenshot.png', 'Project history/All patch notes.txt', 'Project history/Releasing a new version.md'}  # in the repository, but not in the app
 E2E, T = HERE, Path(folder('update'))
 REPO, MASTER = T/'repository', T/'app'
 shutil.copytree(APP, REPO, ignore=shutil.ignore_patterns('.git', 'tests', '__pycache__', 'settings.json', 'queue.json', 'history.json', '*.lnk'))

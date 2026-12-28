@@ -33,7 +33,7 @@ def app_files():
 
 def extras():
     names = ["README.md", ".gitignore", ".gitattributes"]
-    return [HERE / n for n in names] + [p for p in HERE.glob("tests/**/*") if p.suffix in (".py", ".html", ".rss")] + [*HERE.glob("Project history/*.txt")]
+    return [HERE / n for n in names] + [p for p in HERE.glob("tests/**/*") if p.suffix in (".py", ".html", ".rss")] + [*HERE.glob("Project history/*.*")]
 
 
 def problems(files, version):
