@@ -21,7 +21,7 @@ You need Windows 10 or 11 and an internet connection.
 3. Restart the PC once.
 4. Open **Magickat Downloader** from the Desktop.
 
-`READ ME FIRST.txt`, in the `Docs` folder, explains what setup installs and how everything works.
+Setup installs Python, FFmpeg, Deno and WebView2 if they are missing. The same steps are in `READ ME FIRST.txt`, in the `Docs` folder.
 
 ## Update
 

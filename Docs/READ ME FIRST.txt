@@ -1,144 +1,20 @@
-MAGICKAT DOWNLOADER - READ THIS BEFORE RUNNING SETUP
+MAGICKAT DOWNLOADER
 
-WHAT YOU NEED
-- Windows 10 or 11
-- An internet connection
+INSTALL (Windows 10 or 11)
+1. Unzip this folder somewhere permanent.
+2. Double-click setup.bat and accept the prompts. It installs what the app
+   needs: Python, FFmpeg, Deno and WebView2.
+   If Windows warns you: "More info", then "Run anyway". Only do this if you
+   trust whoever gave you the app.
+3. Restart your PC, then open Magickat Downloader from your Desktop.
+Moved the folder? Run setup.bat again.
 
-HOW TO INSTALL
-1. Unzip the whole folder somewhere permanent. Don't run it from inside the zip.
-2. Double-click setup.bat (it is in the main folder, not in this Docs folder).
-   If Windows warns you, choose "More info", then "Run anyway".
-   Only do this if you got the folder from someone you trust.
-3. Accept the install prompts. If it asks you to run setup.bat again, do that.
-   If something couldn't be installed, it says what, and what you can do.
-4. Restart your PC once.
-5. Open "Magickat Downloader" from your Desktop (the cat icon).
+USE
+Paste a link, pick Video or Audio, press Enter. Not sure about a file type?
+Click the question mark. If downloads stop working, click "Update".
 
-LOST THE DESKTOP ICON?
-The main folder has its own "Magickat Downloader" shortcut. Copy it and paste
-it on your Desktop. It appears there after you have run setup.bat.
+REMOVE
+Close the app and double-click uninstall.bat. Your downloads are kept.
 
-WHAT SETUP.BAT DOES
-1. Installs these with winget (Windows' own installer), only if it can't find them:
-   - Python 3.13   runs the app (3.11 and 3.12 are fine too)
-   - FFmpeg        joins video with audio and converts files
-   - Deno          helps yt-dlp get through YouTube's checks
-   - WebView2      draws the window. Almost every Windows already has it.
-2. Creates a private folder for the app's Python packages:
-   %LOCALAPPDATA%\MagickatDownloader
-3. Downloads these packages into it (plus the smaller ones they depend on).
-   The list is in requirements.txt:
-   - yt-dlp        does the downloading
-   - curl_cffi     needed for TikTok and Instagram
-   - pywebview     shows the app window
-   - pip           the package installer, updated to the latest version
-4. Creates a "Magickat Downloader" shortcut on your Desktop, and a second one
-   in the main folder.
-5. If an older version left a "YouTubeDownloader" folder behind, moves its
-   files to the Recycle Bin.
-
-USING IT
-- Paste a link, pick Video or Audio, then press Enter or click Download. It
-  joins the queue, so you can paste the next one straight away. Several links
-  can be pasted at once. You can also drag a link from your browser and drop it
-  anywhere on the window. It lands in the link box, and you start it yourself.
-- File types: MP4 for videos and MP3 for songs play almost everywhere, so leave
-  them as they are if you aren't sure. The question mark beside the file types
-  explains them all.
-- File types for video: MP4 plays almost everywhere. MKV uses the newest
-  formats the site has and is best opened in VLC. Original does too, but keeps
-  the site's own file type, on YouTube usually WebM. The queue shows what was
-  saved. The same video can be saved once in each type.
-- File types for audio: MP3 plays on everything. M4A is smaller and plays
-  almost everywhere. WAV is for editing programs: very big, not better, and
-  without a cover. Original is the site's own sound, never converted, on
-  YouTube usually Opus. It is best opened in VLC.
-- MP3 quality: 192 kbps is the usual one. A higher number makes a bigger file,
-  but hardly a better sound, because the site's own sound is smaller than that.
-  If the site itself has an MP3, you get that one as it is.
-- Only a part: click the scissors beside the link box, set Start and End, then
-  click OK. Type the times, such as 1:05, or use + and - for the box you clicked
-  last. An empty End keeps the rest. It counts for the next download only, and
-  the scissors stay lit until then. A playlist gets that part of each video. The
-  part is in the file's name, such as "Title (1.05-2.30).mp4".
-- GIF: a moving picture without sound, 15 seconds at most. Pick GIF under the
-  file types and choose the part, or use "Make it a GIF" behind the scissors.
-  GIFs are big for what they show, so an MP4 is better for anything longer.
-- Video quality: if a video doesn't have the one you picked, you get the
-  closest. 4K files are very big. If Windows' own player won't open a file (4K,
-  1440p and some from TikTok), use VLC. "1080p Premium" is a paid YouTube tier
-  and isn't included.
-- Covers: pick Audio and leave "Save album cover" on. The video's picture is
-  cut to a square and stored inside the song. A WAV file can't hold one. A song
-  you already saved is not changed, so delete it first if you want it with a
-  cover.
-- Song details: if the site knows the title, artist and album, as with official
-  songs on YouTube, they are put inside the file. Nothing is guessed.
-- Chapters: if a video has them, they are saved inside it. VLC, for example,
-  shows them under Playback.
-- Playlists: paste the playlist's link. If your video is part of a playlist,
-  the app asks whether you want just that one or all of them. A playlist gets
-  its own folder (up to 500 videos), named after the playlist and the file
-  type, such as "Angel mp3", "Angel mp4" or "Angel original audio". With "Save
-  album cover" off, it is "Angel mp3 - no cover". A video quality other than
-  1080p is added, such as "Angel mp4 720p", and so is an MP3 quality other than
-  192 kbps, such as "Angel mp3 320".
-- File names are the video's title. "(2)" means a different video had the
-  same title. The video's source is noted inside the file, under Comments.
-- In the queue: the X removes or cancels, the round arrow tries a failed one
-  again, and clicking a failed one shows why. The folder button on a finished
-  one opens its folder with the file selected. A double-click opens the file
-  itself. Drag what isn't downloaded yet up or down to change the order.
-- "Stop all" keeps the list, and the button turns into "Start all". That one
-  downloads everything that is stopped or failed. The round arrow downloads
-  just one of them.
-- Keep the app open until the queue is finished. If you do close it, what
-  wasn't finished is in the list again next time. Nothing starts by itself:
-  click "Start all" to go on.
-- The app's button on the taskbar shows how far the downloads are, and blinks
-  when they are finished. Red means that something failed.
-- Works with YouTube, TikTok and Instagram videos, and with many other sites
-  such as X, Facebook, SoundCloud and Twitch clips. Photo posts and private
-  accounts are not supported.
-- YouTube sometimes refuses a video and asks for proof that you're not a bot. The
-  app tries it once more at the end by itself. If a site refuses everything, the
-  app stops its other downloads and says so. Wait a few hours, then click "Start
-  all".
-- Files go to your Downloads folder unless you pick another with "Browse".
-- The app opens with the folder and the options you used last. If that folder
-  isn't there, such as on a USB stick you took out, new files go to Downloads
-  until it is back.
-- History: the clock beside "Theme" shows what you have downloaded so far. Search
-  it, open a file's folder, or download something again to the same folder. The X
-  only takes a line out of the history, the file stays. "Clear history" empties
-  it, and with "Keep a history" off nothing new is written down.
-- Stats and achievements are behind the same clock. They count from version 3.0
-  on, and stay when you clear the history. All of it is in history.json in the
-  app's folder and is never sent anywhere.
-- "Theme" changes the look.
-- Drag any edge or corner of the window to resize it. Double-click the top
-  bar for full size, and again to go back.
-- To pin it: with the app open, right-click the cat on the taskbar and
-  choose "Pin to taskbar". Unpin it the same way before removing the app.
-- If downloads stop working, click "Update".
-- Updates: "Update" gets everything that is new: the app itself, yt-dlp and
-  the other packages it needs. The app then closes and opens again by itself.
-  Your settings, the list, the history, your downloads and files you added are
-  left alone. If anything goes wrong, you keep the version you had.
-- Update waits until the queue is finished, and nothing can be added to the
-  queue while it runs.
-- Don't move this folder after setup, or the shortcut stops working.
-  If you do move it, run setup.bat again.
-
-HOW TO REMOVE IT
-1. Close the app.
-2. Double-click uninstall.bat in the main folder, then type Y and press Enter.
-It removes the shortcuts, the app's files, its settings and the private Python
-packages. Your downloads are kept, and so is anything else you added to
-the folder. Python, FFmpeg, Deno and WebView2 stay installed. Remove the first
-three in Settings > Apps if nothing else on your PC uses them. Leave WebView2:
-other programs need it too.
-
-PLEASE NOTE
 Only download videos you made yourself or have permission to save.
 YouTube's terms generally don't allow downloading without permission.
