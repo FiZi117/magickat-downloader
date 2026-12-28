@@ -1,0 +1,96 @@
+"""setup.ps1, the popups of setup.bat and uninstall.bat, and finding new programs without a restart.
+With PowerShell on Linux or a Mac (pwsh) it runs both from start to finish, with pretend programs and without a window."""
+from common import *
+import json, os, re, shutil, subprocess, sys, types
+from pathlib import Path
+import release, window
+ok = []
+def check(label, cond, extra=''): ok.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else ascii(extra))
+raw = (APP / 'setup.ps1').read_bytes(); text = raw.decode('ascii', 'replace')
+check('setup.ps1: Windows line endings and plain letters only, which every PowerShell reads the same', raw.isascii() and b'\n' not in raw.replace(b'\r\n', b''))
+check('setup.ps1: is part of the app', 'setup.ps1' in release.app_files())
+setup, gone = ((APP / n).read_text() for n in ('setup.bat', 'uninstall.bat'))
+check('the same programs with and without the popup', set(re.findall(r"Id = '([\w.-]+)'", text)) == set(re.findall(r'winget install --id ([\w.-]+)', setup)))
+check('setup.bat: only a popup that worked ends it', '\nif errorlevel 10 if not errorlevel 12 exit /b\n' in setup)
+check('uninstall.bat: only deletes itself if the popup removed the app', gone.index('if errorlevel 11 if not errorlevel 12 exit /b') < gone.index('if errorlevel 10 if not errorlevel 11 goto finish') < gone.index('set /p'))
+
+# the app finds what was installed after the Desktop was started
+class Key:
+    def __init__(self, value): self.value = value
+    def __enter__(self): return self
+    def __exit__(self, *_): pass
+def opened(root, key):
+    if root == 'user' and lists['user'] is None: raise FileNotFoundError(key)
+    return Key(lists[root])
+sys.modules['winreg'] = types.SimpleNamespace(HKEY_LOCAL_MACHINE='pc', HKEY_CURRENT_USER='user', OpenKey=opened, QueryValueEx=lambda key, name: (key.value, 2))
+before, name = os.environ['PATH'], os.name; sep = os.pathsep
+def path_after(pc, user, now):
+    lists.update(pc=pc, user=user); os.environ['PATH'] = now
+    try: os.name = 'nt'; window.find_programs()
+    finally: os.name = name
+    found = os.environ['PATH']; os.environ['PATH'] = before; return found
+lists = {}
+check('new folders are found, old ones come first, none twice', (r := path_after(f'/win{sep}/py', f'/links{sep}/win{sep}', f'/venv{sep}/win')) == sep.join(('/venv', '/win', '/py', '/links')), r)
+os.environ['MAGICKAT_HOME_'] = '/me'
+check('a folder with a variable in it', path_after('/win', f'${{MAGICKAT_HOME_}}{os.sep}links', '/win') == f'/win{sep}/me{os.sep}links')
+check('a PC without a list of its own for this user', path_after('/win', None, '/a') == f'/a{sep}/win')
+
+pwsh = shutil.which('pwsh')
+if os.name == 'nt' or not pwsh:
+    print(f'NOT TESTED HERE: running setup.ps1 needs PowerShell on Linux or a Mac, and the window itself can only be seen by a person on Windows.\n{sum(ok)} of {len(ok)} passed'); sys.exit(sum(ok) != len(ok))
+base = Path(folder('popups')); COMMANDS = {'Python.Python.3.13': 'py', 'yt-dlp.FFmpeg': 'ffmpeg', 'DenoLand.Deno': 'deno'}
+class PC:
+    def __init__(self, name, have=(), refuse=(), pip=0):
+        self.root = base / name; self.bin, self.app, self.private = self.root / 'bin', self.root / "the app's folder & more", self.root / 'local/MagickatDownloader'
+        for f in (self.bin, self.app / 'Docs', self.root / 'local'): f.mkdir(parents=True)
+        self.log = self.root / 'log.txt'; self.log.write_text('')
+        for n in ('setup.ps1', 'uninstall.bat', 'app.py', 'Docs/Patch notes.txt'): shutil.copy(APP / n, self.app / n)
+        (self.app / 'manifest.json').write_text(json.dumps({'version': '3.0', 'files': {n: {} for n in ('setup.ps1', 'uninstall.bat', 'app.py', 'Docs/Patch notes.txt', '../outside.txt')}}))
+        for n in ('settings.json', 'history.json', 'my own.txt', '../outside.txt'): (self.app / n).write_text('{}')
+        python = f'''#!/bin/sh\necho "python $*" >> "{self.log}"\nexit {pip}\n'''; (self.root / 'python').write_text(python)
+        (self.root / 'py').write_text(f'''#!/bin/sh\necho "py $*" >> "{self.log}"\ncase "$2" in -m) /bin/mkdir -p "$5/bin"; /bin/cp "{self.root}/python" "$5/bin/python"; /bin/chmod +x "$5/bin/python";; esac\n''')
+        lines = ''.join(f'''"install {i}") {"exit 1" if c in refuse else f'/bin/cp "{self.root}/py" "{self.bin}/{c}"; /bin/chmod +x "{self.bin}/{c}"'};;\n"uninstall {i}") {"exit 1" if "un" + c in refuse else f'/bin/rm "{self.bin}/{c}"'};;\n''' for i, c in COMMANDS.items())
+        self.tool('winget', f'''#!/bin/sh\necho "winget $*" >> "{self.log}"\ncase "$1 $3" in\n{lines}esac\n''')
+        for c in have: self.tool(c, (self.root / 'py').read_text())
+    def tool(self, name, text): (self.bin / name).write_text(text); (self.bin / name).chmod(0o755)
+    def run(self, *args):
+        self.log.write_text('')
+        r = subprocess.run([pwsh, '-NoProfile', '-File', self.app / 'setup.ps1', '-Quiet', *args], cwd=base, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL,
+                           env={'PATH': str(self.bin), 'HOME': str(self.root), 'LOCALAPPDATA': str(self.root / 'local'), 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT': '1'})
+        return r.returncode, r.stdout + r.stderr, self.log.read_text()
+    def note(self): return json.loads((self.private / 'setup.json').read_text())['added']
+a = PC('new PC')
+code, out, log = a.run('-Pick', 'cancel')
+check('Cancel changes nothing', code == 11 and 'winget' not in log and not a.private.exists() and re.search(r'\+ Python \|.*will be added', out), (code, out, log))
+code, out, log = a.run()
+check('a new PC gets everything, in the right order, without running setup twice', code == 10 and [w for w in re.findall(r'install --id (\S+)|(-m venv)|(-m pip)|(shortcut)', log)] and re.sub(r'(?s).*?(Python\.Python|yt-dlp\.FF|DenoLand|EdgeWeb|-m venv|-m pip|shortcut\.py)|.*', r'\1 ', log).split() == ['Python.Python', 'yt-dlp.FF', 'DenoLand', 'EdgeWeb', '-m', 'venv', '-m', 'pip', 'shortcut.py'], (code, out, log))
+check('it remembers what it added', {'Python', 'FFmpeg', 'Deno'} <= set(a.note()), a.note())
+check('and says that all is done, with no word about restarting', 'All done' in out and 'estart' not in out, out)
+code, out, log = a.run()
+check('again: only the app is renewed, and the note stays', code == 10 and not re.search('install --id (Python|yt-dlp|Deno)', log) and 'already here' in out and 'will be renewed' in out and 'FFmpeg' in a.note(), (out, log))
+code, out, log = a.run('-Remove', '-Pick', 'cancel')
+check('uninstall: Cancel changes nothing', code == 11 and (a.app / 'app.py').exists() and a.private.exists() and 'winget' not in log, (code, out))
+check('app data is ticked, the programs are not, WebView2 is never offered', re.findall(r'\[(.)\] ([\w ]+?) \|', out) == [('x', 'App data'), (' ', 'Python'), (' ', 'FFmpeg'), (' ', 'Deno')], out)
+code, out, log = a.run('-Remove', '-Pick', 'App data,Deno')
+check('uninstall takes the app, its data and what was ticked', code == 10 and not a.private.exists() and re.findall(r'uninstall --id (\S+)', log) == ['DenoLand.Deno'] and not (a.bin / 'deno').exists() and (a.bin / 'ffmpeg').exists(), (code, out, log))
+check('and nothing else', sorted(p.name for p in a.app.iterdir()) == ['my own.txt', 'uninstall.bat'] and (a.app / '../outside.txt').exists(), [*a.app.iterdir()])
+check('it says what is gone and what stayed', re.search(r'Deno \|  \| removed', out) and re.search(r'FFmpeg \|  \| kept', out), out)
+b = PC('has two', have=('py', 'ffmpeg')); b.run(); code, out, log = b.run('-Remove', '-Pick', '')
+check('what was there before the app is not offered', 'Deno' in out and 'Python |' not in out and 'FFmpeg |' not in out, out)
+check('without app data ticked, the settings, history and private folder stay', code == 10 and (b.app / 'settings.json').exists() and (b.app / 'history.json').exists() and (b.private / 'venv').exists() and not (b.app / 'app.py').exists(), (code, out))
+c = PC('set up long ago', have=('py', 'ffmpeg', 'deno')); (c.private / 'venv').mkdir(parents=True); c.run()
+check('a copy from before the note: nobody knows, so all three are offered, none ticked', not (c.private / 'setup.json').exists() and re.findall(r'\[ \] (\w+)', c.run('-Remove', '-Pick', 'cancel')[1]) == ['Python', 'FFmpeg', 'Deno'])
+d = PC('all were there', have=('py', 'ffmpeg', 'deno')); d.run(); (d.private / 'setup.json').write_text('{"added": []}')
+check('nothing added: nothing offered', re.findall(r'\[.\] ([\w ]+?) \|', d.run('-Remove', '-Pick', 'cancel')[1]) == ['App data'])
+e = PC('no Python', refuse=('py',)); code, out, log = e.run()
+check('no Python: says so, and does not go on with the app', code == 10 and "couldn't be installed" in out and '! Python' in out and '! App data' in out and '-m venv' not in log and 'yt-dlp.FFmpeg' in log, (code, out, log))
+f = PC('no internet', have=('py', 'ffmpeg', 'deno'), pip=1); code, out, log = f.run()
+check('packages that do not arrive: no shortcut, and it says so', '! App data' in out and 'shortcut.py' not in log and 'All done' not in out, (out, log))
+g = PC('no winget', have=('py',)); (g.bin / 'winget').unlink(); code, out, log = g.run()
+check('no winget: names what is missing, the rest goes on', '! FFmpeg' in out and '! Deno' in out and 'shortcut.py' in log, (out, log))
+h = PC('stubborn', refuse=('unffmpeg',)); h.run(); code, out, log = h.run('-Remove', '-Pick', 'App data,FFmpeg')
+check('a program that cannot be removed is named, with where to do it', code == 10 and "! FFmpeg |  | couldn't be removed" in out and 'Windows Settings' in out, (code, out))
+i = PC('no list', have=('py',)); i.run(); (i.app / 'manifest.json').unlink(); code, out, log = i.run('-Remove', '-Pick', 'App data')
+check("if the app can't be removed, uninstall.bat stays", code == 11 and "couldn't be removed" in out, (code, out))
+print('NOT TESTED HERE: the window itself. Only a person on Windows can see it.')
+print(sum(ok), 'of', len(ok), 'passed'); sys.exit(sum(ok) != len(ok))

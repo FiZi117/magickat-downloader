@@ -57,11 +57,11 @@ def case(name, winget, have, webview='159.0.4402.78'):
     r = subprocess.run([str(sysdir / "cmd.exe"), "/d", "/c", "setup.bat"], cwd=d, env={"SystemRoot": os.environ["SystemRoot"], "PATH": str(d / "bin"), "PATHEXT": ".EXE;.BAT;.COM"}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
     return " | ".join(l.strip() for l in (r.stdout + r.stderr).splitlines() if l.strip())
 want = [("no winget, nothing there", None, [], "Python couldn't be installed"), ("refused, nothing there", no, [], "Python couldn't be installed"),
-        ("just installed", yes, [], "Python was just installed"), ("all there", None, ["py", "ffmpeg", "deno"], "Done. Restart"),
-        ("installs work", yes, ["py"], "Done. Restart"), ("both refused", no, ["py"], "installed: FFmpeg Deno |"), ("deno refused", no, ["py", "ffmpeg"], "installed: Deno |"),
+        ("just installed", yes, [], "Python was just installed"), ("all there", None, ["py", "ffmpeg", "deno"], "Done. Now open"),
+        ("installs work", yes, ["py"], "Done. Now open"), ("both refused", no, ["py"], "installed: FFmpeg Deno |"), ("deno refused", no, ["py", "ffmpeg"], "installed: Deno |"),
         ("only an old Python, and refused", no, ["old py", "ffmpeg", "deno"], "installed: Python 3.13 |"), ("only an old Python, all refused", no, ["old py"], "installed: Python 3.13 FFmpeg Deno WebView2 |", ""),
-        ("all there, but not found", "there", ["old py"], "Done. Restart", ""), ("Python there, but not found", "there", [], "Python was just installed", ""),
-        ("WebView2 refused", no, ["py", "ffmpeg", "deno"], "installed: WebView2 |", ""), ("WebView2 was uninstalled", no, ["py", "ffmpeg", "deno"], "installed: WebView2 |", "0.0.0.0"), ("WebView2 installed", yes, ["py", "ffmpeg", "deno"], "Done. Restart", "")]
+        ("all there, but not found", "there", ["old py"], "Done. Now open", ""), ("Python there, but not found", "there", [], "Python was just installed", ""),
+        ("WebView2 refused", no, ["py", "ffmpeg", "deno"], "installed: WebView2 |", ""), ("WebView2 was uninstalled", no, ["py", "ffmpeg", "deno"], "installed: WebView2 |", "0.0.0.0"), ("WebView2 installed", yes, ["py", "ffmpeg", "deno"], "Done. Now open", "")]
 for name, winget, have, text, *webview in want:
     out = case(name, winget, have, *webview); check('setup: ' + name, text in out and (('MIDDLE' in out) == bool({'py', 'old py'} & {*have})), out)
 r = subprocess.run([sys.executable, '-c', "import sys; sys.path.insert(0, sys.argv[1]); import app, recovery, webview.platforms.winforms as w; w.is_chromium = False; app.tell = lambda t: print(t); recovery.start = recovery.give_up = lambda: False; app.main()", str(APP)], capture_output=True, text=True, timeout=60)

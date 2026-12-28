@@ -568,8 +568,26 @@ def can_draw():
         return True
 
 
+def find_programs():
+    """Setup adds FFmpeg and Deno to Windows' list of folders, but whatever was already open then, such as the
+    Desktop, still hands out the old list. Reading it fresh here means that nobody has to restart the PC."""
+    if os.name != "nt":
+        return
+    import winreg
+    folders = os.environ.get("PATH", "").split(os.pathsep)
+    for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+                      (winreg.HKEY_CURRENT_USER, "Environment")):
+        try:
+            with winreg.OpenKey(root, key) as opened:
+                folders += os.path.expandvars(str(winreg.QueryValueEx(opened, "Path")[0])).split(os.pathsep)
+        except OSError:
+            pass  # that list doesn't exist on this PC
+    os.environ["PATH"] = os.pathsep.join(dict.fromkeys(filter(None, folders)))
+
+
 def main():
     """Returns True if the app should open again."""
+    find_programs()
     if not can_draw():
         raise RuntimeError("Microsoft Edge WebView2 is missing")  # app.py says so, and that setup.bat helps
     api = Api()

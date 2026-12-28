@@ -1,5 +1,10 @@
 @echo off
 cd /d "%~dp0"
+echo The setup window opens in a moment. This black window closes by itself.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
+if errorlevel 10 if not errorlevel 12 exit /b
+
+rem The popup couldn't open on this PC, so do it here.
 echo Installing Python, FFmpeg, Deno and WebView2 (skipped if already installed)...
 rem winget also says no when it has nothing left to do, so then it is asked if the program is there.
 set "MISSING="
@@ -29,7 +34,7 @@ rem Before 2.8 the private folder was called YouTubeDownloader. It goes to the R
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $old=$env:LOCALAPPDATA+'\YouTubeDownloader'; if(Test-Path -LiteralPath ($old+'\venv\Scripts\pythonw.exe')){ try { Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($old+'\venv','OnlyErrorDialogs','SendToRecycleBin'); if(-not (Get-ChildItem -LiteralPath $old -Force)){ Remove-Item -LiteralPath $old }; Write-Host 'Moved the old YouTubeDownloader files to the Recycle Bin.' } catch { Write-Host 'The old YouTubeDownloader folder is still there. Close the old app and run setup.bat again.' } }"
 echo.
 if defined MISSING goto missing
-echo Done. Restart the PC once, then open "Magickat Downloader" from your Desktop.
+echo Done. Now open "Magickat Downloader" from your Desktop.
 pause
 exit /b
 

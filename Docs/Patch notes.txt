@@ -32,6 +32,9 @@ Added
 - The app's button on the taskbar shows how far the downloads are, blinks when
   they are finished and turns red if one failed.
 Changed
+- Setup first shows what it will install, and starts when you click Install.
+  No restart any more, and no running it twice.
+- Uninstall asks if it should also remove the app data and the extra programs.
 - Faster: each link is looked up once instead of twice, and the next video in
   the list is looked up while the one before it downloads.
 - Lighter: the window only draws what has changed, and nothing while it is

@@ -17,9 +17,8 @@ If you are interested in a Mac version, you can check out [the Mac port](https:/
 You need Windows 10 or 11 and an internet connection.
 
 1. Click **Code > Download ZIP** and unzip the folder somewhere permanent.
-2. Double-click `setup.bat` and accept the install prompts. If it asks you to run it again, do that.
-3. Restart the PC once.
-4. Open **Magickat Downloader** from the Desktop.
+2. Double-click `setup.bat`. It shows what it will add, and starts when you click **Install**.
+3. Open **Magickat Downloader** from the Desktop.
 
 Setup installs Python, FFmpeg, Deno and WebView2 if they are missing. The same steps are in `READ ME FIRST.txt`, in the `Docs` folder.
 
@@ -29,7 +28,7 @@ Click **Update** in the app. It gets new versions from this page and reopens by 
 
 ## Remove
 
-Close the app, then double-click `uninstall.bat`. Your downloads are kept.
+Close the app, then double-click `uninstall.bat` and choose what to remove. Your downloads are always kept.
 
 ## Releasing a new version
 
