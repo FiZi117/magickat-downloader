@@ -223,10 +223,13 @@ class Api:
 
     def pet(self):
         """True if this one earned the achievement."""
+        return self._history.pet()
+
+    def purr(self):
+        """The cat comes out of its circle."""
         if time.monotonic() > self._purring:  # a purr that is still going on isn't started over
             self._purring = time.monotonic() + PURR
             self._sound("purr")
-        return self._history.pet()
 
     # ---- sounds ----
 

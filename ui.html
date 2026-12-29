@@ -368,7 +368,7 @@
   #volume::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: var(--hover); box-shadow: 0 1px 3px #0008; }
   #volume:disabled { opacity: .45; cursor: default; }
   #saved { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; opacity: .8; }
-  /* its two small windows */
+  /* its small windows */
   #small { position: fixed; inset: 30px 0 0; z-index: 12; display: grid; place-items: center; background: #0004; }
   #small[hidden], #small .in[hidden] { display: none; }
   #small .window { width: 300px; overflow: hidden; border: 1px solid var(--pop-rim); border-radius: 7px; background: var(--pop); color: var(--pop-ink); box-shadow: 0 8px 26px #0009; font: 12px/16px "Segoe UI", "Open Sans", sans-serif; }
@@ -647,6 +647,10 @@
       <label><input type="checkbox" id="r-goals"><span>Achievements<small>You can earn them all again.</small></span></label>
       <p>Your files stay. This can't be undone.</p>
       <div class="end"><button class="b" id="resetno">Cancel</button><button class="b" id="resetgo">Reset</button></div>
+    </div>
+    <div class="in" id="usualbox">
+      <p class="say">Puts this page back to how it came. Your theme and folder stay.</p>
+      <div class="end"><button class="b" id="usualno">Cancel</button><button class="b" id="usualgo">Default settings</button></div>
     </div>
     <div class="in" id="byebox">
       <p class="say">The app closes, and the uninstall window opens. There you choose what else goes, like your settings and history.</p>
@@ -2113,7 +2117,7 @@
     const before = options;
     options = await answer;
     showOption();
-    if (options.schizo !== before.schizo) haunt(true);
+    if (options.schizo !== before.schizo) haunt();
     await speak(options.language);
     refresh();
   }
@@ -2124,13 +2128,15 @@
     useOptions(api().set_option(it.id, it.type === "checkbox" ? it.checked : ["volume", "limit"].includes(it.id) ? Number(it.value) : it.value));
   });
   $("volume").oninput = () => $("volume").style.setProperty("--at", $("volume").value + "%");
-  $("usual").onclick = async () => {
+  $("usual").onclick = () => { openSmall($("usualbox"), tr("Are you sure?")); $("usualno").focus(); };
+  $("usualgo").onclick = async () => {
+    closeSmall();
     await useOptions(api().usual_options());
     flash(tr("This page is back to how it came. Your theme and folder stayed."));
   };
-  // its two small windows: what to reset, and before the app removes itself
+  // its small windows: what to reset, and "Are you sure?" before the usual settings and before the app removes itself
   function openSmall(box, name) {
-    for (const one of [$("resetbox"), $("byebox")]) one.hidden = one !== box;
+    for (const one of [$("resetbox"), $("usualbox"), $("byebox")]) one.hidden = one !== box;
     $("smallname").textContent = name;
     $("small").hidden = false;
   }
@@ -2153,14 +2159,14 @@
   };
   $("bye").onclick = () => { openSmall($("byebox"), tr("Uninstall Magickat?")); $("byeno").focus(); };
   $("byego").onclick = async () => { closeSmall(); await api().uninstall(); refresh(); };
-  $("resetno").onclick = $("byeno").onclick = $("smallx").onclick = closeSmall;
+  $("resetno").onclick = $("usualno").onclick = $("byeno").onclick = $("smallx").onclick = closeSmall;
   $("small").addEventListener("pointerdown", e => { if (e.target === $("small")) closeSmall(); });
 
   // ---- schizo mode ----
-  // Now and then there is a button that wasn't there before. It stands in line with the real ones, never over them, and never moves one.
+  // Every 15 to 60 seconds there is a button that wasn't there before. It stands in line with the real ones, never over them, and never moves one.
   const FAKES = ["Free cookies", "Download more RAM", "Do not press", "Meow.", "Stop", "$5", "Coupon", "Sort list",
                  "it's ok", "it won't hurt you", "I can hear you", "it's like I know what you mean", "freak season"];
-  let ghost = 0, lastFakes = [];
+  let ghost = 0, lastFake = "";
   const box = it => it.getBoundingClientRect(), between = (from, to) => from + Math.random() * (to - from);
   const fakes = () => [...document.querySelectorAll(".fake")];
   function noFakes() { for (const fake of fakes()) { clearTimeout(fake.timer); fake.remove(); } }
@@ -2189,6 +2195,7 @@
     for (const spot of spots) {
       const fake = make("button", "b fake", tr(name)), before = places();
       fake.tabIndex = -1;
+      fake.name = name;
       spot(fake);
       if (places() !== before || inTheWay(fake)) { fake.remove(); continue; }
       fake.onclick = () => laugh(fake);
@@ -2207,16 +2214,16 @@
     api().laugh();
     setTimeout(() => { fake.remove(); if (!out && !$("mascot").classList.contains("out")) face(0); }, 1700);
   }
-  function haunt(soon) {
+  function haunt() {
     clearTimeout(ghost);
     if (!options.schizo) { noFakes(); return; }
     ghost = setTimeout(() => {
-      if (document.hidden || bookOpen() || settingsOpen() || menu || panel || held || closeAsk || !$("found").hidden) { haunt(true); return; }
-      const names = shuffled(FAKES.filter(name => !lastFakes.includes(name))), dice = Math.random();
-      lastFakes = names.slice(0, dice < .7 ? 1 : dice < .9 ? 2 : 3);
-      for (const name of lastFakes) appear(name);
-      haunt(false);
-    }, soon ? between(12000, 35000) : between(120000, 330000));
+      haunt();
+      if (document.hidden || bookOpen() || settingsOpen() || menu || panel || held || closeAsk || !$("found").hidden) return;
+      const there = fakes().map(fake => fake.name);
+      lastFake = shuffled(FAKES.filter(name => name !== lastFake && !there.includes(name)))[0];
+      appear(lastFake);
+    }, between(15000, 60000));
   }
   addEventListener("resize", noFakes);
   $("theme").addEventListener("load", noFakes);
@@ -2240,6 +2247,7 @@
     smiled = others[Math.floor(Math.random() * others.length)];
     comeOut();
     face(smiled);
+    api().purr();
     setTimeout(() => {
       face(0);
       setTimeout(() => $("mascot").classList.remove("out"), 450);  // once it is back inside

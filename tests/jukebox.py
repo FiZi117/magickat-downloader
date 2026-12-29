@@ -120,9 +120,9 @@ def player(app):
 
     print('--- the sounds in the window')
     played.clear(); app.wait(1200); check('silent so far', not played, played)
-    app.click('#mascot'); app.click('#mascot'); app.wait(100); check('petting the cat: it purrs, and not twice at once', played == ['purr'], played)
+    [app.click('#mascot') for _ in range(9)]; app.wait(200); check('petting the cat: silent', not played, played); app.click('#mascot'); app.wait(200); check('it comes out of its circle: one purr', played == ['purr'] and js("$('mascot').classList.contains('out')"), played); api.purr(); check('not twice at once', played == ['purr'], played); app.until("!$('mascot').classList.contains('out')", seconds=8)
     js("useOptions(api().set_option('sounds',false))"); check('switched off, and remembered', json.loads(app.settings.read_text())['sounds'] is False and played == ['purr'], played)
-    api._purring = 0; app.click('#mascot'); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', played == ['purr'], played)
+    api._purring = 0; js('smile();0'); app.wait(200); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', played == ['purr'], played)
     js("useOptions(api().set_option('sounds',true))"); check('on again: a ding tells you', played == ['purr', 'ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
     q._items.append(Item(951, 'https://x/g', 'mp3', '', str(music), 'g', state='failed', error='x')); app.wait(1300); check('a download that fails: uh-oh', played[2:] == ['uhoh'], played)
     check('no trouble on the way', not app.errors(), app.errors()); print(sum(results), 'of', len(results), 'passed', flush=True)
