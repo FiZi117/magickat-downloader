@@ -8,9 +8,9 @@ input[type=text],select{border-color:#aaa}
 button.b{border-radius:0;border-color:#adadad;background:#e1e1e1}
 .bar{--lit:#e6e6e6;--glow:#0000;--unlit:#5c5c5c;background:#1b1b1b;border-color:#555;border-radius:0}
 #status{background:#fff;border:1px solid #bbb;padding:4px 6px;font-size:11px}
-:is(#list,#pages){border-color:#bbb}
-:is(#list,#pages) li.active{background:#cde3f8}
+:is(#list,#pages,#setlist){border-color:#bbb}
+:is(#list,#pages,#setlist) li.active{background:#cde3f8}
 .sw{--on:#3a6ea5}
-.title{--glow:#0000;--glow-x:#0000}.cap:hover{filter:none;background:#dcdcdc}.cap.x:hover{background:#e81123;color:#fff}#past:not(.on):hover,#hush:hover,.theme-btn:hover{background:#dcdcdc}
+.title{--glow:#0000;--glow-x:#0000}.cap:hover{filter:none;background:#dcdcdc}.cap.x:hover{background:#e81123;color:#fff}#past:not(.on):hover,#gear:not(.on):hover,.theme-btn:hover{background:#dcdcdc}
 body{--hover:#0078d7}button.b:hover:enabled,#go:hover:enabled{filter:none;box-shadow:none;background:#e5f1fb;border-color:#0078d7}
-body{--tool:#efefef;--tool-ink:#222222;--tool-edge:#cfcfcf;--tool-off:#a01f0e}
+body{--tool:#efefef;--tool-ink:#222222;--tool-edge:#cfcfcf}

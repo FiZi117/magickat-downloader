@@ -15,10 +15,12 @@
   .title { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 2px 0 4px;
            color: #fff; font-weight: bold; font-size: 13px; text-shadow: 1px 1px #0a2a7a; flex: none;
            background: linear-gradient(#3d95ff, #0055e5 12%, #0058ee 55%, #0a6cff 88%, #0345c4); margin: 0 -3px; padding-left: 8px; }
+  html[dir=rtl] :is(#bar, #player, #folder, #url:not(:placeholder-shown), #trim .times input, #found .pic, #volume) { direction: ltr; }
+  html[dir=rtl] :is(.name, #found b) { text-align: right; }  /* a title reads its own way, but stays at its side */
   .title span { flex: 1; align-self: stretch; display: flex; align-items: center; }
   .cap { width: 21px; height: 21px; border: 1px solid #fff; border-radius: 3px; color: #fff;
          font: bold 14px Tahoma, sans-serif; background: linear-gradient(135deg, #7aa8ff, #1c55d8); }
-  .cap.x { background: linear-gradient(135deg, #f0a088, #c6361a); margin-right: 3px; }
+  .cap.x { background: linear-gradient(135deg, #f0a088, #c6361a); margin-inline-end: 3px; }
   /* they light up under the mouse and sink when pressed; each theme picks its --glow */
   .cap, .theme-btn { transition: filter .12s, box-shadow .12s, background-color .12s, color .12s; }
   .cap:hover { filter: brightness(1.09) saturate(1.2); box-shadow: 0 0 7px 1px var(--glow, #bfe0ff); }
@@ -36,13 +38,13 @@
   /* a proper link is in the box: Enter will work */
   #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
   #url { transition: box-shadow .2s; }
-  /* the sound, history, Theme and scissors buttons: a soft tint of the theme, and what is on them while the sounds are off */
-  body { --tool: #c9dcff; --tool-ink: #0a2f8c; --tool-edge: #8fb4ff; --tool-off: #a3200f; }
+  /* the settings, history, Theme and scissors buttons: a soft tint of the theme */
+  body { --tool: #c9dcff; --tool-ink: #0a2f8c; --tool-edge: #8fb4ff; }
   #cut { width: 26px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--tool-edge); border-radius: 3px; background: var(--tool); color: var(--tool-ink);
           transition: box-shadow .15s, background-color .15s; }
   #cut svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; pointer-events: none; }
   #cut:hover { box-shadow: 0 0 6px var(--hover); }
-  :is(#cut, #past).on { background: var(--tool-ink); border-color: var(--tool-ink); color: var(--tool); }
+  :is(#cut, #past, #gear).on { background: var(--tool-ink); border-color: var(--tool-ink); color: var(--tool); }
   /* the panel to pick a part with */
   #trim { position: fixed; z-index: 11; width: 300px; padding: 12px 14px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
@@ -57,7 +59,7 @@
           text-align: center; font: 13px/24px "Segoe UI", "Open Sans", sans-serif; cursor: text; }
   #trim .times input.here { border-color: var(--pop-main); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pop-main) 27%, #0000); }
   #trim .times input.odd { border-color: #c0271a; box-shadow: 0 0 0 2px #c0271a33; }
-  #length { margin-left: auto; color: var(--pop-soft); white-space: nowrap; }
+  #length { margin-inline-start: auto; color: var(--pop-soft); white-space: nowrap; }
   #trim .steps { display: flex; gap: 14px; margin-top: 10px; }
   #trim .steps > div { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
   #trim .steps button { all: unset; display: block; box-sizing: border-box; width: 17px; height: 14px; border: 1px solid var(--pop-line); border-radius: 3px 3px 0 0; background: var(--pop-key); color: var(--pop-ink);
@@ -67,7 +69,7 @@
   #trim .steps button:active { background: var(--pop-down); }
   #trim p { margin: 8px 0 10px; color: var(--pop-soft); }
   #trim .foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; border-top: 1px solid var(--pop-rule); padding-top: 10px; }
-  #trim .sw { margin: 0 auto 0 0; color: inherit; font: inherit; --on: var(--pop-main); }
+  #trim .sw { margin: 0; margin-inline-end: auto; color: inherit; font: inherit; --on: var(--pop-main); }
   #trim .foot button { all: unset; box-sizing: border-box; height: 25px; padding: 0 12px; border: 1px solid var(--pop-line); border-radius: 4px; background: var(--pop); color: var(--pop-ink);
           font: 12px/23px "Segoe UI", "Open Sans", sans-serif; }
   #trim .foot button:hover { background: var(--pop-over); }
@@ -94,18 +96,18 @@
   @keyframes soon { to { opacity: .5; } }
   /* a link is being dragged over the window: this is where it will land */
   #url.drop { outline: 2px dashed var(--hover); outline-offset: 1px; box-shadow: 0 0 12px 2px var(--hover); }
-  label { display: flex; align-items: center; gap: 4px; margin-right: 3px; white-space: nowrap; }
+  label { display: flex; align-items: center; gap: 4px; margin-inline-end: 3px; white-space: nowrap; }
 
   /* the on/off switch; each theme sets its own --on colour */
-  .sw { position: relative; gap: 6px; margin: 0 0 0 4px; --on: #2f9e44; }
+  .sw { position: relative; gap: 6px; margin: 0; margin-inline-start: 4px; --on: #2f9e44; }
   .sw[hidden] { display: none; }
   .sw input { position: absolute; opacity: 0; width: 30px; height: 16px; margin: 0; }
   .sw span { width: 30px; height: 16px; flex: none; border-radius: 8px; background: #8b8f96; position: relative;
              box-shadow: inset 0 1px 2px #0006; pointer-events: none; }
-  .sw span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
-             border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0008; transition: left .12s; }
+  .sw span::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px;
+             border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0008; transition: inset-inline-start .12s; }
   .sw input:checked + span { background: var(--on); }
-  .sw input:checked + span::after { left: 16px; }
+  .sw input:checked + span::after { inset-inline-start: 16px; }
   .sw input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
   .sw.off { opacity: .5; }
   .sw b { font-weight: inherit; }
@@ -119,7 +121,7 @@
   main > fieldset { min-width: 0; }
   .row select[hidden] { display: none; }
   /* the small question mark, and what it opens: white in every theme */
-  .help { width: 16px; height: 16px; flex: none; margin-left: auto; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
+  .help { width: 16px; height: 16px; flex: none; margin-inline-start: auto; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit;
           font: bold 11px/13px Tahoma, "DejaVu Sans", sans-serif; opacity: .65; transition: opacity .15s, box-shadow .15s; }
   .help:hover, .help[aria-expanded=true] { opacity: 1; box-shadow: 0 0 6px var(--hover); }
   #about { position: fixed; z-index: 11; width: 300px; padding: 11px 13px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
@@ -164,8 +166,8 @@
   input[type=radio] { border-radius: 50%; transition: box-shadow .15s; }
   label:hover > input[type=radio]:not(:checked) { box-shadow: 0 0 3px 1px color-mix(in srgb, var(--hover) 55%, transparent); }
   .sw:hover span { filter: brightness(1.12); }
-  .row select { transition: box-shadow .15s, border-color .15s; }
-  .row select:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
+  :is(.row, .opt) select { transition: box-shadow .15s, border-color .15s; }
+  :is(.row, .opt) select:hover:enabled { border-color: var(--hover); box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--hover) 17%, transparent); }
   button.b:disabled { color: #a1a192; border-color: #c9c7ba; }
   /* the progress line, written like in a terminal; each theme sets its own colours */
   .bar { height: 22px; border: 1px solid #0009; border-radius: 3px; padding: 0 7px; overflow: hidden; white-space: pre;
@@ -178,18 +180,18 @@
   .actions { justify-content: flex-end; margin-top: auto; }
   .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid var(--tool-edge);
                border-radius: 4px; background: var(--tool); color: var(--tool-ink); text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
-  #menu { position: fixed; top: 32px; right: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
+  #menu { position: fixed; top: 32px; inset-inline-end: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
   #menu[hidden] { display: none; }
-  #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
+  #menu button { display: block; width: 150px; text-align: start; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
   #menu button:hover { background: var(--pop-pick); color: var(--pop-on); }
-  #menu button[aria-checked=true]::after { content: "\2713"; float: right; }
+  #menu button[aria-checked=true]::after { content: "\2713"; float: inline-end; }
   #menu button:focus-visible { background: var(--pop-pick); color: var(--pop-on); outline: none; }
   /* the list of file types and the small explanations look like the theme menu */
   #tip { position: fixed; z-index: 10; background: var(--pop); color: var(--pop-text); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px;
                  font: 12px Tahoma, "DejaVu Sans", sans-serif; }
   #tip[hidden] { display: none; }
   #tip { z-index: 15; max-width: 290px; max-height: calc(100vh - 8px); overflow: hidden; padding: 4px 8px 5px; line-height: 16px; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
-  #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-right: auto; }
+  #brand { display: flex; flex: none; align-items: flex-end; gap: 5px; margin-inline-end: auto; }
   #mascot { flex: none; width: 72px; height: 72px; border-radius: 50%; position: relative; }
   /* a happy cat comes out of its circle for a moment */
   #mascot svg .cat { transform-origin: 130px 468px; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
@@ -247,15 +249,15 @@
 
   /* queue */
   #queue { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-  :is(#list, #pages) { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
+  :is(#list, #pages, #setlist) { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
           border: 1px solid #7f9db9; font-size: 11px; --ok: #1c7a12; --bad: #c0271a; }
-  #list:empty::after { content: "Paste a link or type a name, then press Enter.\A You can keep adding more while it downloads.";
+  #list:empty::after { content: attr(data-empty);
           white-space: pre; display: flex; height: 100%; align-items: center; justify-content: center;
           text-align: center; opacity: .65; line-height: 18px; }
-  :is(#list, #pages) li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
+  :is(#list, #pages, #setlist) li { display: flex; align-items: center; gap: 6px; padding-block: 2px; padding-inline: 7px 3px; min-height: 23px;
           border-bottom: 1px solid #8884; }
-  :is(#list, #pages) li { transition: background-color .15s; }
-  :is(#list, #pages) li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
+  :is(#list, #pages, #setlist) li { transition: background-color .15s; }
+  :is(#list, #pages, #setlist) li:hover { background: color-mix(in srgb, var(--hover) 11%, transparent); }
   #list li.active { background: #316ac526; }
   #list li.failed { cursor: pointer; }
   /* a row that is dragged to another place follows the mouse, above the others */
@@ -264,7 +266,7 @@
   #list:has(.held) { cursor: grabbing; }
   .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tag { opacity: .6; font-size: 10px; white-space: nowrap; }
-  .state { min-width: 68px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .state { min-width: 68px; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
   li.done .state { color: var(--ok); }
   li.failed .state { color: var(--bad); }
   .icon { width: 18px; height: 18px; flex: none; border: 0; border-radius: 3px; background: none; color: inherit;
@@ -286,16 +288,13 @@
   .qfoot button.b { height: 21px; min-width: 0; padding: 0 9px; font-size: 11px; }
   /* both of its names keep their room, so it is as wide as the longer one and nothing beside it moves */
   #stop::before, #stop::after { display: block; height: 0; overflow: hidden; visibility: hidden; }
-  #stop::before { content: "Stop all"; } #stop::after { content: "Start all"; }
+  #stop::before { content: attr(data-stop); } #stop::after { content: attr(data-start); }
 
   /* ---- history, stats and achievements: they take the place of the boxes above the progress line ---- */
-  :is(#past, #hush) { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid var(--tool-edge); border-radius: 4px;
+  :is(#past, #gear) { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-inline-end: 3px; padding: 0; border: 1px solid var(--tool-edge); border-radius: 4px;
           background: var(--tool); color: var(--tool-ink); transition: box-shadow .12s, background-color .12s; }
-  :is(#past, #hush) svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-  :is(#past, #hush):hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
-  #hush .no, #hush.off .yes { display: none; }
-  #hush.off .no { display: inline; }
-  #hush.off { color: var(--tool-off); }
+  :is(#past, #gear) svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  :is(#past, #gear):hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
   #past.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 5px #ffc21f;
           background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc21f 55%, #d98a00); }
   main:not(.book) > #book, main.book > fieldset:not(#book) { display: none !important; }
@@ -305,11 +304,11 @@
   #tabs .b { height: 23px; min-width: 0; padding: 0 11px; font-size: 11px; }
   #tabs .b:not(#back) { opacity: .72; }
   #tabs .b[aria-selected=true], #tabs .b[aria-selected=true]:hover:enabled { opacity: 1; box-shadow: inset 0 0 0 2px var(--hover); }
-  #back { margin-left: auto; }
-  #wipe { margin-left: auto; }
+  #back { margin-inline-start: auto; }
+  #wipe { margin-inline-start: auto; }
   #find { flex: none; width: 100%; }
   #pages h3 { padding: 1px 7px; border-bottom: 1px solid #8884; font: inherit; font-weight: bold; line-height: 20px; opacity: .75; }
-  #pages .when { min-width: 32px; text-align: right; font-size: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
+  #pages .when { min-width: 32px; text-align: end; font-size: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
   #pages li .retry { display: block; }
   #pages li.gone .name, #pages li.gone .tag { opacity: .45; }
   #pages li .show:disabled { opacity: .3; background: none; }
@@ -326,16 +325,16 @@
   .months em { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 64px; border-bottom: 1px solid #8887; font-style: normal; }
   .months i { width: min(22px, 100% - 5px); border-radius: 3px 3px 0 0; background: var(--hover); }
   .halves { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #8884; }
-  .halves .part + .part { border-left: 1px solid #8884; }
+  .halves .part + .part { border-inline-start: 1px solid #8884; }
   .line { display: grid; grid-template-columns: 62px 1fr auto; gap: 6px; align-items: center; line-height: 17px; }
   .line span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .line i { height: 7px; border-radius: 0 3px 3px 0; background: var(--hover); }
-  .line b { min-width: 24px; text-align: right; font-weight: normal; font-variant-numeric: tabular-nums; }
+  .line b { min-width: 24px; text-align: end; font-weight: normal; font-variant-numeric: tabular-nums; }
   .facts { border-top: 1px solid #8884; padding: 4px 10px; line-height: 17px; }
   .facts div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .goals { display: grid; grid-template-columns: 1fr 1fr; }
   .goals > div { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 49px; padding: 6px 6px 6px 9px; border-bottom: 1px solid #8883; }
-  .goals > div:nth-child(odd) { border-right: 1px solid #8883; }
+  .goals > div:nth-child(odd) { border-inline-end: 1px solid #8883; }
   .goals section { flex: 1; min-width: 0; font-size: 10px; line-height: 13px; }
   .goals b { display: block; font-size: 11.5px; line-height: 15px; }
   .goals span { display: block; opacity: .75; }
@@ -353,6 +352,40 @@
   #toast b { display: block; font-size: 13px; line-height: 17px; }
   #toast .badge { width: 40px; height: 40px; }
   @keyframes arrive { from { transform: translateY(14px); opacity: 0; } }
+
+  /* ---- the settings: they take the same place ---- */
+  main:not(.prefs) > #prefs, main.prefs > fieldset:not(#prefs) { display: none !important; }
+  #prefs { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+  .opt { display: flex; align-items: center; gap: 10px; min-height: 33px; padding: 0 10px; border-bottom: 1px solid #8883; }
+  .opt:last-child { border: 0; }
+  .opt section { flex: 1; min-width: 0; }
+  .opt b { display: block; font-size: 12px; line-height: 16px; }
+  .opt small { display: block; font-size: 10.5px; line-height: 14px; opacity: .75; }
+  .opt select { width: 140px; flex: none; }
+  .opt .b { width: 92px; min-width: 0; height: 23px; padding: 0; font-size: 11px; flex: none; }
+  .opt .sw { margin: 0; }
+  #volume { -webkit-appearance: none; width: 96px; height: 13px; flex: none; margin: 0; background: linear-gradient(90deg, var(--hover) var(--at), #8886 0) 0 50% / 100% 5px no-repeat; cursor: pointer; }
+  #volume::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: var(--hover); box-shadow: 0 1px 3px #0008; }
+  #volume:disabled { opacity: .45; cursor: default; }
+  #saved { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; opacity: .8; }
+  /* its two small windows */
+  #small { position: fixed; inset: 30px 0 0; z-index: 12; display: grid; place-items: center; background: #0004; }
+  #small[hidden], #small .in[hidden] { display: none; }
+  #small .window { width: 300px; overflow: hidden; border: 1px solid var(--pop-rim); border-radius: 7px; background: var(--pop); color: var(--pop-ink); box-shadow: 0 8px 26px #0009; font: 12px/16px "Segoe UI", "Open Sans", sans-serif; }
+  #small header { display: flex; align-items: center; justify-content: space-between; height: 28px; padding-inline: 12px 5px; background: var(--tool); color: var(--tool-ink); }
+  #smallx { width: 22px; border: 0; background: none; color: inherit; font-size: 17px; }
+  #small .in { padding: 12px 14px; }
+  #small label { align-items: flex-start; gap: 8px; margin: 0 0 9px; white-space: normal; }
+  #small label input { margin: 2px 0 0; }
+  #small small { display: block; font-size: 10.5px; line-height: 14px; color: var(--pop-soft); }
+  #small p { margin: 2px 0 12px; font-size: 11px; color: var(--pop-soft); }
+  #small .say { margin-bottom: 8px; font-size: 12px; color: inherit; }
+  #small .end { display: flex; justify-content: flex-end; gap: 6px; }
+  #small .end .b { min-width: 74px; height: 25px; }
+  /* Schizo mode */
+  .fake { min-width: 66px !important; }  /* room for the laugh */
+  .fake.above { position: fixed; z-index: 2; margin: 0; }
+  .fake.slim { height: 22px; min-width: 0; margin-inline-end: 6px; padding: 0 10px; font-size: 11px; }
 
   /* the edges of the window, to make it bigger or smaller */
   body.full .edge { display: none; }
@@ -398,8 +431,8 @@
 </head>
 <body>
   <div class="title">
-    <span class="pywebview-drag-region" id="topbar"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
-    <button id="hush"><svg width="15" height="15" viewBox="0 0 15 15"><path d="M1.5 5.5v4h2.4L7.5 12.4V2.6L3.9 5.5Z"/><path class="yes" d="M9.6 5.4a3 3 0 0 1 0 4.2M11.4 3.4a5.8 5.8 0 0 1 0 8.2"/><path class="no" d="m9.8 5.4 4 4.2M13.8 5.4l-4 4.2"/></svg></button>
+    <span class="pywebview-drag-region" id="topbar"><img src="logo.svg" alt="" width="24" height="24" style="margin-inline-end:6px;pointer-events:none">Magickat Downloader</span>
+    <button id="gear" aria-label="Settings" aria-expanded="false" aria-controls="prefs" data-tip="Settings"><svg width="15" height="15" viewBox="0 0 15 15"><circle cx="7.5" cy="7.5" r="1.9"/><path d="M6.3 1.2h2.4l.35 1.75 1.2.7 1.7-.6 1.2 2.1-1.35 1.15v1.4l1.35 1.15-1.2 2.1-1.7-.6-1.2.7-.35 1.75H6.3l-.35-1.75-1.2-.7-1.7.6-1.2-2.1L3.2 8.2V6.8L1.85 5.65l1.2-2.1 1.7.6 1.2-.7Z"/></svg></button>
     <button id="past" aria-label="History, stats and achievements" aria-expanded="false" aria-controls="book" data-tip="History, stats and achievements"><svg width="15" height="15" viewBox="0 0 15 15"><path d="M2.3 5.2A5.7 5.7 0 1 1 1.8 8M2 2v3.3h3.3M7.5 4.5v3.2l2.2 1.5"/></svg></button>
     <button class="theme-btn" id="themes">Theme &#9662;</button>
     <button class="cap" id="min" aria-label="Minimize" data-tip="Minimize"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1.5 8.5h8" stroke-width="1.8"/></svg></button>
@@ -492,13 +525,30 @@
         <button class="b" id="wipe">Clear history</button>
       </div>
     </fieldset>
+    <fieldset id="prefs">
+      <legend>Settings</legend>
+      <div id="setlist">
+        <div class="opt"><section><b id="n-sounds">Sounds</b><small>The ding, the uh-oh and the purr.</small></section><input type="range" id="volume" min="0" max="100" step="5" aria-label="Volume"><label class="sw"><input type="checkbox" id="sounds" role="switch" aria-labelledby="n-sounds"><span></span></label></div>
+        <div class="opt"><section><b id="n-keep">Save queue when exiting</b><small>The whole list comes back, finished ones too.</small></section><label class="sw"><input type="checkbox" id="keep_queue" role="switch" aria-labelledby="n-keep"><span></span></label></div>
+        <div class="opt"><section><b id="n-limit">Speed limit</b><small>Leaves room for games and calls.</small></section><select id="limit" aria-labelledby="n-limit"><option value="0">No limit</option><option value="10">10 MB/s</option><option value="5">5 MB/s</option><option value="2">2 MB/s</option><option value="1">1 MB/s</option></select></div>
+        <div class="opt"><section><b id="n-schizo">Schizo mode</b></section><label class="sw"><input type="checkbox" id="schizo" role="switch" aria-labelledby="n-schizo"><span></span></label></div>
+        <div class="opt"><section><b id="n-language">Language</b><small>The words in the app.</small></section><select id="language" aria-labelledby="n-language"><option value="en">English</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="ru">Русский</option><option value="sr">Српски</option><option value="sr-latn">Srpski</option><option value="ar">العربية</option><option value="meow">Meow</option></select></div>
+        <div class="opt"><section><b id="n-reset">Reset</b><small>Pick from history, stats and achievements.</small></section><button class="b" id="reset">Choose…</button></div>
+        <div class="opt"><section><b id="n-bye">Uninstall</b><small>Removes the app. Your files stay.</small></section><button class="b" id="bye">Uninstall…</button></div>
+      </div>
+      <div class="qfoot">
+        <span id="saved">Saved as you change them.</span>
+        <button class="b" id="usual" data-tip="Puts this page back to how it came. Your theme and folder stay.">Default settings</button>
+        <button class="b" id="leave">Back</button>
+      </div>
+    </fieldset>
     <fieldset id="queue">
       <legend>Queue</legend>
-      <ul id="list"></ul>
+      <ul id="list" data-empty="Paste a link or type a name, then press Enter.&#10;You can keep adding more while it downloads."></ul>
       <div class="qfoot">
         <span id="count"></span>
         <button class="b" id="clear" disabled data-tip="Takes everything that is saved, failed or stopped off the list. Your files stay.">Clear list</button>
-        <button class="b" id="stop" disabled>Stop all</button>
+        <button class="b" id="stop" data-stop="Stop all" data-start="Start all" disabled>Stop all</button>
       </div>
     </fieldset>
     <div class="bar" id="bar" role="progressbar" aria-label="Progress"><span>[</span><i></i><b></b><i></i><span></span></div>
@@ -589,6 +639,21 @@
       <button id="trimok">OK</button>
     </div>
   </div>
+  <div id="small" hidden><div class="window" role="dialog" aria-modal="true" aria-labelledby="smallname">
+    <header><b id="smallname"></b><button id="smallx" aria-label="Close">&times;</button></header>
+    <div class="in" id="resetbox">
+      <label><input type="checkbox" id="r-history"><span>History<small>The list of what you downloaded.</small></span></label>
+      <label><input type="checkbox" id="r-stats"><span>Stats<small>All the numbers go back to zero.</small></span></label>
+      <label><input type="checkbox" id="r-goals"><span>Achievements<small>You can earn them all again.</small></span></label>
+      <p>Your files stay. This can't be undone.</p>
+      <div class="end"><button class="b" id="resetno">Cancel</button><button class="b" id="resetgo">Reset</button></div>
+    </div>
+    <div class="in" id="byebox">
+      <p class="say">The app closes, and the uninstall window opens. There you choose what else goes, like your settings and history.</p>
+      <p>Nothing is removed before you click Remove there.</p>
+      <div class="end"><button class="b" id="byeno">Cancel</button><button class="b" id="byego">Continue</button></div>
+    </div>
+  </div></div>
   <div id="found" role="group" aria-label="What YouTube found" hidden></div>
   <div id="toast" role="status" hidden></div>
   <div id="about" role="note" hidden><dl id="aboutvideo">
@@ -608,6 +673,76 @@
   const UNFINISHED = ["reading", "waiting", "downloading", "processing"];
   // Only writes what is new, so the window doesn't have to draw the rest again.
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+
+  // ---- the words ----
+  // The app is written in English. For another language, languages/ has a list: English text -> the same there.
+  // A {} is something that is filled in. Where the form depends on a number, there is one for each: {"one": ..., "other": ...}.
+  let words = {}, lang = "en", locale = "en", forms = new Intl.PluralRules("en"), models = null;
+  const LOCALES = { de: "de", pt: "pt-PT", ru: "ru", sr: "sr-Cyrl", "sr-latn": "sr-Latn", ar: "ar-u-nu-latn" };
+  const fill = (text, values) => { let at = 0; return text.replace(/\{\}/g, () => values[at++]); };
+  const form = (found, n) => typeof found === "object" ? found[forms.select(n)] ?? found.other : found;
+  const tr = (text, ...values) => fill(words[text] ?? text, values);
+  const trn = (n, one, more) => fill(typeof words[more] === "object" ? form(words[more], n) : words[n === 1 ? one : more] ?? (n === 1 ? one : more), [many(n)]);
+  const many = n => n.toLocaleString(locale);
+  const tenth = n => n.toFixed(1).replace(".", (1.5).toLocaleString(locale)[1]);
+  // What the Python side says comes with everything filled in already, so it is recognized by the words around that.
+  function told(text) {
+    if (!text || lang === "en") return text;
+    if (words[text]) return words[text];
+    models ??= Object.keys(words).filter(key => key.includes("{}") && key.replace(/[^a-z]/gi, "").length > 5).sort((a, b) => b.length - a.length)
+      .map(key => [new RegExp("^" + key.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)") + "$", "s"), key]);
+    for (const [model, key] of models) {
+      const found = text.match(model);
+      if (found) return fill(form(words[key], Number(found[1])), found.slice(1).map(part => /^(the first )?\d+ videos?$/.test(part) ? told(part) : part));
+    }
+    let best = text;
+    for (const { index } of text.matchAll(/(?<=[.!?]) /g)) {  // two messages in one
+      const [one, two] = [text.slice(0, index), text.slice(index + 1)], both = [told(one), told(two)];
+      if (both[0] !== one || both[1] !== two) best = both.join(" ");
+      if (both[0] !== one && both[1] !== two) break;
+    }
+    return best;
+  }
+  const cutText = cut => tr("{} to {}", ...cut.split(" to ").map(at => at === "end" ? tr("end") : at));  // "1:05 to end", from downloader.py
+  const tagText = tag => tag.replace(/^Original/, tr("Original")).replace(/ best\b/, " " + tr("best")).replace(", no cover", tr(", no cover"));
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const monthName = at => locale === "en" ? tr(MONTHS[at]) : new Date(2000, at, 15).toLocaleString(locale, { month: "long" });
+  const dateText = (date, weekday, year) => locale === "en" ?
+    (weekday ? tr(DAYS[date.getDay()]) + ", " : "") + date.getDate() + " " + tr(MONTHS[date.getMonth()]) + (year ? " " + date.getFullYear() : "") :
+    date.toLocaleString(locale, { day: "numeric", month: "long", ...(weekday && { weekday: "long" }), ...(year && { year: "numeric" }) });
+  // Everything that stands in this file as it is: its text, its explanation and so on, each with the English of it.
+  const fixed = [];
+  function findFixed() {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node; node = walk.nextNode();)
+      if (/[a-z]/i.test(node.data) && !node.parentElement.closest("script, #menu, #topbar, #language")) fixed.push([node, "data", node.data]);
+    for (const name of ["data-tip", "aria-label", "placeholder", "data-empty", "data-stop", "data-start"])
+      for (const node of document.querySelectorAll(`[${name}]`)) fixed.push([node, name, node.getAttribute(name)]);
+  }
+  async function speak(language) {
+    if (language === lang) return;
+    const list = await api().get_words(language);
+    [words, lang, locale, models] = [list, language, LOCALES[language] || "en", null];
+    forms = new Intl.PluralRules(locale);
+    document.documentElement.lang = locale;
+    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    for (const [node, name, text] of fixed) {
+      const english = text.trim(), now = text.replace(english, () => tr(english));
+      if (name === "data") node.data = now; else node.setAttribute(name, now);
+    }
+    // and what is written while the app runs
+    for (const li of rows.values()) li.remove();
+    rows.clear();
+    $("turn").on = undefined;
+    showOptions();
+    showPart();
+    showFolder($("folder").value);
+    showOption();
+    $("full").dataset.tip = full ? tr("Back to the size before") : tr("Full size");
+    if (!song.id) draw(); else showTape();
+    fitStatus();
+  }
 
   // ---- small menus ----
   let menu = null, opener = null;  // the open one, and what it belongs to
@@ -702,17 +837,18 @@
   // ---- file types ----
   let cover = true;  // what the person wants; a WAV shows the switch as off, but doesn't change this
   function showOptions() {
+    noFakes();
     const sound = audio(), wav = $("sound").value === "wav", gif = $("type").value === "gif";
     $("quality").disabled = gif;
-    $("quality").dataset.tip = gif ? "A GIF has only one size" : "";
+    $("quality").dataset.tip = gif ? tr("A GIF has only one size") : "";
     $("type").hidden = $("quality").hidden = $("aboutvideo").hidden = sound;
     $("sound").hidden = $("rate").hidden = $("coverbox").hidden = $("aboutaudio").hidden = !sound;
     $("rate").disabled = $("sound").value !== "mp3";
-    $("rate").dataset.tip = $("rate").disabled ? "Only an MP3 has a quality to pick" : "";
+    $("rate").dataset.tip = $("rate").disabled ? tr("Only an MP3 has a quality to pick") : "";
     $("cover").disabled = wav;
     $("cover").checked = cover && !wav;
     $("coverbox").classList.toggle("off", wav);
-    $("coverbox").dataset.tip = wav ? "A WAV file has no place for a cover" : "Put the video's picture inside the song";
+    $("coverbox").dataset.tip = wav ? tr("A WAV file has no place for a cover") : tr("Put the video's picture inside the song");
   }
   document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => { leaveGif(); showOptions(); });
   // The app opens with what was picked last time.
@@ -743,7 +879,7 @@
     showOptions();
     if (e.target.value === "gif") { openTrim("box"); return; }
     if (e.target === $("type")) { lastType = e.target.value; leaveGif(); }
-    flash(TIPS[e.target.value], true);
+    flash(tr(TIPS[e.target.value]), true);
   };
   function showAbout(open) {
     $("about").hidden = !open;
@@ -771,11 +907,11 @@
   let panel = null;      // while it is open. atEnd: the end is being changed. plain: without the GIF switch. before: GIF was only just picked.
   const isGif = () => !audio() && $("type").value === "gif";
   const timeText = t => (t >= 3600 ? Math.floor(t / 3600) + ":" + String(Math.floor(t / 60) % 60).padStart(2, "0") : Math.floor(t / 60)) + ":" + String(t % 60).padStart(2, "0");
-  const partText = p => timeText(p.start) + " to " + (p.end === null ? "the end" : timeText(p.end));
+  const partText = p => tr("{} to {}", timeText(p.start), p.end === null ? tr("the end") : timeText(p.end));
   function lengthText(t) {
-    if (t === null) return "to the end";
-    if (t < 60) return t + (t === 1 ? " second" : " seconds");
-    return t < 3600 ? Math.floor(t / 60) + " min" + (t % 60 ? " " + t % 60 + " s" : "") : timeText(t);
+    if (t === null) return tr("to the end");
+    if (t < 60) return trn(t, "{} second", "{} seconds");
+    return t < 3600 ? t % 60 ? tr("{} min {} s", Math.floor(t / 60), t % 60) : tr("{} min", Math.floor(t / 60)) : timeText(t);
   }
   // "1:05", "65" and "1.05" are all fine. null: nothing there. undefined: not a time.
   function readTime(text) {
@@ -785,7 +921,7 @@
   }
   function showPart() {
     $("cut").classList.toggle("on", part.set || !!panel);
-    $("cut").dataset.tip = part.set ? "Only this part: " + partText(part) : "Save only a part of the video or song";
+    $("cut").dataset.tip = part.set ? tr("Only this part: {}", partText(part)) : tr("Save only a part of the video or song");
   }
   function setPart(start, end, set, forGif = false) {
     part = { start, end, set, forGif };
@@ -801,12 +937,12 @@
     const gif = isGif();
     panel = { by, go, gif, plain: gif, atEnd: false, start: part.start, end: part.end, before: by === "box" && !go };
     if (gif && (panel.end === null || panel.end - panel.start > LONGEST_GIF)) panel.end = panel.start + LONGEST_GIF;
-    $("trimname").textContent = gif ? "Pick the part for your GIF" : "Trim the next download";
+    $("trimname").textContent = gif ? tr("Pick the part for your GIF") : tr("Trim the next download");
     $("gifbox").hidden = gif;  // the format box says it already
     $("makegif").disabled = audio();
     $("gifbox").classList.toggle("off", audio());
-    $("gifbox").dataset.tip = audio() ? "A song has no picture" : "";
-    $("trimno").textContent = gif ? "Cancel" : "Don't trim";
+    $("gifbox").dataset.tip = audio() ? tr("A song has no picture") : "";
+    $("trimno").textContent = gif ? tr("Cancel") : tr("Don't trim");
     $("trim").hidden = false;
     $("cut").setAttribute("aria-expanded", true);
     placeTrim();
@@ -831,7 +967,7 @@
     write($("length"), lengthText(end === null ? null : end - start));
     write($("becomes"), panel.plain ? "" : gif ? "GIF" : box.selectedOptions[0].text + (size.disabled ? "" : " " + size.selectedOptions[0].text));
     $("makegif").checked = gif;
-    write($("hint"), gif ? "A GIF can be 15 seconds at most." : "Leave End empty to keep the rest of the " + (audio() ? "song." : "video."));
+    write($("hint"), gif ? tr("A GIF can be 15 seconds at most.") : audio() ? tr("Leave End empty to keep the rest of the song.") : tr("Leave End empty to keep the rest of the video."));
   }
   // The time that was changed always wins. The other one only moves along if it has to.
   function setTime(atEnd, time) {
@@ -853,7 +989,7 @@
       const atEnd = input === $("upto"), time = readTime(input.value), now = atEnd ? panel.end : panel.start;
       if (time === undefined) {
         input.className = "odd";
-        write($("hint"), "Type a time like 1:05.");
+        write($("hint"), tr("Type a time like 1:05."));
         return false;
       }
       if ((atEnd ? time : time || 0) !== now) setTime(atEnd, time);
@@ -881,7 +1017,7 @@
     if (how === "ok") {
       const set = gif || start > 0 || end !== null;
       setPart(start, end, set, by === "box" || part.forGif);
-      if (set && !go) flash((gif ? "The next download is a GIF: " : "Only this part of the next download: ") + partText(part) + ".", true);
+      if (set && !go) flash(gif ? tr("The next download is a GIF: {}.", partText(part)) : tr("Only this part of the next download: {}.", partText(part)), true);
     } else {
       if (before || gif && !plain) pickType(lastType);
       if (how === "no" && !plain) setPart(0, null, false);
@@ -975,10 +1111,10 @@
   let asking = false;
   async function start() {
     if (asking) return;
-    closeBook();
+    goHome();
     const text = $("url").value;
     const links = text.split(/\s+/).filter(Boolean);
-    if (!links.length) { flash("Paste a link or type a name first."); return; }
+    if (!links.length) { flash(tr("Paste a link or type a name first.")); return; }
     if (!links.some(link => isLink(link) || /^[\w-]+(\.[\w-]+)+\//.test(link))) { search(text.trim()); return; }  // words, not a link
     if (isGif() && !part.set && links.some(isLink)) { openTrim("box", start); return; }  // GIF was still picked from last time
     const kind = $(audio() ? "sound" : "type").value;
@@ -986,8 +1122,8 @@
     let whole = false;
     if (links.some(inPlaylist)) {
       asking = true;
-      const answer = await ask("This video is part of a playlist. What should I download?",
-                               ["Just this video", "Whole playlist", "Cancel"]);
+      const answer = await ask(tr("This video is part of a playlist. What should I download?"),
+                               [tr("Just this video"), tr("Whole playlist"), tr("Cancel")]);
       asking = false;
       if (answer === null || answer === 2) return;
       whole = answer === 1;
@@ -1027,7 +1163,9 @@
       img.src = picture;
       pic.append(img, make("i", "", length));
     }
-    return make("button", "", pic, make("span", "words", make("b", "", name), make("small", "", make("span", "", by), age ? " \u00B7 " + age : "")));
+    const title = make("b", "", name);
+    title.dir = "auto";
+    return make("button", "", pic, make("span", "words", title, make("small", "", make("span", "", by), age ? " \u00B7 " + age : "")));
   }
   async function search(words) {
     const turn = ++asked;
@@ -1039,17 +1177,17 @@
     if (turn !== asked) return;
     if (!rows.length) {
       closeFound();
-      flash(error || "Nothing found for that. Try other words, or paste a link.");
+      flash(told(error) || tr("Nothing found for that. Try other words, or paste a link."));
       return;
     }
     $("found").replaceChildren(...rows.map(one => {
-      const row = foundRow(one.picture, one.name, one.site + (one.by ? " \u00B7 " + one.by : ""), one.age, timeText(one.length));
+      const row = foundRow(one.picture, one.name, one.site + (one.by ? " \u00B7 " + one.by : ""), told(one.age), timeText(one.length));
       row.onclick = () => {
         closeFound();
         $("url").value = one.url;
         checkLink();
         $("url").focus();
-        flash("Press Enter or click Download to save \u201C" + brief(one.name, 60) + "\u201D.", true);
+        flash(tr("Press Enter or click Download to save \u201C{}\u201D.", brief(one.name, 60)), true);
       };
       return row;
     }));
@@ -1107,16 +1245,16 @@
     e.preventDefault();
     aim(false);
     if (!brings(e)) return;
-    closeBook();
+    goHome();
     const list = e.dataTransfer.getData("text/uri-list").split(/[\r\n]+/).filter(line => isLink(line));
     const links = list.length ? list : e.dataTransfer.getData("text/plain").split(/\s+/).filter(isLink);
-    if (!links.length) { flash("That isn't a link. Drag the video's link or its picture from your browser."); return; }
+    if (!links.length) { flash(tr("That isn't a link. Drag the video's link or its picture from your browser.")); return; }
     const there = $("url").value.split(/\s+/).filter(Boolean);
     $("url").value = [...new Set([...there, ...links])].join(" ");
     checkLink();
     $("url").focus();
     $("url").setSelectionRange($("url").value.length, $("url").value.length);
-    flash("Press Enter or click Download to save it.", true);
+    flash(tr("Press Enter or click Download to save it."), true);
   });
 
   // ---- showing the queue ----
@@ -1145,6 +1283,7 @@
     for (const cls of ["name", "tag", "state"]) {
       const span = document.createElement("span");
       span.className = cls;
+      if (cls === "name") span.dir = "auto";
       li.append(span);
     }
     const name = document.createElement("span");
@@ -1160,8 +1299,8 @@
     li.querySelector(".hear").onclick = e => { e.stopPropagation(); hear(id); };
     const show = li.querySelector(".show");
     show.innerHTML = FOLDER;
-    show.dataset.tip = "Show it in its folder";
-    show.setAttribute("aria-label", "Show in folder");
+    show.dataset.tip = tr("Show it in its folder");
+    show.setAttribute("aria-label", tr("Show in folder"));
     show.onclick = async e => { e.stopPropagation(); await api().show_file(id); refresh(); };
     li.ondblclick = e => { if (!e.target.closest("button") && li.classList.contains("saved")) play(id); };
     li.querySelector(".x").onclick = async e => { e.stopPropagation(); await api().remove(id); refresh(); };
@@ -1176,47 +1315,49 @@
   }
 
   // As Windows counts: 1 MB is 1024 KB. Two digits are enough to know if it is big.
+  const together = text => document.documentElement.dir === "rtl" ? "\u2066" + text + "\u2069" : text;  // or Arabic turns "3 MB" around
   function sizeText(bytes) {
     let at = 0;
     for (bytes /= 1024; bytes >= 999.5 && at < 2; at++) bytes /= 1024;
-    return (bytes < 9.95 && at ? bytes.toFixed(1) : Math.ceil(bytes - .5) || 1) + " " + ["KB", "MB", "GB"][at];
+    return (bytes < 9.95 && at ? tenth(bytes) : Math.ceil(bytes - .5) || 1) + " " + tr(["KB", "MB", "GB"][at]);
   }
 
   function stateText(i) {
     if (i.state === "downloading") return (i.part ? i.part + " \u00B7 " : "") + i.percent + "%";
-    if (i.existed) return "Already saved";
-    return { reading: "Reading\u2026", waiting: "Waiting", processing: "Processing", done: "Done \u2713", failed: "Failed", stopped: "Stopped" }[i.state];
+    if (i.existed) return tr("Already saved");
+    return { reading: tr("Reading\u2026"), waiting: tr("Waiting"), processing: tr("Processing"), done: tr("Done \u2713"), failed: tr("Failed"), stopped: tr("Stopped") }[i.state];
   }
 
   function statusText() {
     const list = state.items;
     const picked = list.find(i => i.id === selected);
-    if (picked && picked.state === "failed") return picked.error;
-    if (state.updating) return state.step || "Updating\u2026";
-    if (Date.now() < notice.until) return notice.text;
+    if (picked && picked.state === "failed") return told(picked.error);
+    if (state.updating) return told(state.step) || tr("Updating\u2026");
+    if (Date.now() < notice.until) return told(notice.text);
     const done = list.filter(i => i.state === "done").length;
     const failed = list.filter(i => i.state === "failed").length;
     const stopped = list.filter(i => i.state === "stopped").length;
     const now = list.find(i => i.state === "downloading" || i.state === "processing");
     if (Date.now() < news.until)
-      return news.text + (stopped && !now ? " " + (stopped === 1 ? "1 download is" : stopped + " downloads are") + " waiting." : "");
+      return told(news.text) + (stopped && !now ? " " + trn(stopped, "{} download is waiting.", "{} downloads are waiting.") : "");
     if (now) {
-      let text = (now.state === "processing" ? "Processing " : "Downloading ") + (done + failed + 1) + " of " + (list.length - stopped);
-      if (now.state === "downloading" && now.speed) text += " \u00B7 " + (now.speed / 1048576).toFixed(1) + " MB/s";
+      const at = done + failed + 1, all = list.length - stopped;
+      let text = now.state === "processing" ? tr("Processing {} of {}", at, all) : tr("Downloading {} of {}", at, all);
+      if (now.state === "downloading" && now.speed) text += " \u00B7 " + together(tenth(now.speed / 1048576) + " " + tr("MB/s"));
       if (now.state === "downloading" && now.eta)
-        text += " \u00B7 " + Math.floor(now.eta / 60) + ":" + String(now.eta % 60).padStart(2, "0") + " left";
+        text += " \u00B7 " + tr("{} left", Math.floor(now.eta / 60) + ":" + String(now.eta % 60).padStart(2, "0"));
       return text;
     }
-    if (list.some(i => UNFINISHED.includes(i.state))) return "Reading link\u2026";
-    if (stopped) return "Stopped. " + done + " saved, " + (failed ? failed + " failed, " : "") + stopped + " not downloaded. Click Start all to go on.";
-    if (failed) return done + " saved, " + failed + " failed. Click a failed one to see why.";
-    if (done) return "All done: " + done + " saved." +
-      (state.already ? " Suggestion: Try moving folder or add new location" : "");
-    return "Ready";
+    if (list.some(i => UNFINISHED.includes(i.state))) return tr("Reading link\u2026");
+    if (stopped) return failed ? tr("Stopped. {} saved, {} failed, {} not downloaded. Click Start all to go on.", done, failed, stopped) :
+      tr("Stopped. {} saved, {} not downloaded. Click Start all to go on.", done, stopped);
+    if (failed) return tr("{} saved, {} failed. Click a failed one to see why.", done, failed);
+    if (list.some(i => i.state === "done" && !i.old)) return tr("All done: {} saved.", done) + (state.already ? " " + tr("Suggestion: Try moving folder or add new location") : "");
+    return tr("Ready");
   }
   function showStatus() {
     const text = statusText();
-    if ($("status").textContent !== text) { write($("status"), text); fitStatus(); }
+    if ($("status").textContent !== text) { write($("status"), text); fitStatus(); checkFakes(); }
     clearTimeout(fading);  // a message goes away by itself
     const left = Math.min(...[notice.until, news.until].filter(until => until > Date.now())) - Date.now();
     if (left < Infinity) fading = setTimeout(showStatus, left + 20);
@@ -1336,7 +1477,7 @@
     if (button.on === on) return;
     button.on = on;
     button.innerHTML = on ? REST : PLAY;
-    button.dataset.tip = on ? "Pause" : play;
+    button.dataset.tip = on ? tr("Pause") : play;
     button.setAttribute("aria-label", button.dataset.tip);
   }
   async function hear(id) {
@@ -1368,7 +1509,7 @@
     showTape();
   }
   function showTape() {
-    playSign($("turn"), !tape.paused, "Play");
+    playSign($("turn"), !tape.paused, tr("Play"));
     draw();
     runDance();
   }
@@ -1390,7 +1531,7 @@
   tape.onerror = () => {
     if (!song.id) return;  // it was only closed
     closePlayer();
-    flash("This song can't be played here. Double-click it to open it in your own player.");
+    flash(tr("This song can't be played here. Double-click it to open it in your own player."));
   };
   $("turn").onclick = () => { listen(); turn(); };
   $("hide").onclick = closePlayer;
@@ -1408,6 +1549,7 @@
     $("player").classList.toggle("slim", tall < 34);
     showPlace();
     dance();
+    checkFakes();
   }
 
   // The bars beside the song. They only look at the sound, which goes to the speakers on its own way.
@@ -1567,18 +1709,18 @@
       const looks = item.state + (active ? " active" : "") + (item.saved ? " saved" : "") + (item.song ? " song" : "") + (on ? " on" : "");
       if (li.className !== looks) {
         li.className = looks + (held && held.on && held.id === item.id ? " held" : "");
-        const again = item.state === "stopped" ? "Download this one" : "Try again", away = active ? "Cancel" : "Remove";
+        const again = item.state === "stopped" ? tr("Download this one") : tr("Try again"), away = active ? tr("Cancel") : tr("Remove");
         for (const [cls, label] of [["retry", again], ["x", away]]) li.querySelector("." + cls).setAttribute("aria-label", label);
         li.querySelector(".retry").dataset.tip = again;
-        li.querySelector(".x").dataset.tip = active ? "Cancel this download" : "Take it off the list" + (item.saved ? ". The file stays." : "");
+        li.querySelector(".x").dataset.tip = active ? tr("Cancel this download") : item.saved ? tr("Take it off the list. The file stays.") : tr("Take it off the list");
         for (const [what, value] of [["role", "button"], ["tabindex", 0]])
           if (item.saved) name.firstChild.setAttribute(what, value); else name.firstChild.removeAttribute(what);
       }
       li.querySelector(".retry").disabled = state.updating;
-      if (item.song) playSign(li.querySelector(".hear"), on, "Play it here");
+      if (item.song) playSign(li.querySelector(".hear"), on, tr("Play it here"));
       write(name.firstChild, item.name);
-      li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + ((item.cut ? "\nOnly this part: " + item.cut : "") + (item.state === "failed" ? "\n" + item.error : item.saved ? "\nDouble-click to open" : "")) + (movable ? "\nDrag it to change the order" : "");
-      write(tag, item.tag + (item.size ? " \u00B7 " + sizeText(item.size) : item.cut ? " \u00B7 " + item.cut.replace(" to ", "-") : ""));
+      li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + ((item.cut ? "\n" + tr("Only this part: {}", cutText(item.cut)) : "") + (item.state === "failed" ? "\n" + told(item.error) : item.saved ? "\n" + tr("Double-click to open") : "")) + (movable ? "\n" + tr("Drag it to change the order") : "");
+      write(tag, tagText(item.tag) + (item.size ? " \u00B7 " + together(sizeText(item.size)) : item.cut ? " \u00B7 " + together(item.cut.replace(" to ", "-").replace("end", tr("end"))) : ""));
       write(mark, stateText(item));
       li.shown = news;
     });
@@ -1597,30 +1739,29 @@
 
     const done = list.filter(i => i.state === "done").length;
     const stopped = list.some(i => i.state === "stopped");
-    write($("count"), list.length ? done + " of " + list.length + " done" : "");
+    write($("count"), list.length ? tr("{} of {} done", done, list.length) : "");
     $("clear").disabled = list.length === left;
     showStop(!left && (stopped || list.some(i => i.state === "failed")), left);
     $("go").disabled = $("update").disabled = state.updating;
     // Something is happening, but there is no percentage for it.
     const searching = state.updating || (!now && left > 0);
-    setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left && !stopped ? 100 : 0));
+    setBar(searching ? "search" : now ? "run" : "rest", now ? now.percent : (done && !left && !stopped && list.some(i => i.state === "done" && !i.old) ? 100 : 0));
     showStatus();
     write($("ver"), state.version ? "v" + state.version : "");
     $("ver").classList.toggle("test", !!state.test);
-    $("hush").classList.toggle("off", !!state.quiet);
-    $("hush").setAttribute("aria-label", $("hush").dataset.tip = state.quiet ? "Sounds are off" : "Sounds are on");
     freshTip();
+    if ($("count").scrollWidth > $("count").clientWidth || $("count").offsetHeight > 20) noFakes(); else checkFakes();
   }
 
-  // "Stop all" becomes "Start all" when nothing runs and there is something to start.
+  // tr("Stop all") becomes tr("Start all") when nothing runs and there is something to start.
   let startAll = false, turned = 0;
   function showStop(start, left) {
     if (start !== startAll) turned = Date.now();
     startAll = start;
-    write($("stop"), start ? "Start all" : "Stop all");
+    write($("stop"), start ? tr("Start all") : tr("Stop all"));
     $("stop").disabled = start ? state.updating : !left;
-    $("stop").dataset.tip = start ? "Downloads everything that is stopped or failed." :
-      "Stops every download, but keeps the list. Start all goes on with them later.";
+    $("stop").dataset.tip = start ? tr("Downloads everything that is stopped or failed.") :
+      tr("Stops every download, but keeps the list. Start all goes on with them later.");
   }
 
   let next = 0;
@@ -1675,8 +1816,6 @@
     secret: ["#c0c8d4", "#6a7686", '<text x="18" y="25" text-anchor="middle" font-family="Segoe UI,Open Sans,sans-serif" font-weight="bold" font-size="19">?</text>'],
     pet: ["#ffa3c4", "#d23a78", '<path d="M12.2 19V12.7a1.5 1.5 0 0 1 3 0V11a1.5 1.5 0 0 1 3 0v.8a1.5 1.5 0 0 1 3 0v1.7a1.4 1.4 0 0 1 2.8 0V21c0 4-2.4 6.5-6 6.5-3 0-4.7-1.3-6-3.6l-2.7-4.6c-.9-1.7 1.3-2.8 2.4-1.4Z"/>'],
   };
-  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const TITLES = { history: "History", stats: "Stats", achievements: "Achievements" };
   let page = "history";          // the one that is open, or was last time
   let bookAt = -1, turnedTo = 0;  // which state of the history is on the page, and a number for every time something is asked for it
@@ -1701,6 +1840,8 @@
   }
 
   function openBook(which = page) {
+    closeSettings();
+    noFakes();
     closeMenu();
     if (panel) closeTrim("back");
     letGo(false);
@@ -1709,9 +1850,9 @@
     document.querySelector("main").classList.add("book");
     $("past").classList.add("on");
     $("past").setAttribute("aria-expanded", true);
-    $("past").dataset.tip = "Back to the downloads";
+    $("past").dataset.tip = tr("Back to the downloads");
     if (page === "achievements") $("past").classList.remove("new");
-    $("bookname").textContent = TITLES[page];
+    $("bookname").textContent = tr(TITLES[page]);
     document.querySelectorAll("#tabs [data-page]").forEach(b => b.setAttribute("aria-selected", b.dataset.page === page));
     $("find").hidden = $("keepbox").hidden = $("wipe").hidden = page !== "history";
     $("bookfoot").hidden = page === "stats";
@@ -1725,7 +1866,7 @@
     document.querySelector("main").classList.remove("book");
     $("past").classList.remove("on");
     $("past").setAttribute("aria-expanded", false);
-    $("past").dataset.tip = "History, stats and achievements";
+    $("past").dataset.tip = tr("History, stats and achievements");
     $("find").value = "";
     past = { rows: [], more: false };
     $("pages").replaceChildren();
@@ -1756,15 +1897,15 @@
   function dayName(date) {
     const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), now = new Date();
     const ago = Math.round((day(now) - day(date)) / 86400000);
-    if (ago === 0 || ago === 1) return ago ? "Yesterday" : "Today";
-    return DAYS[date.getDay()] + ", " + date.getDate() + " " + MONTHS[date.getMonth()] + (date.getFullYear() === now.getFullYear() ? "" : " " + date.getFullYear());
+    if (ago === 0 || ago === 1) return ago ? tr("Yesterday") : tr("Today");
+    return dateText(date, true, date.getFullYear() !== now.getFullYear());
   }
   function pastRow(row) {
     const li = make("li", "saved" + (lost.has(row.id) ? " gone" : "")), name = make("span", "", row.name), date = new Date(row.at * 1000);
     const again = make("button", "icon retry", "\u21BB"), show = make("button", "icon show"), away = make("button", "icon x", "\u00D7");
     const play = () => { if (!lost.has(row.id)) api().play_past(row.id).then(refresh); };
     show.innerHTML = FOLDER;
-    for (const [b, what] of [[show, "Show it in its folder"], [again, "Download it again"], [away, "Take it out of the history. The file stays."]]) {
+    for (const [b, what] of [[show, tr("Show it in its folder")], [again, tr("Download it again")], [away, tr("Take it out of the history. The file stays.")]]) {
       b.dataset.tip = what;
       b.setAttribute("aria-label", what);
     }
@@ -1776,8 +1917,10 @@
     name.setAttribute("role", "button");
     name.onkeydown = e => { if (e.key === "Enter") play(); };
     li.ondblclick = e => { if (!e.target.closest("button")) play(); };
-    li.dataset.tip = brief(row.name, 150) + "\nFrom " + row.site + (row.cut ? ", only this part: " + row.cut : "") + (lost.has(row.id) ? "\nThe file was moved, renamed or deleted" : "\nDouble-click to open");
-    li.append(make("span", "name", name), make("span", "tag", lost.has(row.id) ? "Moved or deleted" : row.tag + (row.size ? " \u00B7 " + sizeText(row.size) : "")),
+    li.dataset.tip = brief(row.name, 150) + "\n" + (row.cut ? tr("From {}, only this part: {}", row.site, cutText(row.cut)) : tr("From {}", row.site)) + "\n" + (lost.has(row.id) ? tr("The file was moved, renamed or deleted") : tr("Double-click to open"));
+    const title = make("span", "name", name);
+    title.dir = "auto";
+    li.append(title, make("span", "tag", lost.has(row.id) ? tr("Moved or deleted") : tagText(row.tag) + (row.size ? " \u00B7 " + together(sizeText(row.size)) : "")),
               make("span", "when", date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0")), show, again, away);
     li.row = row.id;
     return li;
@@ -1786,10 +1929,10 @@
     const box = $("pages"), scrolled = box.scrollTop, all = past.all;
     $("keep").checked = past.on;
     $("wipe").disabled = !all;
-    $("find").placeholder = all ? "Search in " + (all === 1 ? "1 download" : all.toLocaleString("en") + " downloads") : "Nothing to search yet";
+    $("find").placeholder = all ? trn(all, "Search in {} download", "Search in {} downloads") : tr("Nothing to search yet");
     if (!past.rows.length) {
-      box.replaceChildren(make("div", "empty", $("find").value.trim() && all ? "Nothing found." :
-        past.on ? "Everything you download from now on shows up here." : "The history is switched off. Nothing is written down."));
+      box.replaceChildren(make("div", "empty", $("find").value.trim() && all ? tr("Nothing found.") :
+        past.on ? tr("Everything you download from now on shows up here.") : tr("The history is switched off. Nothing is written down.")));
       return;
     }
     const list = document.createDocumentFragment(), rows = more || past.rows;
@@ -1836,49 +1979,49 @@
   };
   $("keep").onchange = async () => { await api().keep_past($("keep").checked); refresh(); };
   $("wipe").onclick = async () => {
-    if (await ask("Clear the whole history? Your files stay, and so do your stats and achievements.", ["Keep it", "Clear history"]) !== 1) return;
+    if (await ask(tr("Clear the whole history? Your files stay, and so do your stats and achievements."), [tr("Keep it"), tr("Clear history")]) !== 1) return;
     await api().clear_past();
     refresh();
   };
 
   // ---- the stats ----
-  const longText = t => t < 3600 ? lengthText(t) : Math.floor(t / 3600).toLocaleString("en") + " h " + Math.floor(t / 60) % 60 + " min";
+  const longText = t => t < 3600 ? lengthText(t) : tr("{} h {} min", many(Math.floor(t / 3600)), Math.floor(t / 60) % 60);
   function drawStats(s) {
-    const small = text => make("small", "", " " + text), count = n => n.toLocaleString("en"), box = make("div");
-    const [size, unit] = s.bytes ? (s.bytes < 2 ** 30 ? sizeText(s.bytes) : (s.bytes / 2 ** 30).toFixed(s.bytes < 2 ** 30 * 99.95 ? 1 : 0) + " GB").split(" ") : ["0", "MB"];
+    const small = text => make("small", "", " " + text), count = many, box = make("div");
+    const [size, unit] = s.bytes ? (s.bytes < 2 ** 30 ? sizeText(s.bytes) : (s.bytes < 2 ** 30 * 99.95 ? tenth(s.bytes / 2 ** 30) : (s.bytes / 2 ** 30).toFixed(0)) + " " + tr("GB")).split(" ") : ["0", tr("MB")];
     const hours = Math.floor(s.seconds / 3600), minutes = Math.floor(s.seconds / 60) % 60;
-    const time = hours ? [count(hours), small("h"), ...(hours < 100 ? [" " + minutes, small("min")] : [])] : [String(minutes), small("min")];
+    const time = hours ? [count(hours), small(tr("h")), ...(hours < 100 ? [" " + minutes, small(tr("min"))] : [])] : [String(minutes), small(tr("min"))];
     const nums = make("div", "nums");
-    for (const [what, ...value] of [[s.count === 1 ? "download" : "downloads", count(s.count)], ["in total", size, small(unit)], ["to watch and hear", ...time], [s.songs === 1 ? "is a song" : "of them songs", count(s.songs)]])
+    for (const [what, ...value] of [[trn(s.count, "download", "downloads"), count(s.count)], [tr("in total"), size, small(unit)], [tr("to watch and hear"), ...time], [trn(s.songs, "is a song", "of them songs"), count(s.songs)]])
       nums.append(make("div", "", make("b", "", ...value), make("span", "", what)));
 
     const most = Math.max(1, ...s.months.map(m => m[1])), months = make("div", "months"), top = s.months.findIndex(m => m[1] === most);
     s.months.forEach(([month, n], at) => {
-      const name = MONTHS[month.slice(5) - 1], bar = make("i"), column = make("em", "", n && (at === top || at === 11) ? count(n) : "", bar);
+      const name = monthName(month.slice(5) - 1), bar = make("i"), column = make("em", "", n && (at === top || at === 11) ? count(n) : "", bar);
       bar.style.height = n ? Math.max(2, Math.round(n / most * 48)) + "px" : 0;
       const it = make("div", "", column, make("span", "", name[0]));
-      it.dataset.tip = name + " " + month.slice(0, 4) + ": " + (n === 1 ? "1 download" : count(n) + " downloads");
+      it.dataset.tip = name + " " + month.slice(0, 4) + ": " + trn(n, "{} download", "{} downloads");
       months.append(it);
     });
 
     const halves = make("div", "halves");
-    for (const [title, tally] of [["Where from", s.sites], ["Saved as", s.types]]) {
+    for (const [title, tally] of [[tr("Where from"), s.sites], [tr("Saved as"), s.types]]) {
       const half = make("div", "part", make("p", "", title)), first = Math.max(1, ...tally.map(t => t[1]));
       for (const [name, n] of tally) {
-        const bar = make("i"), label = make("span", "", name);
+        const bar = make("i"), label = make("span", "", tr(name));
         bar.style.width = Math.max(2, n / first * 100) + "%";
-        label.dataset.tip = name;
+        label.dataset.tip = label.textContent;
         half.append(make("div", "line", label, make("span", "", bar), make("b", "", count(n))));
         bar.style.display = "block";
       }
-      if (!tally.length) half.append(make("span", "", "Nothing yet"));
+      if (!tally.length) half.append(make("span", "", tr("Nothing yet")));
       halves.append(half);
     }
-    box.append(nums, make("div", "part", make("p", "", "Downloads each month"), months), halves);
+    box.append(nums, make("div", "part", make("p", "", tr("Downloads each month")), months), halves);
     if (s.busiest) {
       const facts = make("div", "facts"), [year, month, day] = s.busiest[0].split("-").map(Number);
-      if (s.longest) facts.append(make("div", "", make("b", "", "Longest: "), s.longest[0] + ", " + longText(s.longest[1])));
-      facts.append(make("div", "", make("b", "", "Busiest day: "), day + " " + MONTHS[month - 1] + " " + year + ", " + (s.busiest[1] === 1 ? "1 download" : count(s.busiest[1]) + " downloads")));
+      if (s.longest) facts.append(make("div", "", make("b", "", tr("Longest:") + " "), s.longest[0] + ", " + longText(s.longest[1])));
+      facts.append(make("div", "", make("b", "", tr("Busiest day:") + " "), dateText(new Date(year, month - 1, day), false, true) + ", " + trn(s.busiest[1], "{} download", "{} downloads")));
       if (s.longest) facts.firstChild.dataset.tip = brief(s.longest[0], 150) + "\n" + longText(s.longest[1]);
       box.append(facts);
     }
@@ -1889,28 +2032,28 @@
   function drawGoals(goals) {
     const box = make("div", "goals"), scrolled = $("pages").scrollTop;
     for (const goal of goals) {
-      const words = make("section", "", make("b", "", goal.name), make("span", "", goal.text));
+      const words = make("section", "", make("b", "", tr(goal.name)), make("span", "", tr(goal.text)));
       if (goal.goal && !goal.earned) {
         const bar = make("i");
         bar.style.width = goal.now / goal.goal * 100 + "%";
-        words.append(make("div", "far", make("u", "", bar), goal.now.toLocaleString("en") + " of " + goal.goal.toLocaleString("en")));
+        words.append(make("div", "far", make("u", "", bar), tr("{} of {}", many(goal.now), many(goal.goal))));
       }
       box.append(make("div", goal.earned ? "" : "not", badge(goal.id), words));
     }
     $("pages").replaceChildren(box);
     $("pages").scrollTop = scrolled;
-    $("earned").textContent = goals.filter(goal => goal.earned).length + " of " + goals.length + " earned";
+    $("earned").textContent = tr("{} of {} earned", goals.filter(goal => goal.earned).length, goals.length);
   }
   // Each one is told once, one after the other, and only while somebody can see it.
-  let told = 0, telling = 0;
+  let shownGoal = 0, telling = 0;
   function tell() {
     if (telling || document.hidden) return;
-    const next = (state.earned || []).find(goal => goal.number > told);
+    const next = (state.earned || []).find(goal => goal.number > shownGoal);
     $("toast").hidden = !next;
     if (!next) return;
-    told = next.number;
+    shownGoal = next.number;
     if (!bookOpen() || page !== "achievements") $("past").classList.add("new");
-    $("toast").replaceChildren(badge(next.id), make("div", "", make("small", "", "Achievement"), make("b", "", next.name), next.text));
+    $("toast").replaceChildren(badge(next.id), make("div", "", make("small", "", tr("Achievement")), make("b", "", tr(next.name)), tr(next.text)));
     const line = $("bar").getBoundingClientRect(), go = $("go").getBoundingClientRect(), high = $("toast").offsetHeight;
     $("toast").style.top = Math.min(line.top - 2, go.top > line.top ? go.top - high - 2 : Infinity) + "px";
     telling = setTimeout(() => { telling = 0; tell(); }, 5000);
@@ -1918,20 +2061,165 @@
   $("toast").onclick = () => { clearTimeout(telling); telling = 0; openBook("achievements"); tell(); };
   document.addEventListener("visibilitychange", tell);
 
-  $("hush").onclick = async () => { await api().set_sounds(!!state.quiet); refresh(); };
   $("past").onclick = () => { if (bookOpen()) closeBook(); else openBook(); };
   $("back").onclick = closeBook;
   document.querySelectorAll("#tabs [data-page]").forEach(b => b.onclick = () => openBook(b.dataset.page));
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !closeAsk && !menu) closeBook(); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !closeAsk && !menu) { if ($("small").hidden) goHome(); else closeSmall(); } }, true);
   // A link that is pasted here is meant for the downloads.
   document.addEventListener("paste", e => {
     const text = e.clipboardData.getData("text").trim();
-    if (!bookOpen() || closeAsk || !text.split(/\s+/).some(isLink)) return;
+    if (!bookOpen() && !settingsOpen() || closeAsk || !$("small").hidden || !text.split(/\s+/).some(isLink)) return;
     e.preventDefault();
-    closeBook();
+    goHome();
     $("url").value = text.replace(/\s+/g, " ");
     checkLink();
   });
+
+  // ---- the settings page ----
+  let options = {};  // what they are now, from the Python side
+  const settingsOpen = () => document.querySelector("main").classList.contains("prefs");
+  function goHome() { closeBook(); closeSettings(); }
+  function openSettings() {
+    closeBook();
+    closeMenu();
+    if (panel) closeTrim("back");
+    letGo(false);
+    noFakes();
+    showOption();
+    document.querySelector("main").classList.add("prefs");
+    $("gear").classList.add("on");
+    $("gear").setAttribute("aria-expanded", true);
+    $("gear").dataset.tip = tr("Back to the downloads");
+    $("setlist").scrollTop = 0;
+  }
+  function closeSettings() {
+    if (!settingsOpen()) return;
+    closeSmall();
+    document.querySelector("main").classList.remove("prefs");
+    $("gear").classList.remove("on");
+    $("gear").setAttribute("aria-expanded", false);
+    $("gear").dataset.tip = tr("Settings");
+    $("url").focus();
+  }
+  function showOption() {
+    for (const name of ["sounds", "keep_queue", "schizo"]) $(name).checked = options[name];
+    for (const name of ["limit", "language"]) $(name).value = options[name];
+    $("volume").value = options.volume;
+    $("volume").disabled = !options.sounds;
+    $("volume").style.setProperty("--at", options.volume + "%");
+    if (settingsOpen()) $("gear").dataset.tip = tr("Back to the downloads");
+  }
+  async function useOptions(answer) {
+    const before = options;
+    options = await answer;
+    showOption();
+    if (options.schizo !== before.schizo) haunt(true);
+    await speak(options.language);
+    refresh();
+  }
+  $("gear").onclick = () => { if (settingsOpen()) closeSettings(); else openSettings(); };
+  $("leave").onclick = closeSettings;
+  $("setlist").addEventListener("change", e => {
+    const it = e.target;
+    useOptions(api().set_option(it.id, it.type === "checkbox" ? it.checked : ["volume", "limit"].includes(it.id) ? Number(it.value) : it.value));
+  });
+  $("volume").oninput = () => $("volume").style.setProperty("--at", $("volume").value + "%");
+  $("usual").onclick = async () => {
+    await useOptions(api().usual_options());
+    flash(tr("This page is back to how it came. Your theme and folder stayed."));
+  };
+  // its two small windows: what to reset, and before the app removes itself
+  function openSmall(box, name) {
+    for (const one of [$("resetbox"), $("byebox")]) one.hidden = one !== box;
+    $("smallname").textContent = name;
+    $("small").hidden = false;
+  }
+  function closeSmall() { $("small").hidden = true; }
+  const PARTS = ["r-history", "r-stats", "r-goals"];
+  const showParts = () => { $("resetgo").disabled = !PARTS.some(part => $(part).checked); };
+  $("reset").onclick = () => {
+    PARTS.forEach((part, at) => { $(part).checked = !at; });
+    showParts();
+    openSmall($("resetbox"), tr("Reset"));
+    $("resetno").focus();
+  };
+  $("resetbox").onchange = showParts;
+  $("resetgo").onclick = async () => {
+    closeSmall();
+    await api().reset_past(...PARTS.map(part => $(part).checked));
+    if ($("r-goals").checked) $("past").classList.remove("new");
+    await refresh();
+    if (!(Date.now() < notice.until)) flash(tr("Done. That starts from zero now."));  // otherwise it says what went wrong
+  };
+  $("bye").onclick = () => { openSmall($("byebox"), tr("Uninstall Magickat?")); $("byeno").focus(); };
+  $("byego").onclick = async () => { closeSmall(); await api().uninstall(); refresh(); };
+  $("resetno").onclick = $("byeno").onclick = $("smallx").onclick = closeSmall;
+  $("small").addEventListener("pointerdown", e => { if (e.target === $("small")) closeSmall(); });
+
+  // ---- schizo mode ----
+  // Now and then there is a button that wasn't there before. It stands in line with the real ones, never over them, and never moves one.
+  const FAKES = ["Free cookies", "Download more RAM", "Do not press", "Meow.", "Stop", "$5", "Coupon", "Sort list",
+                 "it's ok", "it won't hurt you", "I can hear you", "it's like I know what you mean", "freak season"];
+  let ghost = 0, lastFakes = [];
+  const box = it => it.getBoundingClientRect(), between = (from, to) => from + Math.random() * (to - from);
+  const fakes = () => [...document.querySelectorAll(".fake")];
+  function noFakes() { for (const fake of fakes()) { clearTimeout(fake.timer); fake.remove(); } }
+  const realOnes = () => [...document.querySelectorAll("main :is(button, input, select, label, #mascot, #ver, #bar, #player):not(.fake)")].filter(it => it.getClientRects().length);
+  const places = () => realOnes().map(it => { const at = box(it); return [at.x, at.y, at.width, at.height].join(); }).join();
+  function inTheWay(fake) {
+    const me = box(fake), home = box(document.querySelector("main"));
+    const texts = [$("status"), $("count")].map(it => { const text = document.createRange(); text.selectNodeContents(it); return text; });
+    return fake.scrollWidth > fake.clientWidth + 1 || me.left < home.left + 5 || me.right > home.right - 5 || me.top < home.top ||
+      [...realOnes(), ...fakes().filter(other => other !== fake), ...texts].some(it => { const at = box(it); return me.left < at.right && at.left < me.right && me.top < at.bottom && at.top < me.bottom; });
+  }
+  function checkFakes() { for (const fake of fakes()) if (inTheWay(fake)) { clearTimeout(fake.timer); fake.remove(); } }
+  const beside = (real, slim) => fake => { if (slim) fake.classList.add("slim"); real.before(fake); };
+  // in the free room above the big buttons: on the line of one of their edges
+  const above = (real, end) => fake => {
+    fake.classList.add("above");
+    document.querySelector("main").append(fake);
+    const at = box(real), top = box($("go")).top, onTop = top < box($("status")).top;  // Lime Share has them on top, so there it is beside the cat
+    const right = (document.documentElement.dir === "rtl") !== end, line = onTop ? box($("bar")) : at;
+    fake.style.top = (onTop ? (box($("bar")).bottom + box($("status")).top - fake.offsetHeight) / 2 : top - fake.offsetHeight - 9) + "px";
+    if (right) fake.style.right = innerWidth - line.right + "px"; else fake.style.left = line.left + "px";
+  };
+  const SPOTS = [beside($("clear")), beside($("update")), beside($("help"), true), above($("go"), true), above($("go"), true), above($("open"), false), above($("update"), false)];
+  const shuffled = list => list.map(one => [Math.random(), one]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]);
+  function appear(name, spots = shuffled(SPOTS)) {
+    for (const spot of spots) {
+      const fake = make("button", "b fake", tr(name)), before = places();
+      fake.tabIndex = -1;
+      spot(fake);
+      if (places() !== before || inTheWay(fake)) { fake.remove(); continue; }
+      fake.onclick = () => laugh(fake);
+      fake.timer = setTimeout(() => fake.remove(), between(25000, 50000));
+      return fake;
+    }
+  }
+  function laugh(fake) {
+    if (fake.laughed) return;
+    fake.laughed = true;
+    clearTimeout(fake.timer);
+    const out = $("mascot").classList.contains("out");  // it is smiling already
+    Object.assign(fake.style, { boxSizing: "border-box", width: box(fake).width + "px", minWidth: 0, paddingInline: 0, overflow: "hidden" });
+    fake.textContent = tr("Ha ha ha");
+    if (!out) face(2);
+    api().laugh();
+    setTimeout(() => { fake.remove(); if (!out && !$("mascot").classList.contains("out")) face(0); }, 1700);
+  }
+  function haunt(soon) {
+    clearTimeout(ghost);
+    if (!options.schizo) { noFakes(); return; }
+    ghost = setTimeout(() => {
+      if (document.hidden || bookOpen() || settingsOpen() || menu || panel || held || closeAsk || !$("found").hidden) { haunt(true); return; }
+      const names = shuffled(FAKES.filter(name => !lastFakes.includes(name))), dice = Math.random();
+      lastFakes = names.slice(0, dice < .7 ? 1 : dice < .9 ? 2 : 3);
+      for (const name of lastFakes) appear(name);
+      haunt(false);
+    }, soon ? between(12000, 35000) : between(120000, 330000));
+  }
+  addEventListener("resize", noFakes);
+  $("theme").addEventListener("load", noFakes);
 
   // ---- petting the cat ----
   // Every tenth time it smiles for a moment, never twice the same way in a row.
@@ -1993,10 +2281,10 @@
   $("ver").onclick = e => { e.preventDefault(); api().open_page(); };
   $("min").onclick = () => api().minimize();
   $("close").onclick = async () => {
-    if (state.updating && await ask("An update is running. Close anyway?", ["Keep updating", "Close anyway"]) !== 1) return;
+    if (state.updating && await ask(tr("An update is running. Close anyway?"), [tr("Keep updating"), tr("Close anyway")]) !== 1) return;
     if (state.items.some(i => UNFINISHED.includes(i.state)) &&
-        await ask("Downloads are still running. " + (state.kept && await api().keep_list() ? "What isn't finished will be waiting in the list next time. " : "") + "Close anyway?",
-                  ["Keep downloading", "Close anyway"]) !== 1) return;
+        await ask([tr("Downloads are still running."), state.kept && await api().keep_list() ? tr("What isn't finished will be waiting in the list next time.") : "", tr("Close anyway?")].filter(Boolean).join(" "),
+                  [tr("Keep downloading"), tr("Close anyway")]) !== 1) return;
     api().close();
   };
   // ---- window size ----
@@ -2010,7 +2298,7 @@
     try { full = await api().switch_full(); } finally {
       document.body.classList.toggle("full", full);
       $("topbar").classList.toggle("pywebview-drag-region", !full);
-      $("full").dataset.tip = full ? "Back to the size before" : "Full size";
+      $("full").dataset.tip = full ? tr("Back to the size before") : tr("Full size");
       $("full").setAttribute("aria-label", $("full").dataset.tip);
       switching = false;
     }
@@ -2031,6 +2319,8 @@
 
   window.addEventListener("pywebviewready", async () => {
     showTheme(await api().get_theme());
+    findFixed();
+    await useOptions(api().get_options());
     cover = await api().get_cover();
     showChoices(await api().get_choices());
     showOptions();

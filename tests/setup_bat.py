@@ -30,7 +30,7 @@ check('setup.bat: starts with nothing missing', setup.index('set "MISSING="') < 
 check('setup.bat: goes to its own folder first', setup[1] == 'cd /d "%~dp0"' == gone[1])
 check('setup.bat: every step that has to work says so if it did not', all(l.endswith('|| goto failed') for l in setup if 'venv' in l and not l.startswith('powershell')) and sum('|| goto failed' in l for l in setup) == 3)
 listed = {n for l in gone if l.startswith('for ') for n in re.search(r'in \((.*?)\) do', l)[1].split()} | {l.split('"')[1].replace('\\', '/').rpartition('/')[2] for l in gone if l.startswith('if exist')}
-wanted = {n.rpartition('/')[2].removesuffix('.css').removesuffix('.wav') for n in release.app_files()} - {'uninstall.bat'} | {'settings.json', 'queue.json', 'history.json', 'manifest.json'}
+wanted = {n.rpartition('/')[2].removesuffix('.css').removesuffix('.wav').removesuffix('.json') for n in release.app_files()} - {'uninstall.bat'} | {'settings.json', 'queue.json', 'history.json', 'manifest.json'}
 check('uninstall.bat: knows every file of the app, and the remembered options and list', wanted <= listed, wanted - listed)
 if os.name != 'nt': print(f'NOT TESTED HERE: running setup.bat, the shortcuts and the WebView2 message need Windows. The files were only read.\n{sum(ok)} of {len(ok)} passed'); sys.exit()
 base = Path(folder('setup'))

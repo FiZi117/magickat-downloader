@@ -18,7 +18,7 @@ import updater
 
 HERE = Path(__file__).resolve().parent
 PYTHON = "3.10"  # oldest Python the app runs on. Raising it means some people must run setup.bat again.
-APP_FILES = ("*.py", "*.html", "*.svg", "*.ico", "*.bat", "*.ps1", "requirements.txt", "themes/*.css", "sounds/*.wav",
+APP_FILES = ("*.py", "*.html", "*.svg", "*.ico", "*.bat", "*.ps1", "requirements.txt", "themes/*.css", "sounds/*.wav", "languages/*.json",
              "Docs/*.txt")
 NOT_APP = {"release.py", "README.md", ".gitignore", ".gitattributes", "manifest.json", "settings.json", "queue.json", "history.json"}
 WINDOWS_LINES = (".bat", ".ps1", ".txt")  # these need Windows line endings (requirements.txt doesn't mind)

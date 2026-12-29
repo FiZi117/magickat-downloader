@@ -9,8 +9,15 @@ Added
 - A small player. Finished songs have a play button in the list. The song plays
   beside the cat, and the next one follows.
 - Sounds: a ding when everything is done, an uh-oh if something failed, and a
-  purr when you pet the cat. The speaker at the top switches them off.
+  purr when you pet the cat.
+- A settings page, behind the gear at the top: sounds and their volume, keeping
+  the queue, a speed limit, the language, resetting, uninstalling, and Schizo
+  mode.
+- Eight languages in the settings: English, German, Portuguese, Russian,
+  Serbian in Cyrillic and Latin letters, Arabic and Meow.
 Changed
+- The whole queue comes back when you open the app, finished downloads too. You
+  can switch that off in the settings.
 - The buttons at the top and the scissors take a soft color from the theme.
 
 1.0 - 28 December 2026

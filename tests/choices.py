@@ -34,9 +34,9 @@ for odd in (None, ''): a = start({'folder': odd}); check(f'folder {odd!r}: Downl
 # the message about the folder: never lost behind other news, and never slow
 a = start({'folder': '/no/such/place'}); a._window = Window(mine); note(a); a.choose_folder(); check('another folder is picked: the message goes away', note(a) == '', note(a))
 a.choose_folder(); check('and nothing is said about it again', a.get_state()['notice']['id'] == 2)
-arrived = app.recovery.arrived; app.recovery.arrived = lambda: 'Updated to version 3.1.'
-a = start({'folder': '/no/such/place'}); check('news about an update as well: both are said', note(a) == "Updated to version 3.1. Your last folder isn't there, so files go to Downloads for now." and a.get_state()['notice']['sticky'], note(a))
-a = start({}); check('only the news', note(a) == 'Updated to version 3.1.' and a.get_state()['notice']['sticky'], note(a)); app.recovery.arrived = arrived
+arrived = app.recovery.arrived; app.recovery.arrived = lambda: 'Updated to version 9.9.'
+a = start({'folder': '/no/such/place'}); check('news about an update as well: both are said', note(a) == "Updated to version 9.9. Your last folder isn't there, so files go to Downloads for now." and a.get_state()['notice']['sticky'], note(a))
+a = start({}); check('only the news', note(a) == 'Updated to version 9.9.' and a.get_state()['notice']['sticky'], note(a)); app.recovery.arrived = arrived
 a = start({'folder': '/no/such/place'}); a._waiting = 3; check('downloads waiting as well: the folder is said, and it stays', "isn't there" in note(a) and a.get_state()['notice']['sticky'], note(a))
 a = start({}); a._waiting = 3; check('only downloads waiting', note(a) == '3 downloads from last time are waiting. Click Start all to go on.' and not a.get_state()['notice']['sticky'], note(a))
 a = start({}); a._waiting = 1; check('or one', note(a).startswith('1 download from last time is waiting.'), note(a))
@@ -62,7 +62,7 @@ a = start({'theme': 'lime'}); jobs = [threading.Thread(target=f) for _ in range(
 [j.start() for j in jobs]; [j.join() for j in jobs]; check('changes at the same moment all arrive', saved() == {'theme': 'xp', 'choices': full, 'cover': False, 'size': [600, 700]}, saved())
 
 # and in the window
-names = ['choose_folder', 'get_state', 'get_folder', 'get_theme', 'set_theme', 'get_cover', 'set_cover', 'get_choices', 'set_choices']
+names = ['choose_folder', 'get_state', 'get_folder', 'get_theme', 'set_theme', 'get_cover', 'set_cover', 'get_choices', 'set_choices','get_options','get_words','set_option','laugh']
 with sync_playwright() as p:
     br = browser(p); errs = []
     def opened():

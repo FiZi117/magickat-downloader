@@ -39,13 +39,13 @@ check('one that was over within a second counts too', hears([(1, 'failed')]) == 
 check('Stop all is silent', hears([(1, 'done'), (2, 'downloading')], [(1, 'done'), (2, 'stopped')]) == ['', ''])
 check('rows from last time are silent, and so is clearing the list', hears([(1, 'stopped'), (2, 'failed')], [], first=[(1, 'stopped'), (2, 'failed')]) == ['', ''])
 check('tried again: it counts again', hears([(1, 'waiting')], [(1, 'failed')], [], first=[(1, 'failed')]) == ['', 'uhoh', ''])
-for name in ('ding', 'uhoh', 'purr'):
+for name in ('ding', 'uhoh', 'purr', 'laugh', *window.NOISES):
     head = (APP / 'sounds' / f'{name}.wav').read_bytes(); check(f'{name}.wav is a plain, small WAV', head[:4] == b'RIFF' and head[8:12] == b'WAVE' and head[20:22] == b'\1\0' and len(head) < 100_000)
 window.play_sound('no such sound'); check('a sound that is missing does no harm', True)
 
 def player(app):
     js, api, q = app.js, app.api, app.api._queue; music = app.home / 'my # music ü'; music.mkdir()
-    played = []; window.play_sound = played.append
+    played = []; window.play_sound = lambda name, volume: played.append(name)
     def song(n, name, ending, kind='mp3', seconds=4):
         path = music / f'{name}.{ending}'
         ffmpeg('-f', 'lavfi', '-i', f'sine=f=110:d={seconds}', '-f', 'lavfi', '-i', f'anoisesrc=d={seconds}:a=.3', '-filter_complex', '[0][1]amix', '-ar', '48000', path)
@@ -111,19 +111,19 @@ def player(app):
     js("document.head.append(Object.assign(document.createElement('style'),{id:'still',textContent:'*{transition:none!important}'}));0")
     TONES = """(()=>{const light=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}, out=[];
         const look=(id,how)=>{const s=getComputedStyle($(id)),a=light(s.color),b=light(s.backgroundColor);out.push([id+how,(Math.max(a,b)+.05)/(Math.min(a,b)+.05),s.backgroundColor])};
-        for(const id of ['hush','past','themes','cut'])look(id,'');for(const [id,c] of [['hush','off'],['past','on'],['cut','on']]){$(id).classList.add(c);look(id,' '+c);$(id).classList.remove(c)}return out})()"""
+        for(const id of ['gear','past','themes','cut'])look(id,'');for(const [id,c] of [['gear','on'],['past','on'],['cut','on']]){$(id).classList.add(c);look(id,' '+c);$(id).classList.remove(c)}return out})()"""
     for t in window.THEMES:
         js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); tones = js(TONES)
         weak += [(t, name, round(c, 1)) for name, c, _ in tones if c < 4.5]; whites += [t] if len({b for _, _, b in tones[:4]}) > 1 or tones[0][2] == 'rgb(255, 255, 255)' else []
         app.shot(f'soft {t}.png')
-    check('what is on them is easy to read in every theme, also when switched off or open', not weak, weak); check('all four have the same soft color, never white', not whites, whites); js("document.getElementById('still').remove(); showTheme('deck'); 0")
+    check('what is on them is easy to read in every theme, also when open', not weak, weak); check('all four have the same soft color, never white', not whites, whites); js("document.getElementById('still').remove(); showTheme('deck'); 0")
 
     print('--- the sounds in the window')
     played.clear(); app.wait(1200); check('silent so far', not played, played)
     app.click('#mascot'); app.click('#mascot'); app.wait(100); check('petting the cat: it purrs, and not twice at once', played == ['purr'], played)
-    app.click('#hush'); app.until("$('hush').classList.contains('off')"); check('the speaker switches them off, and remembers it', json.loads(app.settings.read_text())['sounds'] is False and js("$('hush').dataset.tip") == 'Sounds are off' and played == ['purr'], played)
+    js("useOptions(api().set_option('sounds',false))"); check('switched off, and remembered', json.loads(app.settings.read_text())['sounds'] is False and played == ['purr'], played)
     api._purring = 0; app.click('#mascot'); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', played == ['purr'], played)
-    app.click('#hush'); app.until("!$('hush').classList.contains('off')"); check('on again: a ding tells you', played == ['purr', 'ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
+    js("useOptions(api().set_option('sounds',true))"); check('on again: a ding tells you', played == ['purr', 'ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
     q._items.append(Item(951, 'https://x/g', 'mp3', '', str(music), 'g', state='failed', error='x')); app.wait(1300); check('a download that fails: uh-oh', played[2:] == ['uhoh'], played)
     check('no trouble on the way', not app.errors(), app.errors()); print(sum(results), 'of', len(results), 'passed', flush=True)
 

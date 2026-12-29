@@ -25,7 +25,14 @@ check('with their names and types', [r['name'] for r in back][:4] == ['Playlist 
 check('saving them again gives the same', new.save_rows() == saved, new.save_rows())
 new.start_all(); until(lambda: not new.busy()); r = rows(new)
 check('start all: they land in the same folder with the same numbers', [x['state'] for x in r] == ['done'] * 4 + ['failed'] and sorted(p.name for p in (OUT / 'Made-up list mp3 320').iterdir()) == [f'0{n} - Playlist song {n}.mp3' for n in (1, 2, 3)], r)
-check('finished rows are not remembered', [x['url'] for x in new.save_rows()] == [gone], new.save_rows())
+kept = json.loads(json.dumps(new.save_rows())); third = DownloadQueue(); third.load_rows(kept); again = rows(third); same = lambda r: {k: v for k, v in r.items() if k not in ('id', 'old', 'error', 'state')}
+check('finished rows come back finished: same name, type, size and file', len(kept) == 5 and [x['state'] for x in again] == ['done'] * 4 + ['stopped'] and [same(x) for x in again[:4]] == [same(x) for x in r[:4]] and [third.path_of(x['id']) for x in again[:4]] == [new.path_of(x['id']) for x in r[:4]], (again, r))
+check('they are marked as old ones, and say nothing about a folder', [x['old'] for x in again] == [True] * 4 + [False] and not any(x['old'] for x in r) and third.snapshot()['already'] is False)
+check('and saving them gives the same once more', third.save_rows() == kept); third._read_next = lambda: time.sleep(9); third.stop_all(); third.start_all(); check('start all leaves them alone', [x['state'] for x in rows(third)][:4] == ['done'] * 4); third.stop_all(); third.clear_list()
+one = kept[0]; odd = [{'path': 5}, {'path': 'song.mp3'}, {'path': ''}, {'path': 'x\n'}, {'state': 'downloading'}, {'state': 'waiting'}, {'state': None}]
+third.load_rows([{**one, **x} for x in odd]); check('a finished row without a file that makes sense waits instead', [x['state'] for x in rows(third)] == ['stopped'] * len(odd), rows(third)); third.clear_list()
+third.load_rows([{**one, 'size': 'big', 'length': -4, 'got': ['x'], 'ext': 7, 'bare': 'no', 'fetched': 1}]); check('odd numbers in it are put right', rows(third)[0]['size'] == 0 and rows(third)[0]['tag'].startswith('MP3') and third._items[0].length == 0, rows(third)); third.clear_list()
+third.load_rows([{**one, 'name': str(n)} for n in range(downloader.MAX_DONE + 7)] + [kept[4]]); names = [x['name'] for x in rows(third)]; check('only the newest finished ones, and never at the cost of an unfinished one', len(names) == downloader.MAX_DONE + 1 and names[0] == '7' and rows(third)[-1]['state'] == 'stopped', names[:3]); third.clear_list()
 new.start_all(); check('start all takes failed rows too', rows(new)[4]['state'] in ('reading', 'waiting', 'downloading', 'failed') and new.snapshot()['items'][0]['state'] == 'done'); until(lambda: not new.busy())
 new.start_all(); new.stop_all(); check('start all, then stop all', rows(new)[4]['state'] == 'stopped', rows(new))
 

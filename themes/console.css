@@ -11,7 +11,7 @@ button.b:hover:enabled{box-shadow:0 0 0 2px #35bfe8,0 0 8px #35bfe8}
 #go{min-width:108px;color:#fff;border-color:#fff;background:linear-gradient(#4fcdf2,#0f94c4);text-shadow:0 1px #0a6d94;box-shadow:0 0 0 2px #35bfe8,0 2px 4px #0004}
 button.b:disabled{color:#a3adb4;border-color:#ccd5da}
 .bar{--lit:#0b7fa9;--glow:#8fe3ff;--unlit:#b5c2ca;background:#fff;border:2px solid #b8c3ca;border-radius:11px;height:24px}
-:is(#list,#pages){background:#fff;color:#3e474e;border:2px solid #c3ccd2;border-radius:12px;--ok:#28801f;--bad:#c0351f}:is(#list,#pages) li.active{background:#35bfe830}
+:is(#list,#pages,#setlist){background:#fff;color:#3e474e;border:2px solid #c3ccd2;border-radius:12px;--ok:#28801f;--bad:#c0351f}:is(#list,#pages,#setlist) li.active{background:#35bfe830}
 #ver{--ver:#5e6970}.sw{--on:#1aa7d6}
 .title{--glow:#35bfe8;--glow-x:#f07a66}body{--hover:#35bfe8}@media (max-height:520px){main{background-size:100% 82px,auto,auto}}
-body{--tool:#dff4fb;--tool-ink:#3c535e;--tool-edge:#9fdcf0;--tool-off:#b5321e}
+body{--tool:#dff4fb;--tool-ink:#3c535e;--tool-edge:#9fdcf0}

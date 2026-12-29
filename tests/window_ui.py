@@ -6,7 +6,7 @@ server.start(str(SITE))
 B='http://127.0.0.1:8765'; OUT=folder('e2e_out')
 app.SETTINGS = TMP/'ui_settings.json'; app.SETTINGS.unlink(missing_ok=True)
 api = app.Api(); api._folder = OUT
-names = ['add','move','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','play_file','open_page','switch_full','start_resize','remember_size','start_all','get_choices','set_choices']
+names = ['add','move','remove','retry','clear_list','stop_all','get_state','get_folder','get_theme','set_theme','get_cover','set_cover','show_file','play_file','open_page','switch_full','start_resize','remember_size','start_all','get_choices','set_choices','get_options','get_words','set_option','laugh']
 results=[]
 def check(label, cond, extra=''):
     results.append(cond); print(('PASS ' if cond else 'FAIL ')+label, extra)

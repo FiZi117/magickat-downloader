@@ -11,7 +11,7 @@ with sync_playwright() as p:
             for filled in (True,'done',False):
                 pg=br.new_page(viewport={'width':w,'height':h})
                 data=json.dumps(DONE if filled=='done' else ITEMS if filled else []); already='true' if filled=='done' else 'false'
-                pg.add_init_script("window.pywebview={api:{get_state:async()=>({items:"+data+",notice:{id:0,text:''},updating:false,version:'10.12',test:true,already:"+already+"}),get_cover:async()=>true,get_choices:async()=>("+CHOICES+"),set_choices:async()=>{},get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Somewhere\\\\quite long\\\\Downloads'}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
+                pg.add_init_script("window.pywebview={api:{get_state:async()=>({items:"+data+",notice:{id:0,text:''},updating:false,version:'10.12',test:true,already:"+already+"}),get_cover:async()=>true,get_choices:async()=>("+CHOICES+"),get_options:async()=>({sounds:true,volume:70,keep_queue:true,limit:0,schizo:false,language:'en'}),get_words:async()=>({}),set_choices:async()=>{},get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Somewhere\\\\quite long\\\\Downloads'}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
                 pg.goto(PAGE); pg.wait_for_timeout(500)
                 if w==520 and not filled:  # the top right buttons answer to the mouse
                     pg.mouse.move(200,300); pg.wait_for_timeout(200); shot=lambda: pg.screenshot(clip=dict(x=370,y=0,width=150,height=40)); calm=shot(); looks=[calm]

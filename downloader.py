@@ -57,9 +57,11 @@ RESERVED = r"(?i)(con|prn|aux|nul|com\d|lpt\d)(\..*)?"  # names Windows won't ac
 UNFINISHED = ("reading", "waiting", "downloading", "processing")
 MOVABLE = ("reading", "waiting", "stopped", "failed")  # rows that can still get another turn
 KEPT = ("url", "kind", "quality", "folder", "name", "whole", "prefix", "depth", "read", "cover", "start", "end")  # what save_rows() keeps
+KEPT_DONE = ("path", "size", "length", "got", "ext", "bare", "fetched")  # and of a finished row also this
 LONGEST_GIF = 15    # seconds
 LATEST = 100 * 3600  # seconds; no time to cut at may be later than this
 MAX_ROWS = 5000  # most rows taken back from a file
+MAX_DONE = 500   # and most finished ones: the newest
 
 BOT = "The site wants proof that you're not a bot, so it refused this one. Wait a few hours, then try again."
 TOO_MUCH = "The site got too many requests from here and wants a break. Wait an hour or two, then try again."
@@ -666,6 +668,7 @@ class Item:
     looked: bool = False     # it did that once already
     again: bool = False      # the site refused it, so it gets a second try after everything else
     known: bool = False      # the site has answered for this download, so the reader may ask about the next row
+    old: bool = False        # it was finished before the app was opened this time
 
     def tag(self):
         """The type and what is special about it. Once saved, it goes by the file that is really there."""
@@ -716,7 +719,7 @@ class Item:
         self.catch_up()
         return {"id": self.id, "name": self.name, "tag": self.tag(), "state": self.state, "percent": self.percent,
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
-                "existed": self.state == "done" and not self.fetched,
+                "existed": self.state == "done" and not self.fetched, "old": self.old,
                 "saved": self.state == "done" and bool(self.path), "size": self.size if self.state == "done" else 0,
                 "cut": self.part_name(), "song": self.state == "done" and self.kind in AUDIO and self.path.lower().endswith(HEARD)}
 
@@ -733,6 +736,9 @@ def sensible(row):
     kind = OLD_KINDS.get(kind, kind)
     if not re.match(r"(?i)https?://[^\s/]", url) or " " in url or kind not in VIDEO + AUDIO or not os.path.isabs(folder):
         return None
+    path, number = text("path", 1000), lambda field: row.get(field) if type(row.get(field)) is int and 0 <= row[field] < 2**60 else 0
+    done = {"state": "done", "old": True, "percent": 100, "path": path, "got": text("got", 40), "ext": text("ext", 10), "size": number("size"), "length": number("length"),
+            "bare": row.get("bare") is True, "fetched": row.get("fetched") is True} if row.get("state") == "done" and os.path.isabs(path) else {"state": "stopped"}
     prefix = text("prefix", 10)
     pieces = row.get("pieces") if isinstance(row.get("pieces"), list) else []
     start, end = usual_part(kind, row.get("start"), row.get("end"))
@@ -742,7 +748,23 @@ def sensible(row):
             "name": text("name", 1000) or url, "whole": row.get("whole") is True, "read": row.get("read") is True,
             "prefix": prefix if re.fullmatch(r"\d{2,4} - ", prefix) else "",
             "depth": depth if type(depth) is int and 0 <= depth <= 3 else 0,
-            "cover": row.get("cover") is True and holds_cover(kind), "start": start, "end": end, "pieces": set(pieces[:MAX_LIST])}
+            "cover": row.get("cover") is True and holds_cover(kind), "start": start, "end": end, "pieces": set(pieces[:MAX_LIST]), **done}
+
+
+class Brake:
+    """Keeps a download under the speed limit. yt-dlp's own limit looks at the whole download so far: lowering that halfway would
+    let it sleep for minutes, and a cancel couldn't wake it."""
+
+    def __init__(self):
+        self.due, self.seen = 0, None
+
+    def hold(self, now_here, limit, go_on):
+        """now_here: bytes so far. Waits until they were allowed to be here. go_on() raises an error to end the waiting."""
+        more, self.seen = now_here - (now_here if self.seen is None else self.seen), now_here
+        self.due = max(self.due + max(more, 0) / limit, time.monotonic()) if limit else 0
+        while (left := self.due - time.monotonic()) > 0 and limit:
+            go_on()
+            time.sleep(min(left, 0.2))
 
 
 class DownloadQueue:
@@ -760,6 +782,7 @@ class DownloadQueue:
         self._litter = set()       # working files of rows that are gone
         self._look_ahead = True    # off after an error, until something was saved again
         self._calm = 0             # no second tries before this moment
+        self.limit = 0             # bytes a second, or 0. It counts at once, also for what is running.
         self._refused = {}         # site -> how often in a row it blocked us
         self._saver = threading.Thread(target=self._work, args=(self._save_next,), daemon=True)
         threading.Thread(target=self._work, args=(self._read_next,), daemon=True).start()
@@ -872,7 +895,7 @@ class DownloadQueue:
             for i in self._items:
                 if matches(i) and i.state in ("failed", "stopped"):
                     i.state, i.error, i.percent, i.got, i.ext = ("waiting" if i.read else "reading"), "", 0, "", ""
-                    i.bare, i.path, i.size, i.length, i.look, i.looked, i.fetched, i.again = False, "", 0, 0, None, False, False, False
+                    i.old, i.bare, i.path, i.size, i.length, i.look, i.looked, i.fetched, i.again = False, False, "", 0, 0, None, False, False, False
                     self._new_batch_if_idle(besides=i)
                     i.batch = self._batch
             self._changed.notify_all()
@@ -895,19 +918,24 @@ class DownloadQueue:
             return {**shown, "revision": self._revision}
 
     def save_rows(self):
-        """The rows that aren't saved yet, as plain data for load_rows()."""
+        """The whole list, as plain data for load_rows()."""
         with self._changed:
-            return [{**{name: getattr(i, name) for name in KEPT}, "pieces": sorted(working_stems(tuple(i.pieces)))}
-                    for i in self._items if i.state != "done"]
+            return [{**{name: getattr(i, name) for name in KEPT}, "pieces": sorted(working_stems(tuple(i.pieces))),
+                     **({"state": "done", **{name: getattr(i, name) for name in KEPT_DONE}} if i.state == "done" else {})} for i in self._items]
 
     def load_rows(self, rows):
-        """Puts back rows from save_rows(). They wait for their round arrow: nothing starts by itself."""
+        """Puts back rows from save_rows(). What isn't finished waits for its round arrow: nothing starts by itself."""
+        rows = [*filter(None, map(sensible, rows if isinstance(rows, list) else []))]
+        extra = sum(row["state"] == "done" for row in rows) - MAX_DONE
         with self._changed:
             room = MAX_ROWS - len(self._items)
-            for row in filter(None, map(sensible, rows if isinstance(rows, list) else [])):
+            for row in rows:
+                if row["state"] == "done" and extra > 0:  # the oldest ones go, so that the list never grows forever
+                    extra -= 1
+                    continue
                 if room <= 0:
                     break
-                self._items.append(Item(next(self._ids), state="stopped", batch=self._batch, **row))
+                self._items.append(Item(next(self._ids), batch=-1, **row))  # no run of downloads from now on
                 room -= 1
             self._changed.notify_all()
 
@@ -1172,6 +1200,7 @@ class DownloadQueue:
 
         def progress(d):
             files.update(f for f in (d.get("tmpfilename"), d.get("filename")) if f)
+            brake.hold(d.get("downloaded_bytes") or 0, self.limit, go_on)
             go_on()
             info = d.get("info_dict") or {}
             if info.get("n_entries") and item.whole:
@@ -1342,7 +1371,7 @@ class DownloadQueue:
             return plain and whole - length > 240 and length <= 120
 
         part = item.part_name(".", "-") and f" ({item.part_name('.', '-')})"  # as it is in the file's name: " (1.05-2.30)"
-        only_part = True  # until that has failed once
+        only_part, brake = True, Brake()  # only_part: until that has failed once
         wanted = {}  # working name -> what is known about that video
         # Working names carry the video's code, the quality and the type, so two downloads can't mix.
         mark = part + ("" if item.kind in ("mp3", "mp4") else " " + item.kind) + (TEMP if item.kind in AUDIO else TEMP_VIDEO)
@@ -1357,7 +1386,8 @@ class DownloadQueue:
             "skip_unavailable_fragments": False,  # a video with a piece missing is not saved at all
             "file_access_retries": 10,  # antivirus and OneDrive hold on to new files for a moment
             "retry_sleep_functions": {"http": pause, "fragment": pause, "file_access": lambda n: 0.3},
-            "concurrent_fragment_downloads": 3,  # see forget_position()
+            "concurrent_fragment_downloads": 1 if self.limit else 3,  # see forget_position(). With several, the bytes can't be counted for a limit.
+            **({"noresizebuffer": True, "buffersize": self.limit // 8} if self.limit else {}),  # small steps, so that it stays even
             "paths": {"home": item.folder},
             "outtmpl": {"default": item.prefix + working_name},
             "noplaylist": not item.whole,

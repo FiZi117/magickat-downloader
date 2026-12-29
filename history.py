@@ -24,6 +24,7 @@ TALLIES = ("days", "sites", "types", "kinds")                       # name -> ho
 
 BIG_PASTE, BIG_LIST = 10, 50  # links at once, and videos from one playlist
 PETS = 10
+MEASURED = (("count", "songs", "bytes", "seconds"), ("sites", "kinds"))  # stats that achievements look at: numbers, and tallies
 THEMES = 15
 
 # What there is to earn: name, what for, how much it takes, how far it is.
@@ -94,7 +95,7 @@ class History:
 
     def _reward(self, data):
         for name, (title, text, goal, measure) in ACHIEVEMENTS.items():
-            if name not in data["earned"] and measure(data) >= goal:
+            if name not in data["earned"] and measure(since(data)) >= goal:
                 data["earned"][name] = int(time.time())
                 self.news.append({"number": len(self.news) + 1, "id": name, "name": title, "text": text})
 
@@ -189,8 +190,28 @@ class History:
         return self._change(step)
 
     def clear(self):
+        return self.reset(history=True)
+
+    def reset(self, history=False, stats=False, achievements=False):
+        """Each of the three goes alone: whatever isn't picked stays as it was, also how far the achievements are."""
+        numbers, tallies = MEASURED
+
         def step(data):
-            data["rows"] = []
+            if history:
+                data["rows"] = []
+            if achievements:
+                data.update(earned={}, marks=[], themes=[], pets=0, rescued=0)
+                data["before"] = {**{name: data[name] for name in numbers}, **{name: dict(data[name]) for name in tallies}}
+            if stats:
+                before = data["before"]
+                for name in numbers:
+                    before[name] -= data[name]  # below zero, so that the achievements still know how far they were
+                    data[name] = 0
+                for name in tallies:
+                    before[name] = {key: number for key in {**before[name], **data[name]} if (number := before[name].get(key, 0) - data[name].get(key, 0))}
+                for name in TALLIES:
+                    data[name] = {}
+                data["first"] = data["next"]
         return self._change(step)
 
     def switch(self, on):
@@ -206,7 +227,7 @@ class History:
             each = {}
             for day, number in data["days"].items():
                 each[day[:7]] = each.get(day[:7], 0) + number
-            longest = max(data["rows"], key=lambda row: row["length"], default=None)
+            longest = max((row for row in data["rows"] if row["id"] >= data["first"]), key=lambda row: row["length"], default=None)
             busiest = max(data["days"].items(), key=lambda day: day[1], default=None)
             return {**{name: data[name] for name in ("count", "songs", "bytes", "seconds")},
                     "months": [[f"{year}-{month + 1:02d}", each.get(f"{year}-{month + 1:02d}", 0)] for year, month in months],
@@ -217,12 +238,21 @@ class History:
         """The earned ones first."""
         with self._lock:
             data, listed = self._look(), []
+            now = since(data)
             for name, (title, text, goal, measure) in ACHIEVEMENTS.items():
                 earned = name in data["earned"]
                 hidden = name == SECRET and not earned
                 listed.append({"id": "secret" if hidden else name, "name": "Secret" if hidden else title, "text": "Find out yourself" if hidden else text,
-                               "earned": earned, "goal": 0 if hidden or goal == 1 else goal, "now": 0 if hidden else min(measure(data), goal)})
+                               "earned": earned, "goal": 0 if hidden or goal == 1 else goal, "now": 0 if hidden else min(measure(now), goal)})
             return sorted(listed, key=lambda one: not one["earned"])
+
+
+def since(data):
+    """What counts for the achievements. "before" is what the stats said when the achievements were reset."""
+    numbers, tallies = MEASURED
+    before = data["before"]
+    return {**data, **{name: max(data[name] - before[name], 0) for name in numbers},
+            **{name: {key: left for key in {**data[name], **before[name]} if (left := data[name].get(key, 0) - before[name].get(key, 0)) > 0} for name in tallies}}
 
 
 def mark_as(data, mark):
@@ -264,6 +294,12 @@ def tidy(data):
         tally = data[name] if isinstance(data.get(name), dict) else {}
         new[name] = {key: number(value) for key, value in tally.items() if text(key, 300) and number(value)
                      and (name != "days" or re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", key))}
+    before, (numbers, tallies) = data["before"] if isinstance(data.get("before"), dict) else {}, MEASURED
+    whole = lambda value: value if type(value) is int and abs(value) < 2**60 else 0
+    new["before"] = {**{name: whole(before.get(name)) for name in numbers},
+                     **{name: {key: value for key, value in tally.items() if text(key, 300) and whole(value)} for name in tallies
+                        for tally in [before[name] if isinstance(before.get(name), dict) else {}]}}
+    new["first"] = number(data.get("first"))
     new["themes"], new["marks"] = ([*dict.fromkeys(filter(None, (text(one, 40) for one in listed(name)[:100])))] for name in ("themes", "marks"))
     earned = data["earned"] if isinstance(data.get("earned"), dict) else {}
     new["earned"] = {name: number(earned[name]) for name in ACHIEVEMENTS if name in earned}

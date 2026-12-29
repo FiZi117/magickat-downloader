@@ -29,7 +29,8 @@ powershell -NoProfile -Command "if(Test-Path manifest.json){ foreach($f in (Get-
 if exist "Magickat Downloader.lnk" del /q "Magickat Downloader.lnk"
 for %%f in (app.py downloader.py taskbar.py shortcut.py history.py ui.html logo.svg logo.ico settings.json queue.json history.json setup.bat setup.ps1 window.py recovery.py updater.py requirements.txt manifest.json) do if exist "%%f" del /q "%%f"
 for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger portal cleargreen console scene) do if exist "themes\%%f.css" del /q "themes\%%f.css"
-for %%f in (ding uhoh purr) do if exist "sounds\%%f.wav" del /q "sounds\%%f.wav"
+for %%f in (ding uhoh purr laugh creak whisper knock faraway) do if exist "sounds\%%f.wav" del /q "sounds\%%f.wav"
+for %%f in (de pt ru sr sr-latn ar meow) do if exist "languages\%%f.json" del /q "languages\%%f.json"
 if exist "Docs\READ ME FIRST.txt" del /q "Docs\READ ME FIRST.txt"
 if exist "Docs\Patch notes.txt" del /q "Docs\Patch notes.txt"
 rem Until 0.20 that folder had another name.
@@ -38,6 +39,7 @@ if exist "Notes - READ ME FIRST\Patch notes.txt" del /q "Notes - READ ME FIRST\P
 if exist "Notes - READ ME FIRST\Patches.txt" del /q "Notes - READ ME FIRST\Patches.txt"
 rmdir themes 2>nul
 rmdir sounds 2>nul
+rmdir languages 2>nul
 rmdir Docs 2>nul
 rmdir "Notes - READ ME FIRST" 2>nul
 

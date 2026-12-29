@@ -25,7 +25,8 @@ a file type? Click the question mark. If downloads stop working, click
 "Update".
 
 REMOVE
-Close the app and double-click uninstall.bat. It asks what to remove:
+Close the app and double-click uninstall.bat, or click Uninstall in the
+settings (the gear at the top). It asks what to remove:
 - Your settings and history.
 - The extra programs: Python, FFmpeg and Deno. Tick them only if nothing else
   on your PC uses them. If one isn't on the list, you had it before the app.

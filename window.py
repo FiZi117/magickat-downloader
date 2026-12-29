@@ -2,12 +2,15 @@
 import ctypes
 import json
 import os
+import random
 import subprocess
 import sys
 import threading
 import time
+import wave
 import webbrowser
 import zlib
+from array import array
 from ctypes import wintypes
 from pathlib import Path
 
@@ -42,6 +45,11 @@ SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smalle
 DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene")
 # What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
 CHOICES = {"kind": ("mp4", "mp3"), "type": VIDEO, "sound": AUDIO, "quality": QUALITIES, "rate": SOUNDS}
+LANGUAGES = ("en", "de", "pt", "ru", "sr", "sr-latn", "ar", "meow")  # each has its words in languages/, except English: that is what the app is written in
+# The settings page: what each setting is at first, and what it can be.
+OPTIONS = {"sounds": (True, (True, False)), "volume": (70, range(101)), "keep_queue": (True, (True, False)), "limit": (0, (0, 10, 5, 2, 1)),
+           "schizo": (False, (True, False)), "language": ("en", LANGUAGES)}
+NOISES = ("creak", "whisper", "knock", "faraway")
 # What Windows calls each edge of a window.
 EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
 
@@ -61,6 +69,8 @@ class Api:
                 self._lost = True  # an unplugged drive, say. It stays in the settings, for when it is back.
         self._history = history.History(SETTINGS.with_name("history.json"))
         self._queue = DownloadQueue(self._history.saved)
+        self._options = {name: value if possible(name, value := self._settings().get(name)) else usual for name, (usual, _) in OPTIONS.items()}
+        self._queue.limit = self._options["limit"] * 2**20
         self._kept = None      # what queue.json says. None: it isn't this window's business
         self._safe = False     # what isn't finished will be there next time
         self._waiting = 0      # how many rows came back from last time
@@ -70,6 +80,7 @@ class Api:
         self._purring = 0      # until when the cat still purrs
         self._turns = 0        # how often something changed that isn't in the queue
         self._reopen = False   # start the app again once the window is gone
+        self._leaving = False  # open uninstall.bat then
         self._greeted = False
         self._before = None    # where the window was before it was made full size
         manifest = updater.installed()
@@ -141,7 +152,7 @@ class Api:
         if state["revision"] == seen:
             return {"same": True, "revision": seen}
         return {**state, "updating": self._updating, "step": self._step, "version": self._version,
-                "test": bool(self._channel), "kept": self._safe, "quiet": not self._loud(), "past": past, "earned": earned}
+                "test": bool(self._channel), "kept": self._safe and self._options["keep_queue"], "past": past, "earned": earned}
 
     def _greet(self):
         """What there is to say when the app opens. Only one message fits, so they are joined."""
@@ -200,6 +211,9 @@ class Api:
     def clear_past(self):
         self._written(self._history.clear())
 
+    def reset_past(self, history, stats, achievements):
+        self._written(self._history.reset(history is True, stats is True, achievements is True))
+
     def keep_past(self, on):
         self._written(self._history.switch(on))
 
@@ -216,27 +230,64 @@ class Api:
 
     # ---- sounds ----
 
-    def _loud(self):
-        return self._settings().get("sounds", True) is not False
-
-    def set_sounds(self, on):
-        self._remember(sounds=bool(on))
-        self._turns += 1
-        self._sound("ding")  # so that you know what you switched on
-
     def _sound(self, name):
-        if self._loud():
-            play_sound(name)
+        if self._options["sounds"] and self._options["volume"]:
+            play_sound(name, self._options["volume"])
+
+    def laugh(self):
+        self._sound("laugh")
 
     def song(self, item_id):
         """The address of a finished song for the player in the window, or "" (and a message) if it is gone."""
         path = self._saved(item_id)
         return Path(os.path.abspath(path)).as_uri() if path else ""
 
+    # ---- the settings page ----
+
+    def get_options(self):
+        return self._options
+
+    def set_option(self, name, value):
+        """Every change counts at once. Returns all of them, as they are now."""
+        if possible(name, value):
+            self._set_options({name: value})
+            if name in ("sounds", "volume"):
+                self._sound("ding")  # so that you hear what you picked
+        return self._options
+
+    def usual_options(self):
+        self._set_options({name: usual for name, (usual, _) in OPTIONS.items()})
+        return self._options
+
+    def _set_options(self, changes):
+        self._options = {**self._options, **changes}
+        self._queue.limit = self._options["limit"] * 2**20
+        self._remember(**changes)
+        self._keep_queue()
+        self._turns += 1
+
+    def get_words(self, language):
+        """English text -> the same in that language. {} for English itself."""
+        try:
+            words = json.loads((HERE / "languages" / f"{language}.json").read_text(encoding="utf-8")) if language in LANGUAGES[1:] else {}
+        except (OSError, ValueError):  # then the app simply stays English
+            words = {}
+        return words if isinstance(words, dict) else {}
+
+    def uninstall(self):
+        """Closes the app and opens uninstall.bat. That one asks what goes, and removes nothing before a click there."""
+        if self._updating:
+            self._queue.say("Wait for the update to finish.")
+        elif not (HERE / "uninstall.bat").exists():
+            self._queue.say("uninstall.bat isn't in the app's folder. To remove the app, delete that folder.")
+        else:
+            self._leaving = True
+            self._window.destroy()
+
     # ---- the list for next time ----
 
     def _load_queue(self):
-        """Puts back what wasn't finished last time. Nothing starts by itself."""
+        """Puts back the list from last time. Nothing starts by itself."""
         self._kept, self._safe = [], True
         try:
             rows = json.loads(recovery.patiently(queue_file().read_bytes))
@@ -246,14 +297,14 @@ class Api:
             self._kept, self._safe = None, False
         except Exception:  # no list yet, or a damaged one: that must never keep the app from opening
             pass
-        self._waiting = len(self._queue.save_rows())
+        self._waiting = sum("state" not in row for row in self._queue.save_rows())  # the finished ones say so
 
     def _keep_queue(self):
-        """Writes down what isn't finished, if that has changed."""
+        """Writes down the list, if that has changed. Unless that is switched off, but an update always gives the list back."""
         with self._saving:
             if self._kept is None:
                 return
-            rows = self._queue.save_rows()
+            rows = self._queue.save_rows() if self._options["keep_queue"] or self._reopen else []
             if rows != self._kept:
                 was, self._safe = self._safe, write_json(queue_file(), rows)
                 if self._safe:
@@ -271,8 +322,10 @@ class Api:
         handle = self._window.native.Handle.ToInt64()
         kept, written, shown = None, 0, ("off", 0)
         busy = alarm = False
-        before = bad = 0  # rows that were finished, and failed, when this run of downloads began
-        bell = Bell(self._queue.snapshot()["items"])
+        rows = self._queue.snapshot()["items"]
+        before = sum(row["state"] == "done" for row in rows)  # rows that were finished when this run of downloads began
+        bad = 0  # and failed
+        bell, ghost = Bell(rows), Ghost()
         while True:
             time.sleep(1)
             state, was_busy = self._queue.snapshot(), busy
@@ -285,6 +338,8 @@ class Api:
                 alarm = failed > bad
             if sound := bell.hear(rows):
                 self._sound(sound)
+            elif (noise := ghost.stirs(self._options["schizo"])) and time.monotonic() > self._purring:
+                self._sound(noise)
             before, bad = (min(before, finished), min(bad, failed)) if busy else (finished, failed)
             alarm = alarm and not busy and not in_front(handle)  # red until someone looks
             look = ("search", 0) if self._updating else ("error", 100) if alarm else run_share(rows, before)
@@ -451,6 +506,10 @@ class Api:
         self._turns += 1
 
 
+def possible(name, value):
+    return name in OPTIONS and type(value) is type(OPTIONS[name][0]) and value in OPTIONS[name][1]
+
+
 def known(choices):
     choices = choices if isinstance(choices, dict) else {}
     return {name: choices[name] for name, allowed in CHOICES.items() if choices.get(name) in allowed}
@@ -526,13 +585,63 @@ class Bell:
         return "uhoh" if "failed" in heard else "" if "stopped" in heard else "ding"  # whoever presses Stop knows that it stopped
 
 
-def play_sound(name):
+class Ghost:
+    """Schizo mode: a noise every few minutes, never the same one twice in a row."""
+
+    def __init__(self):
+        self.next, self.last = None, ""
+
+    def stirs(self, on):
+        """The noise that is to be heard now, or "" for none. Asked every second."""
+        now = time.monotonic()
+        if not on:
+            self.next = None
+        elif self.next is None:
+            self.next = now + random.uniform(40, 150)
+        elif now >= self.next:
+            self.next, self.last = now + random.uniform(150, 540), random.choice([noise for noise in NOISES if noise != self.last])
+            return self.last
+        return ""
+
+
+def at_volume(name, volume):
+    """The file of a sound that is this loud. Windows has no volume for one sound, so there is a copy for the last one that was picked."""
+    original, usual = HERE / "sounds" / f"{name}.wav", OPTIONS["volume"][0]
+    if volume == usual:
+        return original
+    folder = recovery.PRIVATE / "sounds"
+    copy = folder / f"{name} {volume}.wav"
+    if copy.exists():
+        return copy
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob(f"{name} *.wav"):
+        try:
+            old.unlink()
+        except OSError:  # it is being played
+            pass
+    with wave.open(str(original)) as file:
+        shape, notes = file.getparams(), array("h", file.readframes(file.getnframes()))
+    much = (volume / usual) ** 2  # half as far on the slider sounds about half as loud
+    louder = array("h", (max(-32768, min(32767, round(note * much))) for note in notes))
+    half = copy.with_suffix(".new")
+    with wave.open(str(half), "wb") as file:
+        file.setparams(shape)
+        file.writeframes(louder.tobytes())
+    os.replace(half, copy)
+    return copy
+
+
+def play_sound(name, volume=OPTIONS["volume"][0]):
     """Windows plays it, not the page, so it also comes on time from a minimized window."""
     if os.name != "nt":
         return
     try:
+        file = at_volume(name, volume)
+    except (OSError, wave.Error, EOFError):
+        file = HERE / "sounds" / f"{name}.wav"
+    try:
         import winsound
-        winsound.PlaySound(str(HERE / "sounds" / f"{name}.wav"), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+        winsound.PlaySound(str(file), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
     except (ImportError, RuntimeError):
         pass  # a PC without speakers
 
@@ -690,4 +799,6 @@ def main():
     api._queue.close()
     api._history.flush()
     let_go(mine)
+    if api._leaving:
+        open_file(HERE / "uninstall.bat")
     return api._reopen

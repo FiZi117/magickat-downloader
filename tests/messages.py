@@ -11,7 +11,7 @@ with sync_playwright() as p:
     for w,h in ((520,570),SMALLEST,(1200,800)):
         for t in THEMES:
             pg=br.new_page(viewport={'width':w,'height':h}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-            pg.add_init_script("window.S={items:[],notice:{id:0,text:''},updating:true,step:'x',version:'10.12',test:true};window.pywebview={api:{get_state:async()=>S,get_cover:async()=>true,get_choices:async()=>("+CHOICES+"),get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Downloads',close:async()=>{window.closed_=1}}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
+            pg.add_init_script("window.S={items:[],notice:{id:0,text:''},updating:true,step:'x',version:'10.12',test:true};window.pywebview={api:{get_state:async()=>S,get_cover:async()=>true,get_choices:async()=>("+CHOICES+"),get_options:async()=>({sounds:true,volume:70,keep_queue:true,limit:0,schizo:false,language:'en'}),get_words:async()=>({}),get_theme:async()=>'"+t+"',get_folder:async()=>'C:\\\\Downloads',close:async()=>{window.closed_=1}}};addEventListener('DOMContentLoaded',()=>setTimeout(()=>dispatchEvent(new Event('pywebviewready')),30));")
             pg.goto(PAGE); pg.wait_for_timeout(500)
             for mode in ('step','notice'):
                 for i,x in enumerate(TEXTS+TOO_LONG):
