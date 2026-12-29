@@ -5,7 +5,8 @@ app. The notes that people get are in Docs.
 1.1 - 29 December 2026
 Added
 - Search by name. Type a song or a video in the link box and press Enter. Pick
-  one of the five results from YouTube, then download it as always.
+  one of the five results from YouTube, then download it as always. Each shows
+  its channel, its length and how old it is.
 - A small player. Finished songs have a play button in the list. The song plays
   beside the cat, and the next one follows.
 - Sounds: a ding when everything is done, an uh-oh if something failed, and a

@@ -5,7 +5,7 @@ import downloader, window
 from downloader import Item
 results = []
 def check(label, cond, extra=''): results.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
-VIDEO = dict(id='abcdefghij', title='x', duration=61.0, channel='Paws and Tapes')
+VIDEO = dict(id='abcdefghij', title='x', duration=61.0, channel='Paws and Tapes', timestamp=((time.time() + 43200) // 86400 - 3) * 86400)
 def video(n, **more): return {**VIDEO, 'id': f'abcdefghi-{n}', 'title': f'Song {n} <b>', **more}
 
 print('--- searching')
@@ -16,8 +16,18 @@ def answer(entries):
 answer([video(1), video(2, duration=None), None, video(3, id='UC" onerror='), video(4, channel=None, uploader='Someone'), video(5, title=None), *[video(n) for n in (6, 7, 8, 9)]])
 rows = downloader.search('daft: punk'); check('five videos, without live ones and nonsense', [r['name'] for r in rows] == [f'Song {n} <b>' for n in (1, 4, 6, 7, 8)], rows)
 check('YouTube is asked once, for the list only', asked == [('ytsearch20:daft: punk', False, True)], asked)
-check('with everything the window shows', rows[0] == dict(url='https://www.youtube.com/watch?v=abcdefghi-1', name='Song 1 <b>', by='Paws and Tapes', site='YouTube', length=61, picture='https://i.ytimg.com/vi/abcdefghi-1/mqdefault.jpg') and rows[1]['by'] == 'Someone', rows[:2])
-import yt_dlp; check('yt-dlp still knows that search', any(ie.suitable('ytsearch10:x') and ie.IE_NAME == 'youtube:search' for ie in yt_dlp.extractor.gen_extractors()))
+check('with everything the window shows', rows[0] == dict(url='https://www.youtube.com/watch?v=abcdefghi-1', name='Song 1 <b>', by='Paws and Tapes', site='YouTube', length=61, age='3 days ago', picture='https://i.ytimg.com/vi/abcdefghi-1/mqdefault.jpg') and rows[1]['by'] == 'Someone', rows[:2])
+import yt_dlp, yt_dlp.utils._utils as U; from yt_dlp.extractor.youtube import YoutubeTabIE; reads = YoutubeTabIE(yt_dlp.YoutubeDL({'quiet': True}))._parse_time_text
+said = [(f'{n} {u}{"s" * (n > 1)} ago') for u, most in (('day', 6), ('week', 4), ('month', 11), ('year', 21)) for n in range(1, most + 1)]
+same = {'1 week ago': ('7 days ago',), '1 month ago': ('1 month ago', '4 weeks ago')}; wrong = []; real = U.dt.datetime
+class Then(real):
+    @classmethod
+    def now(cls, tz=None): return cls.today_ if tz else cls.today_.replace(tzinfo=None)
+for n in range(0, 1500, 7):  # on any day of the year
+    now = real(2026, 1, 1, tzinfo=U.dt.timezone.utc) + U.dt.timedelta(days=n, hours=n % 24); Then.today_ = Then(*now.timetuple()[:6], tzinfo=U.dt.timezone.utc); U.dt.datetime = Then
+    wrong += [(str(now), x, got) for x in said if (got := downloader.age(U.datetime_from_str('now-' + x.replace(' ', '').replace('ago', ''), precision='auto').timestamp(), now.timestamp())) not in same.get(x, (x,))]
+U.dt.datetime = real; check('how old a video is comes out as YouTube says it', not wrong and downloader.age(reads('5 hours ago')) == 'today' and downloader.age(reads('3 years ago')) == '3 years ago' and downloader.age(None) == '', wrong[:9])
+check('yt-dlp still knows that search', any(ie.suitable('ytsearch10:x') and ie.IE_NAME == 'youtube:search' for ie in yt_dlp.extractor.gen_extractors()))
 
 print('--- which sound')
 row = lambda n, state: dict(id=n, state=state)
@@ -74,10 +84,10 @@ def player(app):
 
     print('--- searching in the window')
     picture = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; seen, hold = [], [.3]
-    def find(words): seen.append(words); time.sleep(hold[0]); return dict(rows=[dict(url=f'https://www.youtube.com/watch?v=abcdefghi-{n}', name=f'{words} {n} <i>', by='Channel', site='YouTube', length=[59, 185, 3725, 9, 10][n], picture=picture if n else 'https://127.0.0.1:9/no.jpg') for n in range(5)] if words != 'nothing' else [], error='')
+    def find(words): seen.append(words); time.sleep(hold[0]); return dict(rows=[dict(url=f'https://www.youtube.com/watch?v=abcdefghi-{n}', name=f'{words} {n} <i>', by='A channel with quite a long name that never fits' if n == 3 else 'Channel', site='YouTube', age='16 years ago' if n != 4 else '', length=[59, 185, 3725, 9, 10][n], picture=picture if n else 'https://127.0.0.1:9/no.jpg') for n in range(5)] if words != 'nothing' else [], error='')
     api.search = find; app.fill('#url', 'around the world'); before = js(BOXES); app.press('Enter'); app.wait(100)
     check('words and Enter: it shows that it is looking', app.seen('#found .soon') == 5 and js(BOXES) == before); app.until("document.querySelectorAll('#found button:not(.soon)').length==5")
-    check('five results, with where they are from and how long', js("document.querySelector('#found b').textContent") == 'around the world 0 <i>' and js("document.querySelector('#found small').textContent") == 'YouTube \u00b7 Channel' and js("[...document.querySelectorAll('#found .pic i')].map(e=>e.textContent)") == ['0:59', '3:05', '1:02:05', '0:09', '0:10'] and seen == ['around the world'], seen)
+    check('five results, with where they are from and how long', js("document.querySelector('#found b').textContent") == 'around the world 0 <i>' and js("document.querySelector('#found small').textContent") == 'YouTube \u00b7 Channel \u00b7 16 years ago' and js("document.querySelector('#found button:last-child small').textContent") == 'YouTube \u00b7 Channel' and js("[...document.querySelectorAll('#found .pic i')].map(e=>e.textContent)") == ['0:59', '3:05', '1:02:05', '0:09', '0:10'] and seen == ['around the world'], seen)
     app.wait(300); check('a picture that does not come leaves no broken sign', app.seen('#found img') == 4); app.shot('found.png'); n = len(q._items)
     app.click('#found button:nth-child(2)'); check('a click only puts its link in the box', js("$('url').value") == 'https://www.youtube.com/watch?v=abcdefghi-1' and js("$('url').classList.contains('ready')") and not app.seen('#found') and len(q._items) == n and 'around the world 1' in app.text('#status'), app.text('#status'))
     app.fill('#url', 'cat'); app.click('#go'); app.until("document.querySelectorAll('#found button:not(.soon)').length==5"); app.press('ArrowDown'); app.press('ArrowDown'); app.press('Enter'); check('the Download button searches too, and the keys pick one', js("$('url').value").endswith('-1') and not app.seen('#found'), js("$('url').value"))
@@ -94,7 +104,7 @@ def player(app):
         app.size(w, h)
         for t in window.THEMES:
             js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); js("search('A very long title that does not fit on a single line, whatever you do with it')"); app.until("document.querySelectorAll('#found button:not(.soon)').length==5")
-            wrong += [f'{t} {w}: {x}' for x in js("(()=>{const out=[],f=$('found').getBoundingClientRect(),u=$('url').getBoundingClientRect();if(f.left<0||f.right>innerWidth||f.bottom>innerHeight||f.top<u.bottom)out.push('outside');for(const b of document.querySelectorAll('#found button')){const r=b.getBoundingClientRect();if(r.right>f.right||r.bottom>f.bottom)out.push('sticks out')}return out})()")]; app.shot(f'found_{t}_{w}.png')
+            wrong += [f'{t} {w}: {x}' for x in js("(()=>{const out=[],f=$('found').getBoundingClientRect(),u=$('url').getBoundingClientRect();if(f.left<0||f.right>innerWidth||f.bottom>innerHeight||f.top<u.bottom)out.push('outside');for(const b of document.querySelectorAll('#found button')){const r=b.getBoundingClientRect();if(r.right>f.right||r.bottom>f.bottom)out.push('sticks out');const s=b.querySelector('small');if(s.scrollWidth>s.clientWidth+1)out.push('the age is cut off')}return out})()")]; app.shot(f'found_{t}_{w}.png')
     check('the results fit into the smallest window in every theme', not wrong, wrong[:5]); js("closeFound(); showTheme('deck'); 0"); app.size(520, 570)
 
     print('--- the sounds in the window')

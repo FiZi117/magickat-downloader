@@ -84,7 +84,8 @@
   #found .pic i { position: absolute; right: 2px; bottom: 2px; padding: 0 3px; border-radius: 2px; background: #000; color: #fff; font: 10px/13px "Segoe UI", "Open Sans", sans-serif; }
   #found .words { flex: 1; min-width: 0; }
   #found :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  #found small { font-size: 11px; color: var(--pop-soft); }
+  #found small { display: flex; white-space: pre; font-size: 11px; color: var(--pop-soft); }  /* a long channel name gives way, the age never */
+  #found small span { overflow: hidden; text-overflow: ellipsis; }
   #found .soon { animation: soon .8s ease-in-out infinite alternate; }  /* while it is asked */
   #found .soon :is(b, small) { width: 65%; height: 10px; margin: 5px 0; border-radius: 3px; background: var(--pop-rule); }
   #found .soon small { width: 35%; }
@@ -1015,7 +1016,7 @@
     const box = $("url").getBoundingClientRect(), right = $("cut").getBoundingClientRect().right;
     Object.assign($("found").style, { left: box.left + "px", top: box.bottom + 5 + "px", width: right - box.left + "px" });
   }
-  function foundRow(picture, name, by, length) {
+  function foundRow(picture, name, by, age, length) {
     const pic = make("span", "pic");
     if (picture) {
       const img = make("img");
@@ -1025,11 +1026,11 @@
       img.src = picture;
       pic.append(img, make("i", "", length));
     }
-    return make("button", "", pic, make("span", "words", make("b", "", name), make("small", "", by)));
+    return make("button", "", pic, make("span", "words", make("b", "", name), make("small", "", make("span", "", by), age ? " \u00B7 " + age : "")));
   }
   async function search(words) {
     const turn = ++asked;
-    $("found").replaceChildren(...Array.from({ length: 5 }, () => { const row = foundRow("", "", "", ""); row.className = "soon"; row.tabIndex = -1; return row; }));
+    $("found").replaceChildren(...Array.from({ length: 5 }, () => { const row = foundRow("", "", "", "", ""); row.className = "soon"; row.tabIndex = -1; return row; }));
     $("found").hidden = false;
     placeFound();
     $("url").focus();  // from there the arrow keys go into the list
@@ -1041,7 +1042,7 @@
       return;
     }
     $("found").replaceChildren(...rows.map(one => {
-      const row = foundRow(one.picture, one.name, one.site + (one.by ? " \u00B7 " + one.by : ""), timeText(one.length));
+      const row = foundRow(one.picture, one.name, one.site + (one.by ? " \u00B7 " + one.by : ""), one.age, timeText(one.length));
       row.onclick = () => {
         closeFound();
         $("url").value = one.url;

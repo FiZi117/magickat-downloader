@@ -592,13 +592,25 @@ def look_up(ydl, url):
     return info
 
 
+def age(then, now=None):
+    """"16 years ago". That is all a search on YouTube says about a video's date: yt-dlp makes a rough date of it, and this
+    turns that back. A year such as 2015 could be wrong, and asking for the real dates would take a request for every video."""
+    if not then:
+        return ""
+    days = int(((now or time.time()) + 43200) // 86400 - then // 86400)  # yt-dlp counts back from the nearest midnight, except for hours
+    if then % 86400 or days < 1:
+        return "today"
+    number, unit = next((round(days / size), unit) for least, size, unit in ((350, 365.25, "year"), (29, 30.44, "month"), (13, 7, "week"), (1, 1, "day")) if days >= least)
+    return f"{number} {unit}{'s' * (number > 1)} ago"
+
+
 def search(words):
     """The first few videos YouTube has for these words. It is asked once, however many it finds."""
-    with yt_dlp.YoutubeDL({**QUIET, "extract_flat": True}) as ydl:
+    with yt_dlp.YoutubeDL({**QUIET, "extract_flat": True, "extractor_args": {"youtubetab": {"approximate_date": [""]}}}) as ydl:
         # more than are shown, because streams that are still going on have no length and are left out. One page has about 20.
         found = ydl.extract_info(f"ytsearch{FOUND * 4}:{words}", download=False).get("entries") or []
     rows = [{"url": "https://www.youtube.com/watch?v=" + video["id"], "name": video["title"], "by": video.get("channel") or video.get("uploader") or "",
-             "site": "YouTube", "length": round(video["duration"]), "picture": f"https://i.ytimg.com/vi/{video['id']}/mqdefault.jpg"}
+             "site": "YouTube", "length": round(video["duration"]), "age": age(video.get("timestamp")), "picture": f"https://i.ytimg.com/vi/{video['id']}/mqdefault.jpg"}
             for video in found if video and video.get("title") and video.get("duration") and re.fullmatch(r"[\w-]{11}", video.get("id") or "")]
     return rows[:FOUND]
 
