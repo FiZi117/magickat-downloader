@@ -26,6 +26,7 @@ from yt_dlp.utils import DownloadCancelled, PagedList, Popen, prepend_extension
 
 from recovery import patiently
 
+FOUND = 5              # how many videos a search shows
 MAX_LIST = 500         # most videos taken from a single playlist link
 LOOKS = 20             # lookups that are kept for the download, so a site isn't asked twice
 LOOK_AGE = 15 * 60     # seconds; the addresses in a lookup stop working after a while (YouTube: hours)
@@ -44,6 +45,8 @@ BIG_WAV = ["-rf64", "auto"]   # a WAV of many hours is too big for the usual kin
 # What a click may open: only media, never anything that Windows would run.
 PLAYABLE = (".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".flv", ".3gp", ".ts", ".mpg", ".ogv", ".wmv",
             ".gif", ".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac", ".mka", ".wma", ".aiff")
+# What the window can play by itself. The person's own player gets the rest.
+HEARD = (".mp3", ".m4a", ".opus", ".ogg", ".flac", ".wav", ".aac")
 COVERS = ("mp3", "m4a", "opus", "ogg", "flac")  # the song files that can hold a picture
 SONG_FILES = (*COVERS, "wav", "aiff", "alac", "mka", "wma")  # what a site may offer that already is a song file
 # Downloads happen under working names, so they can never overwrite or delete a file you already have.
@@ -589,6 +592,17 @@ def look_up(ydl, url):
     return info
 
 
+def search(words):
+    """The first few videos YouTube has for these words. It is asked once, however many it finds."""
+    with yt_dlp.YoutubeDL({**QUIET, "extract_flat": True}) as ydl:
+        # more than are shown, because streams that are still going on have no length and are left out. One page has about 20.
+        found = ydl.extract_info(f"ytsearch{FOUND * 4}:{words}", download=False).get("entries") or []
+    rows = [{"url": "https://www.youtube.com/watch?v=" + video["id"], "name": video["title"], "by": video.get("channel") or video.get("uploader") or "",
+             "site": "YouTube", "length": round(video["duration"]), "picture": f"https://i.ytimg.com/vi/{video['id']}/mqdefault.jpg"}
+            for video in found if video and video.get("title") and video.get("duration") and re.fullmatch(r"[\w-]{11}", video.get("id") or "")]
+    return rows[:FOUND]
+
+
 def keep(ydl, info):
     for unused in ("automatic_captions", "subtitles", "heatmap", "comments"):  # by far the biggest parts
         info.pop(unused, None)
@@ -692,7 +706,7 @@ class Item:
                 "speed": self.speed, "eta": self.eta, "part": self.part, "error": self.error,
                 "existed": self.state == "done" and not self.fetched,
                 "saved": self.state == "done" and bool(self.path), "size": self.size if self.state == "done" else 0,
-                "cut": self.part_name()}
+                "cut": self.part_name(), "song": self.state == "done" and self.kind in AUDIO and self.path.lower().endswith(HEARD)}
 
 
 def sensible(row):

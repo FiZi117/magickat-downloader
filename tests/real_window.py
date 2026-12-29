@@ -195,7 +195,7 @@ def clicks(app):
     green = lambda text: app.fill('#url', text) or js("document.getElementById('url').classList.contains('ready')")
     seen = {x: green(x) for x in ('https://youtu.be/abc', 'https://www.youtube.com/playlist?list=PL1&si=2', ' https://a.example/1  http://b.example/2 ', 'hello', 'https://', 'https://x', 'youtube.com/watch?v=1', 'https://a.example/1 and this', 'ftp://a.example/x', '')}
     check('the box turns green for links, not for anything else', list(seen.values()) == [True] * 3 + [False] * 7, seen)
-    add('hello'); app.wait(300); check('no link: refused, and it stays in the box', js("document.getElementById('url').value") == 'hello' and 'full link' in status(), status())
+    add('hello.com/x'); app.wait(300); check('no full link: refused, and it stays in the box', js("document.getElementById('url').value") == 'hello.com/x' and 'full link' in status(), status())
     app.fill('#url', 'https://www.youtube.com/watch?v=abc&list=PL123'); app.press('Enter'); app.wait(200); check('asks about the playlist, and Enter alone does not answer', app.seen('#ask') == 1 and 'playlist' in app.text('#asktext') and states() == []); app.shot('real_ask.png')
     app.click('#askbuttons button:nth-child(3)'); check('Cancel adds nothing', states() == [] and not app.seen('#ask'))
     app.fill('#url', ''); js("(()=>{const d=new DataTransfer();d.setData('text','https://a.example/1\\nhttps://a.example/2');document.getElementById('url').dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))})()")

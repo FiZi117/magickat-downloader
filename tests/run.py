@@ -7,7 +7,7 @@ Ends with "ALL GOOD" and exit code 0 only if everything that ran has passed.
 """
 import os, re, subprocess, sys, time, venv
 from common import APP, HERE, TMP, make_site
-ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'setup_bat', 'popups', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'choices', 'cancel', 'kinds', 'trim', 'rows', 'lookups', 'remember', 'past', 'window_ui', 'real_window', 'review_window', 'update')
+ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'setup_bat', 'popups', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'choices', 'cancel', 'kinds', 'trim', 'rows', 'lookups', 'remember', 'past', 'jukebox', 'window_ui', 'real_window', 'review_window', 'update')
 WINDOWS = os.name == 'nt'
 NOT_HERE = {n: 'needs a browser, real_window does the same' for n in ('themes', 'messages', 'choices', 'window_ui')} if WINDOWS else {}
 forgotten = [p.stem for p in sorted(HERE.glob('*.py')) if p.stem not in (*ALL, 'run') and 'passed' in p.read_text(encoding='utf-8')]
@@ -23,7 +23,7 @@ for name in sys.argv[1:] or ALL:
     began = time.time()
     if name in NOT_HERE: skipped.append(name); print(f'skipped {name:11} {NOT_HERE[name]}', flush=True); continue
     try:
-        if WINDOWS and name not in ('real_window', 'review_window'): code, out, _ = hidden.run([HERE / f'{name}.py'], 1800, program=python)  # so that no message box can pop up
+        if WINDOWS and name not in ('real_window', 'review_window', 'jukebox'): code, out, _ = hidden.run([HERE / f'{name}.py'], 1800, program=python)  # so that no message box can pop up
         else:
             r = subprocess.run([python, HERE / f'{name}.py'], cwd=TMP, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=1800, stdin=subprocess.DEVNULL, env={**os.environ, 'PYTHONUTF8': '1'})
             out, code = r.stdout + r.stderr, r.returncode

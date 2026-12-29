@@ -1,0 +1,120 @@
+"""Searching by name, the player and the sounds: first on the Python side, then in the window (elsewhere than on Windows a browser stands in for it)."""
+from common import *
+import json, sys, time, types
+import downloader, window
+from downloader import Item
+results = []
+def check(label, cond, extra=''): results.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
+VIDEO = dict(id='abcdefghij', title='x', duration=61.0, channel='Paws and Tapes')
+def video(n, **more): return {**VIDEO, 'id': f'abcdefghi-{n}', 'title': f'Song {n} <b>', **more}
+
+print('--- searching')
+usual, asked = downloader.yt_dlp.YoutubeDL.extract_info, []
+def answer(entries):
+    def extract_info(self, url, download=True, **k): asked.append((url, download, self.params.get('extract_flat'))); return {'entries': entries}
+    downloader.yt_dlp.YoutubeDL.extract_info = extract_info
+answer([video(1), video(2, duration=None), None, video(3, id='UC" onerror='), video(4, channel=None, uploader='Someone'), video(5, title=None), *[video(n) for n in (6, 7, 8, 9)]])
+rows = downloader.search('daft: punk'); check('five videos, without live ones and nonsense', [r['name'] for r in rows] == [f'Song {n} <b>' for n in (1, 4, 6, 7, 8)], rows)
+check('YouTube is asked once, for the list only', asked == [('ytsearch20:daft: punk', False, True)], asked)
+check('with everything the window shows', rows[0] == dict(url='https://www.youtube.com/watch?v=abcdefghi-1', name='Song 1 <b>', by='Paws and Tapes', site='YouTube', length=61, picture='https://i.ytimg.com/vi/abcdefghi-1/mqdefault.jpg') and rows[1]['by'] == 'Someone', rows[:2])
+import yt_dlp; check('yt-dlp still knows that search', any(ie.suitable('ytsearch10:x') and ie.IE_NAME == 'youtube:search' for ie in yt_dlp.extractor.gen_extractors()))
+
+print('--- which sound')
+row = lambda n, state: dict(id=n, state=state)
+def hears(*steps, first=()):
+    bell = window.Bell([row(*r) for r in first]); return [bell.hear([row(*r) for r in rows]) for rows in steps]
+check('one ding when all of it is done', hears([(1, 'downloading'), (2, 'waiting')], [(1, 'done'), (2, 'downloading')], [(1, 'done'), (2, 'done')], [(1, 'done'), (2, 'done')]) == ['', '', 'ding', ''])
+check('uh-oh if one failed, but only at the end', hears([(1, 'downloading'), (2, 'waiting')], [(1, 'failed'), (2, 'downloading')], [(1, 'failed'), (2, 'done')]) == ['', '', 'uhoh'])
+check('one that was over within a second counts too', hears([(1, 'failed')]) == ['uhoh'] and hears([(1, 'done')]) == ['ding'])
+check('Stop all is silent', hears([(1, 'done'), (2, 'downloading')], [(1, 'done'), (2, 'stopped')]) == ['', ''])
+check('rows from last time are silent, and so is clearing the list', hears([(1, 'stopped'), (2, 'failed')], [], first=[(1, 'stopped'), (2, 'failed')]) == ['', ''])
+check('tried again: it counts again', hears([(1, 'waiting')], [(1, 'failed')], [], first=[(1, 'failed')]) == ['', 'uhoh', ''])
+for name in ('ding', 'uhoh', 'purr'):
+    head = (APP / 'sounds' / f'{name}.wav').read_bytes(); check(f'{name}.wav is a plain, small WAV', head[:4] == b'RIFF' and head[8:12] == b'WAVE' and head[20:22] == b'\1\0' and len(head) < 100_000)
+window.play_sound('no such sound'); check('a sound that is missing does no harm', True)
+
+def player(app):
+    js, api, q = app.js, app.api, app.api._queue; music = app.home / 'my # music ü'; music.mkdir()
+    played = []; window.play_sound = played.append
+    def song(n, name, ending, kind='mp3', seconds=4):
+        path = music / f'{name}.{ending}'
+        ffmpeg('-f', 'lavfi', '-i', f'sine=f=110:d={seconds}', '-f', 'lavfi', '-i', f'anoisesrc=d={seconds}:a=.3', '-filter_complex', '[0][1]amix', '-ar', '48000', path)
+        return Item(n, 'https://x/' + name, kind, '', str(music), name, state='done', fetched=True, path=str(path), size=path.stat().st_size)
+    broken = music / 'broken.mp3'; broken.write_bytes(b'nothing' * 99)
+    q._items[:] = [song(901, 'one', 'mp3'), Item(902, 'https://x/film', 'mp4', '', str(music), 'A film', state='done', path=str(music / 'one.mp3')), song(903, 'two', 'opus', 'audio', 2), song(904, 'three', 'wav', 'wav', 2),
+                   Item(905, 'https://x/b', 'mp3', '', str(music), 'broken', state='done', path=str(broken)), Item(906, 'https://x/g', 'mp3', '', str(music), 'gone', state='done', path=str(music / 'gone.mp3')), Item(907, 'https://x/w', 'mp3', '', str(music), 'still coming')]
+    q._items.pop(); js('refresh()'); app.until("document.querySelectorAll('#list li').length==6"); ear = lambda n: f'#list li:nth-child({n}) .hear'
+    visible = lambda s: js("s=>getComputedStyle(document.querySelector(s)).visibility=='visible'", s); at = lambda: js('tape.currentTime')
+    check('songs have a play button, a film does not', [visible(ear(n)) for n in range(1, 7)] == [True, False, True, True, True, True])
+    check('nothing to see of the player yet', not app.seen('#player'))
+    before = js(BOXES); app.click(ear(1)); app.until('tape.currentTime>.3'); check('a click plays it, and nothing in the window moves', app.seen('#player') and js(BOXES) == before, js(BOXES))
+    check('with its name, and the button of its row says pause', app.text('#song') == 'one' and js("document.querySelector('#list li').classList.contains('on')") and js("document.querySelector('#list li .hear').dataset.tip") == 'Pause')
+    app.until("caps.some(c=>c>.3)"); check('the bars follow the real sound', js("!!tape.heard && Math.max(...levels)>60"))
+    app.shot('player.png'); app.click('#turn'); app.wait(300); t = at(); app.wait(400); check('pause', at() == t and js("$('turn').dataset.tip") == 'Play' and js("$('player').hidden") is False)
+    app.wait(1800); check('then the bars come down, and nothing runs any more', js('dancing===0 && caps.every(c=>c===0)'), js('caps'))
+    box = js("(()=>{const r=$('seek').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height/2]})()"); app.click(tuple(box)); check('a click on the line goes there', 1.6 < at() < 2.4, at())
+    app.click(ear(1)); app.until('!tape.paused'); check('the button of the row goes on too', at() >= 1.6)
+    api.remove(901); js('refresh()'); app.wait(300); check('it goes on when its row is taken off the list', not js('tape.paused') and app.text('#song') == 'one')
+    app.until('tape.ended||tape.paused', seconds=9); app.wait(200); check('and stops at its end', js('tape.paused') and app.text('#song') == 'one' and at() == 0, at())
+    app.click(ear(2)); app.until('tape.currentTime>.2'); check('Opus plays too', app.text('#song') == 'two'); app.until("song.name==='three' && tape.currentTime>.1", 'the next song never came', 9); check('at its end the next song of the list follows', js("document.querySelector('#list li:nth-child(3)').classList.contains('on')"))
+    app.click('#past'); app.wait(200); check('the history opens, the music goes on', js('bookOpen()&&!tape.paused') and app.seen('#player')); app.click('#past')
+    app.until("song.name!=='three' || $('player').hidden", seconds=9); app.wait(400); check('a file that is no song closes the player and says why', not app.seen('#player') and "can't be played" in app.text('#status'), app.text('#status'))
+    app.click(ear(5)); app.wait(500); check('one that is gone too', not app.seen('#player') and "isn't there anymore" in app.text('#status'), app.text('#status'))
+    app.click(ear(2)); app.until('tape.currentTime>.1'); app.click('#hide'); app.wait(200); check('the cross closes it and lets go of the file', not app.seen('#player') and js("tape.paused && !tape.getAttribute('src') && dancing===0 && !$('mascot').classList.contains('nods')"))
+
+    print('--- its place, in every theme')
+    js("song={id:903,name:'A very long name of a song that will definitely not fit on one single line'}; $('song').textContent=song.name; $('player').hidden=false; 0")
+    for w, h in ((520, 570), (460, 460), (460, 520), (500, 560), (640, 700), (1920, 1040), (1500, 460)):
+        app.size(w, h); wrong = []
+        for t in window.THEMES:
+            js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); app.settle(); wrong += [f'{t}: {x}' for x in js(ROOM)]
+            if (w, h) in ((520, 570), (460, 460)): app.shot(f'player_{t}_{w}.png')
+        check(f'{w}x{h}: it covers nothing and shows everything', not wrong, wrong[:6])
+    js("showTheme('deck'); closePlayer(); 0"); app.size(520, 570)
+
+    print('--- searching in the window')
+    picture = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; seen, hold = [], [.3]
+    def find(words): seen.append(words); time.sleep(hold[0]); return dict(rows=[dict(url=f'https://www.youtube.com/watch?v=abcdefghi-{n}', name=f'{words} {n} <i>', by='Channel', site='YouTube', length=[59, 185, 3725, 9, 10][n], picture=picture if n else 'https://127.0.0.1:9/no.jpg') for n in range(5)] if words != 'nothing' else [], error='')
+    api.search = find; app.fill('#url', 'around the world'); before = js(BOXES); app.press('Enter'); app.wait(100)
+    check('words and Enter: it shows that it is looking', app.seen('#found .soon') == 5 and js(BOXES) == before); app.until("document.querySelectorAll('#found button:not(.soon)').length==5")
+    check('five results, with where they are from and how long', js("document.querySelector('#found b').textContent") == 'around the world 0 <i>' and js("document.querySelector('#found small').textContent") == 'YouTube \u00b7 Channel' and js("[...document.querySelectorAll('#found .pic i')].map(e=>e.textContent)") == ['0:59', '3:05', '1:02:05', '0:09', '0:10'] and seen == ['around the world'], seen)
+    app.wait(300); check('a picture that does not come leaves no broken sign', app.seen('#found img') == 4); app.shot('found.png'); n = len(q._items)
+    app.click('#found button:nth-child(2)'); check('a click only puts its link in the box', js("$('url').value") == 'https://www.youtube.com/watch?v=abcdefghi-1' and js("$('url').classList.contains('ready')") and not app.seen('#found') and len(q._items) == n and 'around the world 1' in app.text('#status'), app.text('#status'))
+    app.fill('#url', 'cat'); app.click('#go'); app.until("document.querySelectorAll('#found button:not(.soon)').length==5"); app.press('ArrowDown'); app.press('ArrowDown'); app.press('Enter'); check('the Download button searches too, and the keys pick one', js("$('url').value").endswith('-1') and not app.seen('#found'), js("$('url').value"))
+    app.fill('#url', 'cat'); app.press('Enter'); app.wait(500); app.press('Escape'); check('Escape closes it', not app.seen('#found') and js("document.activeElement.id") == 'url')
+    app.press('Enter'); app.wait(50); app.fill('#url', 'other words'); app.wait(600); check('an answer that comes after you typed on is left alone', not app.seen('#found'))
+    app.fill('#url', 'nothing'); app.press('Enter'); app.wait(600); check('nothing found: says so', not app.seen('#found') and app.text('#status').startswith('Nothing found'), app.text('#status'))
+    api.search = types.MethodType(window.Api.search, api); app.fill('#url', 'no internet')
+    def fail(*a, **k): raise OSError('getaddrinfo failed')
+    downloader.yt_dlp.YoutubeDL.extract_info = fail; app.press('Enter'); app.wait(400); check('no internet: says so', "can't be reached" in app.text('#status'), app.text('#status'))
+    downloader.yt_dlp.YoutubeDL.extract_info = usual; api.search = lambda words: seen.append('NO') or dict(rows=[], error='')
+    app.fill('#url', 'youtube.com/watch?v=abc'); app.press('Enter'); app.wait(200); check('a link without https is not searched for', seen[-1] != 'NO' and 'https://' in app.text('#status'), app.text('#status'))
+    app.fill('#url', ''); api.search = find; hold[0] = 0; wrong = []
+    for w, h in ((520, 570), (460, 460)):
+        app.size(w, h)
+        for t in window.THEMES:
+            js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); js("search('A very long title that does not fit on a single line, whatever you do with it')"); app.until("document.querySelectorAll('#found button:not(.soon)').length==5")
+            wrong += [f'{t} {w}: {x}' for x in js("(()=>{const out=[],f=$('found').getBoundingClientRect(),u=$('url').getBoundingClientRect();if(f.left<0||f.right>innerWidth||f.bottom>innerHeight||f.top<u.bottom)out.push('outside');for(const b of document.querySelectorAll('#found button')){const r=b.getBoundingClientRect();if(r.right>f.right||r.bottom>f.bottom)out.push('sticks out')}return out})()")]; app.shot(f'found_{t}_{w}.png')
+    check('the results fit into the smallest window in every theme', not wrong, wrong[:5]); js("closeFound(); showTheme('deck'); 0"); app.size(520, 570)
+
+    print('--- the sounds in the window')
+    played.clear(); app.wait(1200); check('silent so far', not played, played)
+    app.click('#mascot'); app.click('#mascot'); app.wait(100); check('petting the cat: it purrs, and not twice at once', played == ['purr'], played)
+    app.click('#hush'); app.until("$('hush').classList.contains('off')"); check('the speaker switches them off, and remembers it', json.loads(app.settings.read_text())['sounds'] is False and js("$('hush').dataset.tip") == 'Sounds are off' and played == ['purr'], played)
+    api._purring = 0; app.click('#mascot'); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', played == ['purr'], played)
+    app.click('#hush'); app.until("!$('hush').classList.contains('off')"); check('on again: a ding tells you', played == ['purr', 'ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
+    q._items.append(Item(951, 'https://x/g', 'mp3', '', str(music), 'g', state='failed', error='x')); app.wait(1300); check('a download that fails: uh-oh', played[2:] == ['uhoh'], played)
+    check('no trouble on the way', not app.errors(), app.errors()); print(sum(results), 'of', len(results), 'passed', flush=True)
+
+BOXES = "[...document.querySelectorAll('main > fieldset, main button.b, #bar, #status, #mascot, #list li, #list .name, #list .state')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round).join()})"
+ROOM = """(()=>{placePlayer(); const out=[],r=e=>(typeof e=='string'?document.querySelector(e):e).getBoundingClientRect(),p=r('#player');
+  for(const o of ['#status','#bar','#queue','#go','#update','#open','#mascot','#ver']){const q=r(o);if(p.left<q.right-.5&&q.left<p.right-.5&&p.top<q.bottom-.5&&q.top<p.bottom-.5)out.push('covers '+o)}
+  if(p.height<16||p.left<0||p.right>innerWidth||p.bottom>innerHeight)out.push('no room: '+Math.round(p.height));
+  for(const e of $('player').querySelectorAll('button,#song,#seek,time,canvas')){const q=r(e);if(q.width<9||q.left<p.left||q.right>p.right||q.top<p.top-1||q.bottom>p.bottom+1)out.push((e.id||e.tagName)+' '+Math.round(q.width)+'x'+Math.round(q.height))}
+  if(r('#song').width<60)out.push('no room for the name'); return out})()"""
+
+if __name__ == '__main__':
+    from realapp import App
+    if os.name == 'nt' and not os.environ.get('MAGICKAT_HIDDEN'): import hidden; code, out, _ = hidden.run([__file__], 600); print(out); sys.exit(code)
+    App('jukebox').run(player)
+    sys.exit(0 if all(results) else 1)

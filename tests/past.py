@@ -158,7 +158,7 @@ else:
         pg.click('#back'); check('Back', not open_() and pg.is_visible('#queue') and pg.evaluate("document.activeElement.id") == 'url'); pg.click('#past'); wait(); check('it opens where it was', pg.get_attribute('[data-page=achievements]', 'aria-selected') == 'true'); pg.keyboard.press('Escape'); check('Escape closes it', not open_())
         paste = "t=>{const d=new DataTransfer(); d.setData('text',t); document.activeElement.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))}"
         pg.click('#past'); pg.click('[data-page=history]'); wait(); pg.evaluate(paste, 'cats'); check('words that are pasted are for the search', open_()); pg.evaluate(paste, ' https://youtu.be/abc\n'); check('a link that is pasted goes to the link box', not open_() and pg.input_value('#url') == 'https://youtu.be/abc' and pg.get_attribute('#url', 'class') == 'ready'); pg.fill('#url', '')
-        pg.click('#past'); wait(); pg.click('#go'); wait(100); check('Download goes back as well', not open_() and pg.inner_text('#status') == 'Paste a link first.')
+        pg.click('#past'); wait(); pg.click('#go'); wait(100); check('Download goes back as well', not open_() and pg.inner_text('#status') == 'Paste a link or type a name first.')
         head = lambda: pg.locator('#mascot .head').bounding_box()['width']
         smiling = lambda: pg.evaluate("[...document.querySelectorAll('#mascot .face')].findIndex(f=>f.style.display!='none')")
         for _ in range(9): pg.click('#mascot')

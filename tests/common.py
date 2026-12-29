@@ -22,9 +22,10 @@ def ffmpeg(*args):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *args[:-1], '-threads', '2', args[-1]], check=True)
 
 def browser(p):
+    args = ['--allow-file-access-from-files']  # as pywebview starts WebView2
     for name in ('google-chrome', 'chromium', 'chromium-browser'):
-        if shutil.which(name): return p.chromium.launch(executable_path=shutil.which(name))
-    return p.chromium.launch()
+        if shutil.which(name): return p.chromium.launch(executable_path=shutil.which(name), args=args)
+    return p.chromium.launch(args=args)
 
 def make_site():
     """The made-up website: test patterns and beeps, made here so that no videos sit in the repository."""

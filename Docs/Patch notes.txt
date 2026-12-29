@@ -1,5 +1,14 @@
 MAGICKAT DOWNLOADER - PATCH NOTES
 Newest first.
 
+1.1 - 29 December 2026
+Added
+- Search by name. Type a song or a video in the link box and press Enter. Pick
+  one of the five results from YouTube, then download it as always.
+- A small player. Finished songs have a play button in the list. The song plays
+  beside the cat, and the next one follows.
+- Sounds: a ding when everything is done, an uh-oh if something failed, and a
+  purr when you pet the cat. The speaker at the top switches them off.
+
 1.0 - 28 December 2026
 The first release.

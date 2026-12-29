@@ -27,7 +27,7 @@ import recovery
 import taskbar
 import updater
 import history
-from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, DownloadQueue
+from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, DownloadQueue, explain, search
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger",
@@ -37,6 +37,7 @@ SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
 ICON = HERE / "logo.ico"
 NAME = "Magickat Downloader"
+PURR = 3.6  # seconds that sounds/purr.wav takes
 SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
 DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene")
 # What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
@@ -66,6 +67,7 @@ class Api:
         self._lock = threading.Lock()  # so nothing can join the queue while an update begins
         self._updating = False
         self._step = ""        # what the update is doing
+        self._purring = 0      # until when the cat still purrs
         self._turns = 0        # how often something changed that isn't in the queue
         self._reopen = False   # start the app again once the window is gone
         self._greeted = False
@@ -73,6 +75,15 @@ class Api:
         manifest = updater.installed()
         self._version, self._compared = updater.shown(manifest), manifest["version"]
         self._channel = updater.channel()
+
+    # ---- search ----
+
+    def search(self, words):
+        """{"rows": what was found, "error": "" or why nothing could be asked}"""
+        try:
+            return {"rows": search(words), "error": ""}
+        except Exception as error:
+            return {"rows": [], "error": explain(str(error))}
 
     # ---- queue ----
 
@@ -130,7 +141,7 @@ class Api:
         if state["revision"] == seen:
             return {"same": True, "revision": seen}
         return {**state, "updating": self._updating, "step": self._step, "version": self._version,
-                "test": bool(self._channel), "kept": self._safe, "past": past, "earned": earned}
+                "test": bool(self._channel), "kept": self._safe, "quiet": not self._loud(), "past": past, "earned": earned}
 
     def _greet(self):
         """What there is to say when the app opens. Only one message fits, so they are joined."""
@@ -198,7 +209,29 @@ class Api:
 
     def pet(self):
         """True if this one earned the achievement."""
+        if time.monotonic() > self._purring:  # a purr that is still going on isn't started over
+            self._purring = time.monotonic() + PURR
+            self._sound("purr")
         return self._history.pet()
+
+    # ---- sounds ----
+
+    def _loud(self):
+        return self._settings().get("sounds", True) is not False
+
+    def set_sounds(self, on):
+        self._remember(sounds=bool(on))
+        self._turns += 1
+        self._sound("ding")  # so that you know what you switched on
+
+    def _sound(self, name):
+        if self._loud():
+            play_sound(name)
+
+    def song(self, item_id):
+        """The address of a finished song for the player in the window, or "" (and a message) if it is gone."""
+        path = self._saved(item_id)
+        return Path(os.path.abspath(path)).as_uri() if path else ""
 
     # ---- the list for next time ----
 
@@ -234,11 +267,12 @@ class Api:
         return self._safe
 
     def _watch(self):
-        """Looks after queue.json and the taskbar button, also while the window is minimized."""
+        """Looks after queue.json, the taskbar button and the sounds, also while the window is minimized."""
         handle = self._window.native.Handle.ToInt64()
         kept, written, shown = None, 0, ("off", 0)
         busy = alarm = False
         before = bad = 0  # rows that were finished, and failed, when this run of downloads began
+        bell = Bell(self._queue.snapshot()["items"])
         while True:
             time.sleep(1)
             state, was_busy = self._queue.snapshot(), busy
@@ -249,6 +283,8 @@ class Api:
             if was_busy and not busy:
                 taskbar.flash(handle)
                 alarm = failed > bad
+            if sound := bell.hear(rows):
+                self._sound(sound)
             before, bad = (min(before, finished), min(bad, failed)) if busy else (finished, failed)
             alarm = alarm and not busy and not in_front(handle)  # red until someone looks
             look = ("search", 0) if self._updating else ("error", 100) if alarm else run_share(rows, before)
@@ -468,6 +504,37 @@ def run_share(rows, before):
     if now is None and not finished:
         return "search", 0
     return "run", (finished * 100 + (now or 0)) // (finished + len(left))
+
+
+class Bell:
+    """One sound for a whole run of downloads, however long the list is."""
+
+    def __init__(self, rows):
+        self.over, self.heard = self.ended(rows), set()
+
+    @staticmethod
+    def ended(rows):
+        return {row["id"]: row["state"] for row in rows if row["state"] not in UNFINISHED}
+
+    def hear(self, rows):
+        """The rows as they are now. Returns the sound to play, or "" if there is none."""
+        was, self.over = self.over, self.ended(rows)
+        self.heard |= {state for row_id, state in self.over.items() if was.get(row_id) != state}
+        if len(self.over) < len(rows) or not self.heard:
+            return ""
+        heard, self.heard = self.heard, set()
+        return "uhoh" if "failed" in heard else "" if "stopped" in heard else "ding"  # whoever presses Stop knows that it stopped
+
+
+def play_sound(name):
+    """Windows plays it, not the page, so it also comes on time from a minimized window."""
+    if os.name != "nt":
+        return
+    try:
+        import winsound
+        winsound.PlaySound(str(HERE / "sounds" / f"{name}.wav"), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+    except (ImportError, RuntimeError):
+        pass  # a PC without speakers
 
 
 def in_front(handle):

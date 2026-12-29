@@ -274,7 +274,7 @@ with sync_playwright() as p:
     check('green for links, not for anything else', list(seen.values())==[True]*3+[False]*7, seen)
     pg.fill('#url',f'{B}/clip.mp4'); pg.press('#url','Enter'); pg.wait_for_timeout(300); check('and off again once it is added', pg.input_value('#url')=='' and not pg.evaluate("document.getElementById('url').classList.contains('ready')")); idle(); pg.click('#clear')
     # bad input
-    add('hello'); check('non-link refused and kept in box', pg.input_value('#url')=='hello' and 'full link' in status(), status())
+    add('hello.com/x'); check('half a link refused and kept in box', pg.input_value('#url')=='hello.com/x' and 'full link' in status(), status())
     # saving only a part, and GIFs
     sent_=[]; real_add=api._queue.add; api._queue.add=lambda links,kind,quality,folder,cover,start,end: sent_.append((links[0][0],kind,quality,start,end))
     times=lambda: (pg.input_value('#from'),pg.input_value('#upto'),pg.inner_text('#length')); lit_=lambda: 'on' in (pg.get_attribute('#cut','class') or ''); here_=lambda: pg.evaluate("[...document.querySelectorAll('#trim .here')].map(e=>e.id).join()")

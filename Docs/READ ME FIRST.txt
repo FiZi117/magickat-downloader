@@ -20,8 +20,9 @@ such as yt-dlp, which does the downloading.
 Two shortcuts: one on your Desktop, a spare one in this folder.
 
 USE
-Paste a link, pick Video or Audio, press Enter. Not sure about a file type?
-Click the question mark. If downloads stop working, click "Update".
+Paste a link or type a name, pick Video or Audio, press Enter. Not sure about
+a file type? Click the question mark. If downloads stop working, click
+"Update".
 
 REMOVE
 Close the app and double-click uninstall.bat. It asks what to remove:

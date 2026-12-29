@@ -72,6 +72,23 @@
   #trim .foot #trimok { background: var(--pop-main); border-color: var(--pop-main); color: var(--pop-on); }
   #trim .foot #trimok:hover { background: color-mix(in srgb, var(--pop-main) 82%, #000); }
   #trim button:focus-visible { outline: 2px solid var(--pop-main); outline-offset: 1px; }
+  /* what a search found: it hangs below the link box */
+  #found { position: fixed; z-index: 11; padding: 4px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
+          box-shadow: 0 6px 22px #0007; font: 12px/16px "Segoe UI", "Open Sans", sans-serif; }
+  #found[hidden] { display: none; }
+  #found button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 4px 6px; border-radius: 5px; }
+  #found button:hover, #found button:focus { background: var(--pop-over); }
+  #found button:focus-visible { outline: 2px solid var(--pop-main); outline-offset: -2px; }
+  #found .pic { position: relative; flex: none; width: 68px; height: 38px; border-radius: 3px; overflow: hidden; background: var(--pop-rule); }
+  #found .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #found .pic i { position: absolute; right: 2px; bottom: 2px; padding: 0 3px; border-radius: 2px; background: #000; color: #fff; font: 10px/13px "Segoe UI", "Open Sans", sans-serif; }
+  #found .words { flex: 1; min-width: 0; }
+  #found :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #found small { font-size: 11px; color: var(--pop-soft); }
+  #found .soon { animation: soon .8s ease-in-out infinite alternate; }  /* while it is asked */
+  #found .soon :is(b, small) { width: 65%; height: 10px; margin: 5px 0; border-radius: 3px; background: var(--pop-rule); }
+  #found .soon small { width: 35%; }
+  @keyframes soon { to { opacity: .5; } }
   /* a link is being dragged over the window: this is where it will land */
   #url.drop { outline: 2px dashed var(--hover); outline-offset: 1px; box-shadow: 0 0 12px 2px var(--hover); }
   label { display: flex; align-items: center; gap: 4px; margin-right: 3px; white-space: nowrap; }
@@ -111,6 +128,30 @@
   #about dd + dt { margin-top: 8px; }
   button.b { font: inherit; min-width: 75px; height: 23px; padding: 0 10px; border: 1px solid #003c74;
              border-radius: 3px; background: linear-gradient(#fff, #ecebe5 85%, #d6d0c5); }
+  /* the player: a little screen in the free room beside the cat, in the colours of the progress line */
+  main { position: relative; }
+  #player { position: absolute; z-index: 1; height: auto; padding: 0 8px; display: flex; align-items: center; gap: 9px; white-space: normal; font: 11px/15px "Segoe UI", "Open Sans", sans-serif; }
+  #player[hidden] { display: none; }
+  #player button { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid; border-radius: 50%; }
+  #player button svg { width: 12px; height: 12px; fill: currentColor; pointer-events: none; }
+  #player button:hover { background: color-mix(in srgb, var(--lit) 25%, transparent); }
+  #player :is(button, input):focus-visible { outline: 1px solid var(--lit); outline-offset: 1px; }
+  #player #hide { width: 16px; height: 16px; margin-right: -3px; border: 0; font: 14px/16px Tahoma, "DejaVu Sans", sans-serif; }
+  #player .words { flex: 1; min-width: 0; }
+  #song { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+  #player .words > div + div { display: flex; align-items: center; gap: 7px; }
+  #player time { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .85; }
+  #seek { -webkit-appearance: none; flex: 1; min-width: 24px; height: 11px; background: linear-gradient(90deg, var(--lit) var(--at, 0%), var(--unlit) 0) 0 50% / 100% 3px no-repeat; cursor: pointer; }
+  #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 11px; border-radius: 2px; background: var(--lit); box-shadow: 0 0 5px var(--glow); }
+  #dance { flex: none; width: 118px; align-self: stretch; margin: 5px 0; }
+  /* one line, where there is only room for that */
+  #player.slim, #player.slim .words { gap: 7px; }
+  #player.slim .words { display: flex; align-items: center; }
+  #player.slim #song { flex: 1; font-size: 11px; }
+  #player.slim .words > div + div { flex: none; width: 74px; gap: 5px; }
+  #player.slim button { width: 17px; height: 17px; border: 0; }
+  #player.slim #dance { width: 52px; margin: 3px 0; }
+  #mascot.nods svg .cat { transition: none; transform: translateY(var(--nod, 0)); }  /* it likes the song */
   /* what can be clicked answers softly to the mouse; each theme picks its --hover colour */
   body { --hover: #316ac5; }
   button.b { transition: filter .15s, box-shadow .15s, background-color .15s, border-color .15s; }
@@ -205,7 +246,7 @@
   #queue { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   :is(#list, #pages) { flex: 1 1 0; min-height: 0; overflow-y: auto; list-style: none; background: #fff; color: #111;
           border: 1px solid #7f9db9; font-size: 11px; --ok: #1c7a12; --bad: #c0271a; }
-  #list:empty::after { content: "Paste a link and press Enter.\A You can keep adding more while it downloads.";
+  #list:empty::after { content: "Paste a link or type a name, then press Enter.\A You can keep adding more while it downloads.";
           white-space: pre; display: flex; height: 100%; align-items: center; justify-content: center;
           text-align: center; opacity: .65; line-height: 18px; }
   :is(#list, #pages) li { display: flex; align-items: center; gap: 6px; padding: 2px 3px 2px 7px; min-height: 23px;
@@ -226,6 +267,10 @@
   .icon { width: 18px; height: 18px; flex: none; border: 0; border-radius: 3px; background: none; color: inherit;
           font: 13px/18px Tahoma, "DejaVu Sans", sans-serif; }
   .icon:hover { background: #8886; }
+  .hear { visibility: hidden; }  /* its place stays free in every row, so that the columns are straight */
+  li.song .hear { visibility: visible; }
+  li.on .hear { color: var(--ok); }
+  .hear svg { display: block; margin: auto; width: 10px; height: 10px; fill: currentColor; pointer-events: none; }
   .retry, .show { display: none; }
   .retry:disabled { opacity: .4; }
   li.failed .retry, li.stopped .retry, li.saved .show { display: block; }
@@ -241,10 +286,13 @@
   #stop::before { content: "Stop all"; } #stop::after { content: "Start all"; }
 
   /* ---- history, stats and achievements: they take the place of the boxes above the progress line ---- */
-  #past { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid #7a8899; border-radius: 4px;
+  :is(#past, #hush) { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid #7a8899; border-radius: 4px;
           background: #fffffff0; color: #123; transition: box-shadow .12s, background-color .12s; }
-  #past svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-  #past:hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
+  :is(#past, #hush) svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  :is(#past, #hush):hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
+  #hush .no, #hush.off .yes { display: none; }
+  #hush.off .no { display: inline; }
+  #hush.off { color: #8a1c10; }
   #past.on { background: #2f7de0; border-color: #2f7de0; color: #fff; box-shadow: 0 0 8px 1px #2f7de0; }
   #past.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 5px #ffc21f;
           background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc21f 55%, #d98a00); }
@@ -349,6 +397,7 @@
 <body>
   <div class="title">
     <span class="pywebview-drag-region" id="topbar"><img src="logo.svg" alt="" width="24" height="24" style="margin-right:6px;pointer-events:none">Magickat Downloader</span>
+    <button id="hush"><svg width="15" height="15" viewBox="0 0 15 15"><path d="M1.5 5.5v4h2.4L7.5 12.4V2.6L3.9 5.5Z"/><path class="yes" d="M9.6 5.4a3 3 0 0 1 0 4.2M11.4 3.4a5.8 5.8 0 0 1 0 8.2"/><path class="no" d="m9.8 5.4 4 4.2M13.8 5.4l-4 4.2"/></svg></button>
     <button id="past" aria-label="History, stats and achievements" aria-expanded="false" aria-controls="book" data-tip="History, stats and achievements"><svg width="15" height="15" viewBox="0 0 15 15"><path d="M2.3 5.2A5.7 5.7 0 1 1 1.8 8M2 2v3.3h3.3M7.5 4.5v3.2l2.2 1.5"/></svg></button>
     <button class="theme-btn" id="themes">Theme &#9662;</button>
     <button class="cap" id="min" aria-label="Minimize" data-tip="Minimize"><svg width="11" height="11" viewBox="0 0 11 11"><path d="M1.5 8.5h8" stroke-width="1.8"/></svg></button>
@@ -379,7 +428,7 @@
   <main>
     <fieldset>
       <legend>Video or playlist link</legend>
-      <div class="row"><input type="text" id="url" placeholder="Paste a link here (Ctrl+V), then press Enter" autocomplete="off" spellcheck="false" autofocus>
+      <div class="row"><input type="text" id="url" placeholder="Paste a link or type a name, then press Enter" autocomplete="off" spellcheck="false" autofocus>
         <button id="cut" aria-label="Save only a part" aria-expanded="false" aria-controls="trim"><svg width="15" height="15" viewBox="0 0 15 15"><circle cx="3.6" cy="3.7" r="2.1"/><circle cx="3.6" cy="11.3" r="2.1"/><path d="M5.4 4.9 13 11.4M5.4 10.1 13 3.6"/></svg></button></div>
     </fieldset>
     <fieldset>
@@ -452,6 +501,12 @@
     </fieldset>
     <div class="bar" id="bar" role="progressbar" aria-label="Progress"><span>[</span><i></i><b></b><i></i><span></span></div>
     <div id="status">Ready</div>
+    <div class="bar" id="player" role="group" aria-label="Player" hidden>
+      <button id="turn"></button>
+      <div class="words"><div id="song"></div><div><input type="range" id="seek" min="0" step="any" value="0" aria-label="Place in the song"><time></time></div></div>
+      <canvas id="dance" aria-hidden="true"></canvas>
+      <button id="hide" aria-label="Close the player" data-tip="Close the player">&times;</button>
+    </div>
     <div class="row actions">
       <div id="brand"><div id="mascot">
         <!-- the same cat as logo.svg, drawn here so that it can change colour while something is running -->
@@ -532,6 +587,7 @@
       <button id="trimok">OK</button>
     </div>
   </div>
+  <div id="found" role="group" aria-label="What YouTube found" hidden></div>
   <div id="toast" role="status" hidden></div>
   <div id="about" role="note" hidden><dl id="aboutvideo">
     <dt>MP4</dt><dd>Plays on almost any device or app. Pick this one if you're not sure.</dd>
@@ -634,6 +690,7 @@
     if (name === "lime") document.querySelector("main").insertBefore($("brand"), $("status"));
     else document.querySelector(".actions").prepend($("brand"));
     items.forEach(b => b.setAttribute("aria-checked", b.dataset.theme === name));
+    placePlayer();
   }
   showTheme("deck");
   $("themes").onclick = e => { e.stopPropagation(); if (menu === $("menu")) closeMenu(); else openMenu($("menu"), $("themes")); };
@@ -919,7 +976,8 @@
     closeBook();
     const text = $("url").value;
     const links = text.split(/\s+/).filter(Boolean);
-    if (!links.length) { flash("Paste a link first."); return; }
+    if (!links.length) { flash("Paste a link or type a name first."); return; }
+    if (!links.some(link => isLink(link) || /^[\w-]+(\.[\w-]+)+\//.test(link))) { search(text.trim()); return; }  // words, not a link
     if (isGif() && !part.set && links.some(isLink)) { openTrim("box", start); return; }  // GIF was still picked from last time
     const kind = $(audio() ? "sound" : "type").value;
     const quality = $(audio() ? "rate" : "quality").value;
@@ -948,10 +1006,73 @@
     const words = $("url").value.split(/\s+/).filter(Boolean);
     $("url").classList.toggle("ready", words.length > 0 && words.every(isLink));
   }
-  $("url").addEventListener("input", checkLink);
+
+  // ---- searching ----
+  // Words instead of a link: the first five videos YouTube has for them. A click only puts one into the link box, like a link that is dropped.
+  let asked = 0;  // a number for every search, so that an answer that comes too late is left alone
+  function closeFound() { asked++; $("found").hidden = true; }
+  function placeFound() {
+    const box = $("url").getBoundingClientRect(), right = $("cut").getBoundingClientRect().right;
+    Object.assign($("found").style, { left: box.left + "px", top: box.bottom + 5 + "px", width: right - box.left + "px" });
+  }
+  function foundRow(picture, name, by, length) {
+    const pic = make("span", "pic");
+    if (picture) {
+      const img = make("img");
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.remove();
+      img.src = picture;
+      pic.append(img, make("i", "", length));
+    }
+    return make("button", "", pic, make("span", "words", make("b", "", name), make("small", "", by)));
+  }
+  async function search(words) {
+    const turn = ++asked;
+    $("found").replaceChildren(...Array.from({ length: 5 }, () => { const row = foundRow("", "", "", ""); row.className = "soon"; row.tabIndex = -1; return row; }));
+    $("found").hidden = false;
+    placeFound();
+    $("url").focus();  // from there the arrow keys go into the list
+    const { rows, error } = await api().search(words);
+    if (turn !== asked) return;
+    if (!rows.length) {
+      closeFound();
+      flash(error || "Nothing found for that. Try other words, or paste a link.");
+      return;
+    }
+    $("found").replaceChildren(...rows.map(one => {
+      const row = foundRow(one.picture, one.name, one.site + (one.by ? " \u00B7 " + one.by : ""), timeText(one.length));
+      row.onclick = () => {
+        closeFound();
+        $("url").value = one.url;
+        checkLink();
+        $("url").focus();
+        flash("Press Enter or click Download to save \u201C" + brief(one.name, 60) + "\u201D.", true);
+      };
+      return row;
+    }));
+  }
+  $("found").onkeydown = e => {
+    const all = [...$("found").children], at = all.indexOf(document.activeElement), to = { ArrowDown: at + 1, ArrowUp: at - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    (to < 0 ? $("url") : all[to % all.length]).focus();
+  };
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#found, .edge")) closeFound(); }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || $("found").hidden) return;
+    closeFound();
+    $("url").focus();
+  });
+  addEventListener("resize", () => { if (!$("found").hidden) placeFound(); });
+
+  $("url").addEventListener("input", () => { checkLink(); closeFound(); });
   $("go").onclick = start;
   // preventDefault: otherwise the same Enter press also clicks the button in the question box.
-  $("url").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); start(); } };
+  $("url").onkeydown = e => {
+    if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) start(); }
+    if (e.key === "ArrowDown" && !$("found").hidden) { e.preventDefault(); $("found").firstChild.focus(); }
+  };
   $("askbuttons").addEventListener("keydown", e => { if (e.repeat) e.preventDefault(); });
   // Several links copied as separate lines would otherwise be glued together.
   $("url").addEventListener("paste", e => {
@@ -1027,13 +1148,14 @@
     const name = document.createElement("span");
     li.firstChild.append(name);
     name.onkeydown = e => { if (e.key === "Enter") play(id); };
-    for (const [cls, symbol] of [["retry", "\u21BB"], ["show", ""], ["x", "\u00D7"]]) {
+    for (const [cls, symbol] of [["hear", ""], ["retry", "\u21BB"], ["show", ""], ["x", "\u00D7"]]) {
       const b = document.createElement("button");
       b.className = "icon " + cls;
       b.textContent = symbol;
       li.append(b);
     }
     li.querySelector(".retry").onclick = async e => { e.stopPropagation(); selected = null; await api().retry(id); refresh(); };
+    li.querySelector(".hear").onclick = e => { e.stopPropagation(); hear(id); };
     const show = li.querySelector(".show");
     show.innerHTML = FOLDER;
     show.dataset.tip = "Show it in its folder";
@@ -1105,7 +1227,7 @@
     if (full()) box.classList.add("long");
     if (full()) box.dataset.tip = box.textContent; else delete box.dataset.tip;
   }
-  $("theme").addEventListener("load", fitStatus);
+  $("theme").addEventListener("load", () => { fitStatus(); placePlayer(); });
 
   // ---- the progress line: [\u2588\u2588\u2588\u2588\u2592\u2591\u2591\u2591\u2591]  47% / ----
   const bar = { mode: "rest", goal: 0, shown: 0, beat: 0, cells: 20 };
@@ -1201,7 +1323,157 @@
     bar.cells = Math.max(8, Math.floor(room / wide + .01) - 9);  // 9: the brackets, the number and the spinner
     paintBar();
   }
-  new ResizeObserver(() => { fitBar(); fitStatus(); }).observe($("bar"));
+  new ResizeObserver(() => { fitBar(); fitStatus(); placePlayer(); }).observe($("bar"));
+
+  // ---- the player ----
+  // Plays the finished songs of the list, one after the other. Everything else belongs to the person's own player (double-click).
+  const PLAY = '<svg viewBox="0 0 12 12"><path d="M2.5 1v10L11 6Z"/></svg>', REST = '<svg viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
+  const tape = new Audio();
+  let song = { id: 0, name: "" };  // what is in the player. It goes on when its row is taken off the list.
+  function playSign(button, on, play) {
+    if (button.on === on) return;
+    button.on = on;
+    button.innerHTML = on ? REST : PLAY;
+    button.dataset.tip = on ? "Pause" : play;
+    button.setAttribute("aria-label", button.dataset.tip);
+  }
+  async function hear(id) {
+    listen();  // now, because only a click may switch it on
+    if (song.id === id) { turn(); return; }
+    const row = state.items.find(i => i.id === id);
+    if (!row) return;
+    const me = song = { id, name: row.name };
+    tape.pause();
+    const from = await api().song(id);
+    if (me !== song) return;  // another one was clicked meanwhile
+    if (!from) { closePlayer(); refresh(); return; }
+    tape.src = from;
+    write($("song"), me.name);
+    $("song").dataset.tip = brief(me.name, 150);
+    $("player").hidden = false;
+    placePlayer();
+    turn();
+  }
+  function turn() {
+    if (tape.paused) tape.play().catch(() => {}); else tape.pause();  // what can't be played says so itself, below
+  }
+  function closePlayer() {
+    song = { id: 0, name: "" };
+    tape.pause();
+    tape.removeAttribute("src");  // lets go of the file
+    tape.load();
+    $("player").hidden = true;
+    showTape();
+  }
+  function showTape() {
+    playSign($("turn"), !tape.paused, "Play");
+    draw();
+    runDance();
+  }
+  const place = t => (t = Math.floor(t || 0), t >= 3600 ? timeText(t) : Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"));
+  function showPlace() {
+    const long = isFinite(tape.duration) ? tape.duration : 0, slim = $("player").classList.contains("slim");
+    write($("player").querySelector("time"), place(tape.currentTime) + (slim ? "" : " / " + place(long)));
+    $("seek").max = long || 1;
+    $("seek").value = tape.currentTime;
+    $("seek").setAttribute("aria-valuetext", place(tape.currentTime));
+    $("seek").style.setProperty("--at", (long ? tape.currentTime / long * 100 : 0) + "%");
+  }
+  tape.onplay = tape.onpause = showTape;
+  tape.ontimeupdate = tape.ondurationchange = showPlace;
+  tape.onended = () => {
+    const songs = state.items.filter(i => i.song), next = songs[songs.findIndex(i => i.id === song.id) + 1];
+    if (next && songs.some(i => i.id === song.id)) hear(next.id); else { tape.currentTime = 0; showTape(); }
+  };
+  tape.onerror = () => {
+    if (!song.id) return;  // it was only closed
+    closePlayer();
+    flash("This song can't be played here. Double-click it to open it in your own player.");
+  };
+  $("turn").onclick = () => { listen(); turn(); };
+  $("hide").onclick = closePlayer;
+  $("seek").oninput = () => { tape.currentTime = $("seek").value; showPlace(); };
+  // It goes where the window is empty: between the status line and the buttons, right of the cat.
+  // Lime Share has its buttons on top, and Silver Blue one big round one, so there it is beside the cat, and left of that button.
+  function placePlayer() {
+    if ($("player").hidden) return;
+    const at = it => (typeof it === "string" ? $(it) : it).getBoundingClientRect(), main = document.querySelector("main"), row = document.querySelector(".actions"), home = at(main);
+    const above = at("go").top < at("status").top, round = !above && at("go").top < at("update").top - 10;
+    const left = (above ? at("ver") : at("mascot")).right + 9, right = round ? at("go").left - 8 : at("bar").right;
+    const high = above ? at("bar").bottom + 5 : round ? at(row).top + 2 : at("status").bottom, low = above ? at("status").top - 5 : at("update").top - (round ? 3 : 5);
+    const tall = Math.min(44, Math.floor(low - high));
+    Object.assign($("player").style, { left: left - home.left - main.clientLeft + "px", width: right - left + "px", height: tall + "px", top: (above ? Math.round((high + low - tall) / 2) : low - tall) - home.top - main.clientTop + "px" });
+    $("player").classList.toggle("slim", tall < 34);
+    showPlace();
+    dance();
+  }
+
+  // The bars beside the song. They only look at the sound, which goes to the speakers on its own way.
+  let ears = null, levels = null, dancing = 0, nod = 0, drum = 0;
+  const caps = new Array(20).fill(0), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  function listen() {
+    if (ears) { ears.context.resume(); return; }
+    try {
+      const context = new AudioContext();
+      ears = context.createAnalyser();
+      ears.fftSize = 2048;
+      ears.smoothingTimeConstant = .55;
+      levels = new Uint8Array(ears.frequencyBinCount);
+    } catch { ears = null; }
+  }
+  tape.onplaying = () => {
+    if (!ears || tape.heard) return;
+    try {
+      tape.heard = ears.context.createMediaStreamSource(tape.captureStream());
+      tape.heard.connect(ears);
+    } catch { ears = null; }  // then they dance to a beat of their own
+  };
+  tape.onemptied = () => { if (tape.heard) tape.heard.disconnect(); tape.heard = null; };
+  // How high each of n bars is, from 0 to 1: low notes left, high notes right.
+  function heights(n) {
+    if (tape.paused || calm.matches) return new Array(n).fill(0);
+    if (!ears || !tape.heard) return Array.from({ length: n }, (_, k) => .25 + .5 * Math.abs(Math.sin(tape.currentTime * (2 + k % 5 * .7) + k * 1.9)) * (1 - k / n / 2));
+    ears.getByteFrequencyData(levels);
+    const each = ears.context.sampleRate / ears.fftSize, edge = k => 45 * Math.pow(13000 / 45, k / n) / each;
+    return Array.from({ length: n }, (_, k) => {
+      const from = Math.floor(edge(k)), top = Math.max(...levels.subarray(from, Math.max(from + 1, Math.ceil(edge(k + 1)))));
+      return Math.max(0, Math.min(1, (top / 255 - .3 + k / n * .16) / .62));  // high notes are always softer
+    });
+  }
+  function dance() {
+    const page = $("dance"), size = Math.max(1, devicePixelRatio), wide = Math.round(page.clientWidth * size), tall = Math.round(page.clientHeight * size);
+    if (!wide || !tall) return;
+    if (page.width !== wide || page.height !== tall) { page.width = wide; page.height = tall; }
+    const pen = page.getContext("2d"), look = getComputedStyle($("player")), lit = look.getPropertyValue("--lit"), unlit = look.getPropertyValue("--unlit");
+    const now = heights($("player").classList.contains("slim") ? 10 : 20), step = wide / now.length, cell = 3 * size, cells = Math.floor(tall / cell);
+    pen.clearRect(0, 0, wide, tall);
+    now.forEach((height, k) => {
+      caps[k] = Math.max(height, caps[k] - .035);
+      const full = Math.round(height * cells), cap = Math.round(caps[k] * cells);
+      for (let y = 1; y <= cells; y++) {
+        const on = y <= full || y === cap;
+        pen.globalAlpha = on ? 1 : .35;
+        pen.fillStyle = on ? lit : unlit;
+        pen.fillRect(k * step, tall - y * cell + size, step - size, cell - size);
+      }
+    });
+    // The cat nods when the drum is louder than it was.
+    const low = Math.max(now[0], now[1], now[2]);
+    nod = low > drum + .12 ? 1 : nod * .72;
+    drum += (low - drum) * .25;
+    $("mascot").classList.toggle("nods", !tape.paused && !calm.matches && !$("mascot").classList.contains("out"));
+    $("mascot").style.setProperty("--nod", (nod * 20).toFixed(1) + "px");
+  }
+  // Only while there is something to see. After a pause it goes on until the last bar has come down.
+  function runDance() {
+    clearInterval(dancing);
+    dancing = document.hidden || $("player").hidden ? 0 : setInterval(() => {
+      dance();
+      if (tape.paused && !caps.some(cap => cap > 0)) { clearInterval(dancing); dancing = 0; }
+    }, 45);
+    if ($("player").hidden) $("mascot").classList.remove("nods");
+  }
+  document.addEventListener("visibilitychange", runDance);
 
   function inSight(li) {
     const row = li.getBoundingClientRect(), list = $("list").getBoundingClientRect();
@@ -1286,10 +1558,11 @@
       if (box.children[at] !== li) box.insertBefore(li, box.children[at] || null);
       seen.add(item.id);
       const movable = several && MOVABLE.includes(item.state);
-      const news = JSON.stringify(item) + state.updating + movable;
+      const on = !!item.song && song.id === item.id && !tape.paused;
+      const news = JSON.stringify(item) + state.updating + movable + on;
       if (li.shown === news) return;
       const active = item.state === "downloading" || item.state === "processing", [name, tag, mark] = li.children;
-      const looks = item.state + (active ? " active" : "") + (item.saved ? " saved" : "");
+      const looks = item.state + (active ? " active" : "") + (item.saved ? " saved" : "") + (item.song ? " song" : "") + (on ? " on" : "");
       if (li.className !== looks) {
         li.className = looks + (held && held.on && held.id === item.id ? " held" : "");
         const again = item.state === "stopped" ? "Download this one" : "Try again", away = active ? "Cancel" : "Remove";
@@ -1300,6 +1573,7 @@
           if (item.saved) name.firstChild.setAttribute(what, value); else name.firstChild.removeAttribute(what);
       }
       li.querySelector(".retry").disabled = state.updating;
+      if (item.song) playSign(li.querySelector(".hear"), on, "Play it here");
       write(name.firstChild, item.name);
       li.dataset.tip = brief(item.name, item.state === "failed" ? 90 : 150) + ((item.cut ? "\nOnly this part: " + item.cut : "") + (item.state === "failed" ? "\n" + item.error : item.saved ? "\nDouble-click to open" : "")) + (movable ? "\nDrag it to change the order" : "");
       write(tag, item.tag + (item.size ? " \u00B7 " + sizeText(item.size) : item.cut ? " \u00B7 " + item.cut.replace(" to ", "-") : ""));
@@ -1331,6 +1605,8 @@
     showStatus();
     write($("ver"), state.version ? "v" + state.version : "");
     $("ver").classList.toggle("test", !!state.test);
+    $("hush").classList.toggle("off", !!state.quiet);
+    $("hush").setAttribute("aria-label", $("hush").dataset.tip = state.quiet ? "Sounds are off" : "Sounds are on");
     freshTip();
   }
 
@@ -1640,6 +1916,7 @@
   $("toast").onclick = () => { clearTimeout(telling); telling = 0; openBook("achievements"); tell(); };
   document.addEventListener("visibilitychange", tell);
 
+  $("hush").onclick = async () => { await api().set_sounds(!!state.quiet); refresh(); };
   $("past").onclick = () => { if (bookOpen()) closeBook(); else openBook(); };
   $("back").onclick = closeBook;
   document.querySelectorAll("#tabs [data-page]").forEach(b => b.onclick = () => openBook(b.dataset.page));
