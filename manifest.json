@@ -79,6 +79,10 @@
    "size": 2905,
    "sha256": "622b32ed984d2f2129631cb051edff9f1073110409f2bcf1eb42bda57cce38fd"
   },
+  "sounds/alley.wav": {
+   "size": 64408,
+   "sha256": "48c13b7fefd092f3361628532eca0157077d10c6b7f30689eb39c668ce76e902"
+  },
   "sounds/ding.wav": {
    "size": 66194,
    "sha256": "1970650d6475db56633a3acae32959ff078984a216ee1a276308d72e4e9df926"
@@ -123,9 +127,17 @@
    "size": 79424,
    "sha256": "4c9ab46127a201fe2dbbbe69d36c5fab64b791fdfe983ed0bfebebb624378051"
   },
+  "sounds/streets.wav": {
+   "size": 66124,
+   "sha256": "1b83a5d87846496c5ab8c03ec445a0c2deabeb73c2f3f9b5fa021ba0929387d8"
+  },
   "sounds/uhoh.wav": {
    "size": 18786,
    "sha256": "58231cd0716c111e220b97728d6cb9425fdb37f3580769ffa7cc0e1838531205"
+  },
+  "sounds/valley.wav": {
+   "size": 82252,
+   "sha256": "237cea6e949cfc136bf8b8e29819917f74f247668b5d496341f66cec0a6046e6"
   },
   "sounds/whisper.wav": {
    "size": 66296,
@@ -200,16 +212,16 @@
    "sha256": "b0d620ea86cdb8ba78f2cd50c072f01ab59c4343732f2635f0385f244396211d"
   },
   "uninstall.bat": {
-   "size": 3690,
-   "sha256": "56dfe86bc91a73f1fe748183bf21507525c653f3ed2224aeaaa76966354cf476"
+   "size": 3711,
+   "sha256": "1cb6ec2881d259fe8d47708f80f116c6fe8dc02d9c562db01b3f3c57d9732f2e"
   },
   "updater.py": {
    "size": 15836,
    "sha256": "2f30bbc0c360665aa4c874eb3639700932a4d6e1d6c3bb8f4f46703aaf2180e9"
   },
   "window.py": {
-   "size": 33038,
-   "sha256": "fb27f5955ad67a8d592eb48a9c50a5ba76507de8b9dc0955ab96c5125ca90914"
+   "size": 33068,
+   "sha256": "cbec4c06b0bbce74f555024ea35cb684139f44d7b6eb6ad1a2d20d5101e35af9"
   }
  }
 }

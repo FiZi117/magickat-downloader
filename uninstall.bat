@@ -29,7 +29,7 @@ powershell -NoProfile -Command "if(Test-Path manifest.json){ foreach($f in (Get-
 if exist "Magickat Downloader.lnk" del /q "Magickat Downloader.lnk"
 for %%f in (app.py downloader.py taskbar.py shortcut.py history.py ui.html logo.svg logo.ico settings.json queue.json history.json setup.bat setup.ps1 window.py recovery.py updater.py requirements.txt manifest.json) do if exist "%%f" del /q "%%f"
 for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger portal cleargreen console scene) do if exist "themes\%%f.css" del /q "themes\%%f.css"
-for %%f in (ding uhoh purr mrrp mrp mrrow meh kssh laugh whisper psst knock faraway) do if exist "sounds\%%f.wav" del /q "sounds\%%f.wav"
+for %%f in (ding uhoh purr mrrp mrp mrrow meh kssh laugh whisper psst knock faraway streets alley valley) do if exist "sounds\%%f.wav" del /q "sounds\%%f.wav"
 for %%f in (de pt ru sr sr-latn ar meow) do if exist "languages\%%f.json" del /q "languages\%%f.json"
 if exist "Docs\READ ME FIRST.txt" del /q "Docs\READ ME FIRST.txt"
 if exist "Docs\Patch notes.txt" del /q "Docs\Patch notes.txt"

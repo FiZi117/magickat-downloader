@@ -50,7 +50,7 @@ LANGUAGES = ("en", "de", "pt", "ru", "sr", "sr-latn", "ar", "meow")  # each has 
 # The settings page: what each setting is at first, and what it can be.
 OPTIONS = {"sounds": (True, (True, False)), "volume": (70, range(101)), "keep_queue": (True, (True, False)), "limit": (0, (0, 10, 5, 2, 1)),
            "schizo": (False, (True, False)), "language": ("en", LANGUAGES)}
-NOISES = ("whisper", "psst", "knock", "faraway")
+NOISES = ("whisper", "psst", "knock", "faraway", "streets", "alley", "valley")
 # What Windows calls each edge of a window.
 EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
 
