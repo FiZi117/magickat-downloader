@@ -4,8 +4,8 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1095,
-   "sha256": "0320d9d93d563a601c3de010c666865d1108c33c30ec19a61fdd847b3b38cb22"
+   "size": 1105,
+   "sha256": "c48f7d159e86dba91d95111b7aed848944a4f342d71012c0ffab40df8b0fc2e1"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 1753,
@@ -79,10 +79,6 @@
    "size": 2905,
    "sha256": "622b32ed984d2f2129631cb051edff9f1073110409f2bcf1eb42bda57cce38fd"
   },
-  "sounds/creak.wav": {
-   "size": 71706,
-   "sha256": "6312a7ee4b622c0e798049cd9262295d378b6fe9bf6e9617b12904b43c72e4ea"
-  },
   "sounds/ding.wav": {
    "size": 66194,
    "sha256": "1970650d6475db56633a3acae32959ff078984a216ee1a276308d72e4e9df926"
@@ -95,9 +91,33 @@
    "size": 55170,
    "sha256": "76c073ce1af3ff91f6595775abc0e1ca1af69ddd662dda5a60dc03770af4a433"
   },
+  "sounds/kssh.wav": {
+   "size": 59138,
+   "sha256": "415f8d22509ca6635fb38a9fed1d5e876439f5cdc79b4d7de89b93d9202a142d"
+  },
   "sounds/laugh.wav": {
    "size": 50758,
    "sha256": "d507d92de5ab6e2aa1562000e489fa4420f59070b9554f44c8ab1156a393fc33"
+  },
+  "sounds/meh.wav": {
+   "size": 57814,
+   "sha256": "336fc5df294fc94c718b6b76f928b4b2c98750dfe3a64162e68258cbea8b28ae"
+  },
+  "sounds/mrp.wav": {
+   "size": 27386,
+   "sha256": "179b30013ccce6dfb50967bcf2dcfd8ffd31f289dccb44a4c673b02edd43447d"
+  },
+  "sounds/mrrow.wav": {
+   "size": 60020,
+   "sha256": "8353bcd3ebb73ab26812a6f9843bc845ea77048ae4f862da8ee64b684f773f25"
+  },
+  "sounds/mrrp.wav": {
+   "size": 43482,
+   "sha256": "230c6b1f4a8cc51673b277588e9aa5092e1ed4aba496c17263f9692f5cae9c0b"
+  },
+  "sounds/psst.wav": {
+   "size": 97064,
+   "sha256": "1191c726e9ce6eee36aed0952ed87920fe20d8cb51b263a66198d9c263b6d734"
   },
   "sounds/purr.wav": {
    "size": 79424,
@@ -180,16 +200,16 @@
    "sha256": "b0d620ea86cdb8ba78f2cd50c072f01ab59c4343732f2635f0385f244396211d"
   },
   "uninstall.bat": {
-   "size": 3667,
-   "sha256": "59ce2f81d8e367dba0d4f16423f4fd87303f5d08065585b2880fbd8fb6f2d71d"
+   "size": 3690,
+   "sha256": "56dfe86bc91a73f1fe748183bf21507525c653f3ed2224aeaaa76966354cf476"
   },
   "updater.py": {
    "size": 15836,
    "sha256": "2f30bbc0c360665aa4c874eb3639700932a4d6e1d6c3bb8f4f46703aaf2180e9"
   },
   "window.py": {
-   "size": 32750,
-   "sha256": "8afb7fa6881f1d6e57ffb0a9b9356c7bb1d91a357ee33340ebc8d15ead501c7d"
+   "size": 33038,
+   "sha256": "fb27f5955ad67a8d592eb48a9c50a5ba76507de8b9dc0955ab96c5125ca90914"
   }
  }
 }

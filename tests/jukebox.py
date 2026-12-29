@@ -39,7 +39,7 @@ check('one that was over within a second counts too', hears([(1, 'failed')]) == 
 check('Stop all is silent', hears([(1, 'done'), (2, 'downloading')], [(1, 'done'), (2, 'stopped')]) == ['', ''])
 check('rows from last time are silent, and so is clearing the list', hears([(1, 'stopped'), (2, 'failed')], [], first=[(1, 'stopped'), (2, 'failed')]) == ['', ''])
 check('tried again: it counts again', hears([(1, 'waiting')], [(1, 'failed')], [], first=[(1, 'failed')]) == ['', 'uhoh', ''])
-for name in ('ding', 'uhoh', 'purr', 'laugh', *window.NOISES):
+for name in ('ding', 'uhoh', 'laugh', *window.PETS, *window.NOISES):
     head = (APP / 'sounds' / f'{name}.wav').read_bytes(); check(f'{name}.wav is a plain, small WAV', head[:4] == b'RIFF' and head[8:12] == b'WAVE' and head[20:22] == b'\1\0' and len(head) < 100_000)
 window.play_sound('no such sound'); check('a sound that is missing does no harm', True)
 
@@ -120,10 +120,10 @@ def player(app):
 
     print('--- the sounds in the window')
     played.clear(); app.wait(1200); check('silent so far', not played, played)
-    [app.click('#mascot') for _ in range(9)]; app.wait(200); check('petting the cat: silent', not played, played); app.click('#mascot'); app.wait(200); check('it comes out of its circle: one purr', played == ['purr'] and js("$('mascot').classList.contains('out')"), played); api.purr(); check('not twice at once', played == ['purr'], played); app.until("!$('mascot').classList.contains('out')", seconds=8)
-    js("useOptions(api().set_option('sounds',false))"); check('switched off, and remembered', json.loads(app.settings.read_text())['sounds'] is False and played == ['purr'], played)
-    api._purring = 0; js('smile();0'); app.wait(200); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', played == ['purr'], played)
-    js("useOptions(api().set_option('sounds',true))"); check('on again: a ding tells you', played == ['purr', 'ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
+    [app.click('#mascot') for _ in range(9)]; app.wait(200); check('petting the cat: silent', not played, played); app.click('#mascot'); app.wait(200); check('it comes out of its circle: one sound', len(played) == 1 and played[0] in window.PETS and js("$('mascot').classList.contains('out')"), played); api.purr(); check('not twice at once', len(played) == 1, played); app.until("!$('mascot').classList.contains('out')", seconds=8)
+    js("useOptions(api().set_option('sounds',false))"); check('switched off, and remembered', json.loads(app.settings.read_text())['sounds'] is False and len(played) == 1, played)
+    api._purring = 0; js('smile();0'); app.wait(200); q._items.append(Item(950, 'https://x/f', 'mp3', '', str(music), 'f', state='failed', error='x')); app.wait(1300); check('off means off', len(played) == 1, played)
+    js("useOptions(api().set_option('sounds',true))"); check('on again: a ding tells you', played[1:] == ['ding'] and json.loads(app.settings.read_text())['sounds'] is True, played)
     q._items.append(Item(951, 'https://x/g', 'mp3', '', str(music), 'g', state='failed', error='x')); app.wait(1300); check('a download that fails: uh-oh', played[2:] == ['uhoh'], played)
     check('no trouble on the way', not app.errors(), app.errors()); print(sum(results), 'of', len(results), 'passed', flush=True)
 

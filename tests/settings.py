@@ -13,14 +13,16 @@ check('at first: the usual ones', api.get_options() == usual == dict(sounds=True
 odd = [('sounds', 1), ('sounds', None), ('volume', True), ('volume', 101), ('volume', -1), ('volume', '50'), ('volume', 5.5), ('limit', 3), ('limit', False), ('schizo', 'yes'), ('language', 'xx'), ('language', ['en']), ('language', '../en'), ('theme', 'xp'), ('', 0), (None, 0)]
 check('what makes no sense changes nothing', all(api.set_option(*one) == usual for one in odd) and not window.SETTINGS.exists() and not heard, read() if window.SETTINGS.exists() else heard)
 api.set_theme('lime'); api.set_option('volume', 35); check('a volume is remembered, and heard', read()['volume'] == 35 and heard == [('ding', 35)], heard); heard.clear()
-api.pet(); check('petting alone is silent', heard == [], heard); api.set_option('sounds', False); api.purr(); api.laugh(); check('sounds off: silence', heard == [] and window.Api().get_options()['sounds'] is False, heard); api.set_option('sounds', True); api.set_option('volume', 0); heard.clear(); api.laugh(); check('volume 0 too', heard == [])
+api.pet(); check('petting alone is silent', heard == [], heard)
+for _ in range(120): api._purring = 0; api.purr()
+pets = [name for name, _ in heard]; check('when the cat comes out: one of the six, each comes, never the same twice in a row', len(pets) == 120 and set(pets) == set(window.PETS) and all(a != b for a, b in zip(pets, pets[1:])), pets); heard.clear(); api._purring = 0; api.set_option('sounds', False); api.purr(); api.laugh(); check('sounds off: silence', heard == [] and window.Api().get_options()['sounds'] is False, heard); api.set_option('sounds', True); api.set_option('volume', 0); heard.clear(); api.laugh(); check('volume 0 too', heard == [])
 api.set_option('limit', 5); check('the speed limit counts at once, and next time', api._queue.limit == 5 * 2**20 == window.Api()._queue.limit); api.usual_options(); check('Default settings: this page only', api.get_options() == usual and window.Api().get_options() == usual and api.get_theme() == 'lime' and api._queue.limit == 0, read())
 window.SETTINGS.write_text(json.dumps({name: {'x': 1} for name in usual} | {'sounds': False})); check('odd values in the file: the usual ones', window.Api().get_options() == {**usual, 'sounds': False}, window.Api().get_options()); window.SETTINGS.unlink()
 
 print('--- the volume'); recovery.PRIVATE = HOME / 'App data'
 def loud(path):
     with wave.open(str(path)) as f: return f.getparams()[:3], max(map(abs, array.array('h', f.readframes(f.getnframes()))))
-sounds = sorted(p.stem for p in (APP / 'sounds').glob('*.wav')); check('every sound is there', set(sounds) == {'ding', 'uhoh', 'purr', 'laugh', *window.NOISES}, sounds)
+sounds = sorted(p.stem for p in (APP / 'sounds').glob('*.wav')); check('every sound is there', set(sounds) == {'ding', 'uhoh', 'laugh', *window.PETS, *window.NOISES}, sounds)
 for name in sounds:
     (shape, full), (soft_shape, soft), (big_shape, big) = loud(window.at_volume(name, 70)), loud(window.at_volume(name, 35)), loud(window.at_volume(name, 100))
     check(f'{name}: softer, louder, and never broken', shape == soft_shape == big_shape and abs(soft - full / 4) < 3 and full * 1.9 < big <= 32767 and shape[:2] == (1, 2), (full, soft, big))

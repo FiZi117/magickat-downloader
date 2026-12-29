@@ -40,7 +40,8 @@ SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
 ICON = HERE / "logo.ico"
 NAME = "Magickat Downloader"
-PURR = 3.6  # seconds that sounds/purr.wav takes
+PETS = ("purr", "mrrp", "mrp", "mrrow", "meh", "kssh")  # one of them when the cat comes out of its circle
+PURR = 3.6  # seconds that sounds/purr.wav takes, the longest of them
 SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
 DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene")
 # What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
@@ -49,7 +50,7 @@ LANGUAGES = ("en", "de", "pt", "ru", "sr", "sr-latn", "ar", "meow")  # each has 
 # The settings page: what each setting is at first, and what it can be.
 OPTIONS = {"sounds": (True, (True, False)), "volume": (70, range(101)), "keep_queue": (True, (True, False)), "limit": (0, (0, 10, 5, 2, 1)),
            "schizo": (False, (True, False)), "language": ("en", LANGUAGES)}
-NOISES = ("creak", "whisper", "knock", "faraway")
+NOISES = ("whisper", "psst", "knock", "faraway")
 # What Windows calls each edge of a window.
 EDGES = {"w": 10, "e": 11, "n": 12, "nw": 13, "ne": 14, "s": 15, "sw": 16, "se": 17}
 
@@ -78,6 +79,7 @@ class Api:
         self._updating = False
         self._step = ""        # what the update is doing
         self._purring = 0      # until when the cat still purrs
+        self._petted = ""      # what was heard the last time
         self._turns = 0        # how often something changed that isn't in the queue
         self._reopen = False   # start the app again once the window is gone
         self._leaving = False  # open uninstall.bat then
@@ -229,7 +231,8 @@ class Api:
         """The cat comes out of its circle."""
         if time.monotonic() > self._purring:  # a purr that is still going on isn't started over
             self._purring = time.monotonic() + PURR
-            self._sound("purr")
+            self._petted = random.choice([sound for sound in PETS if sound != self._petted])
+            self._sound(self._petted)
 
     # ---- sounds ----
 
