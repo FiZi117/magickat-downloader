@@ -196,6 +196,8 @@
   /* a happy cat comes out of its circle for a moment */
   #mascot svg .cat { transform-origin: 130px 468px; transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
   #mascot.happy svg .cat { transform: scale(var(--zoom)); }
+  /* laughing at a click it stays inside, and comes closer with its face in the middle */
+  #mascot.happy:not(.out) svg .cat { transform: translate(-64px, 30px) scale(1.55); }
   #mascot.out { z-index: 13; }
   #mascot.out svg { overflow: visible; }
   #mascot.out .frame { clip-path: none; }
