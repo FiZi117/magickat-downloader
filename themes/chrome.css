@@ -19,3 +19,4 @@ button.b{border:1px solid #3c4450;border-radius:4px;text-transform:uppercase;fon
 body{--hover:#ff9417}
 /* the options are wider here, so the cover switch gets its short name sooner */
 @media (max-width:550px){.sw .long{display:none}.sw .brief{display:inline}}
+body{--tool:#d9dee3;--tool-ink:#1d2733;--tool-edge:#949ea9;--tool-off:#a01f0e}

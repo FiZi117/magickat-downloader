@@ -17,3 +17,4 @@ button.b:disabled{color:#a8c481;border-color:#0e2203;opacity:.75}
 #ver{--ver:#d2eba9;text-shadow:0 0 3px #0b1d02,0 0 3px #0b1d02}.sw{--on:#6fbf14}
 .title{--glow:#d3ff7a;--glow-x:#ff6a4a}body{--hover:#a4f52c}
 body{--pop:#142a08;--pop-ink:#eeffd8;--pop-text:#eeffd8;--pop-soft:#b3cf8c;--pop-edge:#79b82c;--pop-rim:#79b82c;--pop-frame:#79b82c;--pop-ask:#142a08;--pop-line:#79b82c;--pop-rule:#2c4a14;--pop-box:#0a1803;--pop-key:#234410;--pop-over:#35621a;--pop-down:#477f24;--pop-low:#0f2106;--pop-main:#4a8a10;--pop-pick:#4a8a10;--pop-on:#fff}
+body{--tool:#e0f4b6;--tool-ink:#1f4a06;--tool-edge:#5b9a1a;--tool-off:#a3200f}

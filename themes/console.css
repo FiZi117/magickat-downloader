@@ -14,3 +14,4 @@ button.b:disabled{color:#a3adb4;border-color:#ccd5da}
 :is(#list,#pages){background:#fff;color:#3e474e;border:2px solid #c3ccd2;border-radius:12px;--ok:#28801f;--bad:#c0351f}:is(#list,#pages) li.active{background:#35bfe830}
 #ver{--ver:#5e6970}.sw{--on:#1aa7d6}
 .title{--glow:#35bfe8;--glow-x:#f07a66}body{--hover:#35bfe8}@media (max-height:520px){main{background-size:100% 82px,auto,auto}}
+body{--tool:#dff4fb;--tool-ink:#3c535e;--tool-edge:#9fdcf0;--tool-off:#b5321e}

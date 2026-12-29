@@ -20,3 +20,4 @@ button.b{border-radius:12px;height:25px;border-color:#4a68a8;background:linear-g
 .title{--glow:#e6efff}
 body{--hover:#3b6bd0}
 #ver.test::before{color:#ffd860}
+body{--tool:#cfdfff;--tool-ink:#173a8a;--tool-edge:#8fb0f5;--tool-off:#a3200f}

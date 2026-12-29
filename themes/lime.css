@@ -19,3 +19,4 @@ input[type=radio]{accent-color:#4f9e0e}
 @media (max-height:555px){body main{gap:4px}.actions{padding:2px 8px}.actions button.b{height:34px}main>#brand{flex-basis:40px}#status{padding:0 8px}}
 .title{--glow:#f2ffd8}
 body{--hover:#63b813}.actions button.b:hover:enabled{filter:none;box-shadow:0 0 5px #63b81380}#go:hover:enabled{border-color:#4f9e0e;background:linear-gradient(#fff,#d8f5b0)}
+body{--tool:#dcf7b2;--tool-ink:#2c5c05;--tool-edge:#4a8f10;--tool-off:#a3200f}

@@ -19,3 +19,4 @@ button.b{border-radius:0;border-width:2px;border-color:#b8b8d0 #111 #111 #b8b8d0
 body{--hover:#e0c060}
 /* what opens on top of the window is dark too */
 body{--pop:#1d1d2e;--pop-ink:#ececf6;--pop-text:#ececf6;--pop-soft:#adadc6;--pop-edge:#6d6d90;--pop-rim:#6d6d90;--pop-frame:#6d6d90;--pop-ask:#1d1d2e;--pop-line:#5c5c80;--pop-rule:#37374f;--pop-box:#000;--pop-key:#2e2e47;--pop-over:#41415f;--pop-down:#56567c;--pop-low:#12121c;--pop-main:#d3b455;--pop-pick:#d3b455;--pop-on:#14141f}
+body{--tool:#34344f;--tool-ink:#f0dfa4;--tool-edge:#77779c;--tool-off:#ff9a8a}

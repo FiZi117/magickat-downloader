@@ -15,3 +15,4 @@ button.b{border-radius:13px;height:26px;border-color:#2b86b8;color:#043d5c;backg
 @media (max-height:555px){main:after{display:none}}
 .title{--glow:#1ea4e8;--glow-x:#ff5a45}
 body{--hover:#1ea4e8}
+body{--tool:#cbeefc;--tool-ink:#06456b;--tool-edge:#6dc0e4;--tool-off:#a3200f}

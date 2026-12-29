@@ -19,3 +19,4 @@ button.b:hover:enabled{border-color:#e89a20}
 .sw{--on:#3f8f3f}
 .title{--glow:#ffb340}
 body{--hover:#ffb340}
+body{--tool:#d9e8fe;--tool-ink:#123a7a;--tool-edge:#6f9bdc;--tool-off:#a3200f}

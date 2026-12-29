@@ -36,12 +36,14 @@
   /* a proper link is in the box: Enter will work */
   #url.ready { border-color: #25b85a; outline: 2px solid #2fd06b; outline-offset: -1px; box-shadow: 0 0 8px 1px #2fd06b99; }
   #url { transition: box-shadow .2s; }
-  /* the scissors, and the panel to pick a part with: white in every theme */
-  #cut { width: 26px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid #7f9db9; border-radius: 3px; background: #fff; color: #1c2430;
+  /* the sound, history, Theme and scissors buttons: a soft tint of the theme, and what is on them while the sounds are off */
+  body { --tool: #c9dcff; --tool-ink: #0a2f8c; --tool-edge: #8fb4ff; --tool-off: #a3200f; }
+  #cut { width: 26px; height: 22px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--tool-edge); border-radius: 3px; background: var(--tool); color: var(--tool-ink);
           transition: box-shadow .15s, background-color .15s; }
   #cut svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; pointer-events: none; }
   #cut:hover { box-shadow: 0 0 6px var(--hover); }
-  #cut.on { background: var(--pop-main); border-color: var(--pop-main); color: var(--pop-on); box-shadow: 0 0 8px 1px var(--pop-main); }
+  :is(#cut, #past).on { background: var(--tool-ink); border-color: var(--tool-ink); color: var(--tool); }
+  /* the panel to pick a part with */
   #trim { position: fixed; z-index: 11; width: 300px; padding: 12px 14px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
   #trim[hidden] { display: none; }
@@ -174,8 +176,8 @@
   /* always room for two lines, whatever it says and whatever border a theme gives it, so nothing around it ever moves */
   #status { box-sizing: content-box; height: 30px; line-height: 15px; overflow: hidden; overflow-wrap: anywhere; }
   .actions { justify-content: flex-end; margin-top: auto; }
-  .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid #7a8899;
-               border-radius: 4px; background: #fffffff0; color: #123; text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
+  .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid var(--tool-edge);
+               border-radius: 4px; background: var(--tool); color: var(--tool-ink); text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
   #menu { position: fixed; top: 32px; right: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
   #menu[hidden] { display: none; }
   #menu button { display: block; width: 150px; text-align: left; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
@@ -287,14 +289,13 @@
   #stop::before { content: "Stop all"; } #stop::after { content: "Start all"; }
 
   /* ---- history, stats and achievements: they take the place of the boxes above the progress line ---- */
-  :is(#past, #hush) { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid #7a8899; border-radius: 4px;
-          background: #fffffff0; color: #123; transition: box-shadow .12s, background-color .12s; }
+  :is(#past, #hush) { width: 26px; height: 21px; flex: none; display: grid; place-items: center; position: relative; margin-right: 3px; padding: 0; border: 1px solid var(--tool-edge); border-radius: 4px;
+          background: var(--tool); color: var(--tool-ink); transition: box-shadow .12s, background-color .12s; }
   :is(#past, #hush) svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   :is(#past, #hush):hover { box-shadow: 0 0 6px 1px var(--glow, #bfe0ff); }
   #hush .no, #hush.off .yes { display: none; }
   #hush.off .no { display: inline; }
-  #hush.off { color: #8a1c10; }
-  #past.on { background: #2f7de0; border-color: #2f7de0; color: #fff; box-shadow: 0 0 8px 1px #2f7de0; }
+  #hush.off { color: var(--tool-off); }
   #past.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 5px #ffc21f;
           background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc21f 55%, #d98a00); }
   main:not(.book) > #book, main.book > fieldset:not(#book) { display: none !important; }

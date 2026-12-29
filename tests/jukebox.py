@@ -107,6 +107,17 @@ def player(app):
             wrong += [f'{t} {w}: {x}' for x in js("(()=>{const out=[],f=$('found').getBoundingClientRect(),u=$('url').getBoundingClientRect();if(f.left<0||f.right>innerWidth||f.bottom>innerHeight||f.top<u.bottom)out.push('outside');for(const b of document.querySelectorAll('#found button')){const r=b.getBoundingClientRect();if(r.right>f.right||r.bottom>f.bottom)out.push('sticks out');const s=b.querySelector('small');if(s.scrollWidth>s.clientWidth+1)out.push('the age is cut off')}return out})()")]; app.shot(f'found_{t}_{w}.png')
     check('the results fit into the smallest window in every theme', not wrong, wrong[:5]); js("closeFound(); showTheme('deck'); 0"); app.size(520, 570)
 
+    print('--- the soft buttons'); weak = []; whites = []
+    js("document.head.append(Object.assign(document.createElement('style'),{id:'still',textContent:'*{transition:none!important}'}));0")
+    TONES = """(()=>{const light=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}, out=[];
+        const look=(id,how)=>{const s=getComputedStyle($(id)),a=light(s.color),b=light(s.backgroundColor);out.push([id+how,(Math.max(a,b)+.05)/(Math.min(a,b)+.05),s.backgroundColor])};
+        for(const id of ['hush','past','themes','cut'])look(id,'');for(const [id,c] of [['hush','off'],['past','on'],['cut','on']]){$(id).classList.add(c);look(id,' '+c);$(id).classList.remove(c)}return out})()"""
+    for t in window.THEMES:
+        js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); tones = js(TONES)
+        weak += [(t, name, round(c, 1)) for name, c, _ in tones if c < 4.5]; whites += [t] if len({b for _, _, b in tones[:4]}) > 1 or tones[0][2] == 'rgb(255, 255, 255)' else []
+        app.shot(f'soft {t}.png')
+    check('what is on them is easy to read in every theme, also when switched off or open', not weak, weak); check('all four have the same soft color, never white', not whites, whites); js("document.getElementById('still').remove(); showTheme('deck'); 0")
+
     print('--- the sounds in the window')
     played.clear(); app.wait(1200); check('silent so far', not played, played)
     app.click('#mascot'); app.click('#mascot'); app.wait(100); check('petting the cat: it purrs, and not twice at once', played == ['purr'], played)
