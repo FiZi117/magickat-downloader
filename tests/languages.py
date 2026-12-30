@@ -32,6 +32,12 @@ PANEL = """()=>{const out=[];for(const gif of [false,true]){$('type').value=gif?
   for(const e of p.querySelectorAll('button,input,#hint,#length,h2 *,label,.steps>div')){if(!e.getClientRects().length||e.id=='makegif')continue;const r=e.getBoundingClientRect();if(r.left<a.left+7||r.right>a.right-7||r.bottom>a.bottom-5)out.push('part panel: '+(e.textContent||e.id)+' sticks out')}const s=[...p.querySelectorAll('.steps>div')].map(e=>e.getBoundingClientRect().top);if(new Set(s).size>1)out.push('the steps wrap');
   const foot=[...p.querySelectorAll('.foot>*')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect()).sort((x,y)=>x.left-y.left);if(foot.some((r,i)=>i&&r.left<foot[i-1].right+2||r.height>27))out.push('the foot of the part panel');closeTrim('back')}$('type').value='mp4';showOptions();
   for(const audio of [false,true]){document.querySelector(`[name=kind][value=${audio?'mp3':'mp4'}]`).checked=true;showOptions();showAbout(true);const r=$('about').getBoundingClientRect();if(r.bottom>innerHeight||r.left<0||r.right>innerWidth)out.push('the explanation of the types does not fit');showAbout(false)}document.querySelector('[name=kind][value=mp4]').checked=true;showOptions();return out}"""
+# with MP3 picked and a song playing
+SONG = """()=>{const out=[],b=e=>$(e).getBoundingClientRect(),p=$('player');p.hidden=false;$('song').textContent='A song with quite a long name';placePlayer();const r=b('player');
+  if(r.left<0||r.right>innerWidth||r.width<200||r.height<16)out.push('the player is outside or too small');for(const o of ['mascot','ver','go','update','open','status','bar']){const q=b(o);if(r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)out.push('the player covers '+o)}
+  const m=b('mascot');if((m.left+m.right>innerWidth)!=(document.documentElement.dir=='rtl'))out.push('the cat is on the wrong side');p.hidden=true;
+  for(const e of document.querySelectorAll('.actions button.b')){const g=document.createRange();g.selectNodeContents(e);if(new Set([...g.getClientRects()].map(x=>Math.round(x.top/6))).size>1)out.push('two lines: '+e.textContent)}
+  const s=$('rate'),c=getComputedStyle(s),pen=document.createElement('canvas').getContext('2d');pen.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;if(pen.measureText('192 kbps').width>s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-17)out.push('192 kbps is cut off');return out}"""
 SAYS = "texts=>texts.flatMap(t=>{notice={id:notice.id,text:t,until:Date.now()+9e6};showStatus();const s=$('status'),out=s.dataset.tip?[s.textContent]:[];return out})"
 BIG = {'{}': '12'}
 
@@ -57,7 +63,7 @@ def test(app):
             app.size(w, hh)
             for t in window.THEMES:
                 js(f"showTheme('{t}')"); app.until(f"$('theme').sheet&&$('theme').sheet.href.endsWith('/{t}.css')"); app.settle(); out = js(f'({MAIN})()') + js(BOOK, goals)
-                js("document.querySelector('[name=kind][value=mp3]').checked=true;showOptions();0"); out += ['audio, ' + x for x in js(f'({MAIN})()')]; js("document.querySelector('[name=kind][value=mp4]').checked=true;showOptions();0"); out += js(f'({PANEL})()')
+                js("document.querySelector('[name=kind][value=mp3]').checked=true;showOptions();0"); out += ['audio, ' + x for x in js(f'({MAIN})()')]; out += js(f'({SONG})()'); js("document.querySelector('[name=kind][value=mp4]').checked=true;showOptions();0"); out += js(f'({PANEL})()')
                 js("openSettings()"); app.settle(); out += js(f'({SETTINGS})()'); js("closeSettings()")
                 if out: wrong[f'{t} {w}'] = list(dict.fromkeys(out))
                 if said := js(SAYS, filled): long_[f'{t} {w}'] = said
