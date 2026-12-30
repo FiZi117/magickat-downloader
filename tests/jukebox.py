@@ -64,7 +64,11 @@ def player(app):
     check('low notes are left, high ones right', peak(60) <= 2 and 8 <= peak(1000) <= 13 and peak(9000) >= 18, [peak(x) for x in (60, 1000, 9000)])
     check('only the song in the player is read', api.song_part(903, 0) == '' and api.song_part(901, 0) != '')
     old = js(BOXES); app.click('#loud'); app.settle(); check('the speaker opens the volume where the bars are, and nothing moves', js("getComputedStyle($('music')).visibility=='visible' && document.activeElement.id=='music'") and js(BOXES) == old)
-    app.shot('loud.png'); dings = len(played); box = js("(()=>{const r=$('music').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height/2]})()"); app.click(tuple(box)); app.until('options.music<60'); check('a click in the middle: half as loud, remembered, the music goes on, no ding', 45 <= api.get_options()['music'] <= 55 and abs(js('tape.volume') - (js('options.music') * .7 / 100) ** 2) < .001 and not js('tape.paused') and len(played) == dings, (api.get_options(), js('tape.volume'), played))
+    app.shot('loud.png')
+    for _ in range(30):  # the ding for the six rows that are done comes within a second or two
+        if played: break
+        app.wait(100)
+    dings = len(played); box = js("(()=>{const r=$('music').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height/2]})()"); app.click(tuple(box)); app.until('options.music<60'); check('a click in the middle: half as loud, remembered, the music goes on, no ding', 45 <= api.get_options()['music'] <= 55 and abs(js('tape.volume') - (js('options.music') * .7 / 100) ** 2) < .001 and not js('tape.paused') and len(played) == dings, (api.get_options(), js('tape.volume'), played))
     js("$('music').value=0;$('music').dispatchEvent(new Event('input'));0"); check('all the way down: silent, and the speaker shows it', js("tape.volume===0 && $('loud').classList.contains('silent')")); js("$('music').value=70;$('music').dispatchEvent(new Event('change'));0"); app.until('options.music===70 && tape.volume>.2')
     press(app, 'Escape') if 'press' in globals() else app.click('#loud'); app.settle(); check('and it closes again', js("getComputedStyle($('music')).visibility=='hidden'"))
     app.shot('player.png'); app.click('#turn'); app.wait(300); t = at(); app.wait(400); check('pause', at() == t and js("$('turn').dataset.tip") == 'Play' and js("$('player').hidden") is False)
