@@ -901,7 +901,11 @@
     $("coverbox").classList.add("tight");
     if (!cut()) return;
     size("11px");  // the smallest window
-    if (cut()) rate.style.flex = "none", rate.style.width = /terminal|phosphor/.test($("theme").href) ? "84px" : "78px", $("sound").style.flex = "0 1 auto", $("sound").style.minWidth = "0", $("sound").style.padding = rate.style.padding = "0 0 0 3px";
+    if (!cut()) return;  // still: just enough for it, and the list beside it gets the rest
+    const pen = document.createElement("canvas").getContext("2d"), look = getComputedStyle(rate);
+    pen.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
+    $("sound").style.cssText += "; flex: 0 1 auto; min-width: 0; padding: 0 0 0 3px";
+    rate.style.cssText += `; flex: none; padding: 0 0 0 3px; width: ${Math.ceil(pen.measureText("192 kbps").width) + rate.offsetWidth - rate.clientWidth + 22}px`;
   }
   document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => { leaveGif(); showOptions(); });
   // The app opens with what was picked last time.
@@ -1626,7 +1630,7 @@
     const cat = above ? at("ver") : at("mascot"), rtl = document.documentElement.dir === "rtl";
     const left = rtl ? round ? at("go").right + 8 : at("bar").left : cat.right + 9, right = rtl ? cat.left - 9 : round ? at("go").left - 8 : at("bar").right;
     const high = above ? at("bar").bottom + 5 : round ? at(row).top + 2 : at("status").bottom, low = above ? at("status").top - 5 : at("update").top - (round ? 3 : 5);
-    const tall = Math.min(44, Math.floor(low - high) - (above ? 0 : 2));
+    const tall = Math.min(44, Math.max(Math.floor(low - high) - (above ? 0 : 2), Math.min(17, Math.floor(low - high))));
     Object.assign($("player").style, { left: left - home.left - main.clientLeft + "px", width: right - left + "px", height: tall + "px", top: (above ? Math.round((high + low - tall) / 2) : round ? low - tall : Math.round(high + Math.min(5, (low - high - tall) * .4))) - home.top - main.clientTop + "px" });
     $("player").classList.toggle("slim", tall < 34);
     showPlace();
