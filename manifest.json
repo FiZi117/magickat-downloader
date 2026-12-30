@@ -4,8 +4,8 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1446,
-   "sha256": "3eade1e8b7ff73bdf181cc4996ee6209ff5a88ac8379937b9096ecc402527f3d"
+   "size": 1623,
+   "sha256": "8f1f1c1ffa00a984b500a7e8201b4ad88b88587cf1a4e4e3a0725b9705b309c5"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 1982,
@@ -28,40 +28,40 @@
    "sha256": "43b1de17cbcdd9640f98811cacf83015efa157e103677e13495bae5fa9228edc"
   },
   "downloader.py": {
-   "size": 78883,
-   "sha256": "5dbe735c72573ff7a81b61484969989cf79b5c096b88025f3636164fa4a8a83e"
+   "size": 84075,
+   "sha256": "012ef24fb290265697d05c99f06ca3c1d6b0ab17e1f9c2f4e6969b0d15e129c3"
   },
   "history.py": {
    "size": 15670,
    "sha256": "ae1a4e201bd4564ca804e4df8c0b44bef543fbcf9a669a7e555a44b45a8d5ee8"
   },
   "languages/ar.json": {
-   "size": 36670,
-   "sha256": "0bbc3e8e9ddc0cb8de706d227a36cad25f1d2940bde9e94ad038a6ef7427cd0a"
+   "size": 36686,
+   "sha256": "2afa8c407affac9d81e2ea44669745f52759def5971621ff98b823b9a6b7bc4f"
   },
   "languages/de.json": {
-   "size": 30483,
-   "sha256": "442a24fde7304ad4e4219fa444e42efdaae00a66e9046134b5f801b0c70b4b59"
+   "size": 30490,
+   "sha256": "1247d2d1ba4c6820e41cf9a89dd3b08131d83f1b358f26270de386d2290aa7bc"
   },
   "languages/meow.json": {
-   "size": 28019,
-   "sha256": "dc2643db9d61fecc627b3b1d918cde836fad2a83455fcf79d0a6b758c95201d5"
+   "size": 28047,
+   "sha256": "d68c835fa60d2c1908941866d35bd0c3b653abd393c1fd41ce1666e5eb2bf3fd"
   },
   "languages/pt.json": {
-   "size": 29852,
-   "sha256": "4f37909d8779360ccee46505db53a1a4adca641499192b0b480d9384fdc2e446"
+   "size": 29875,
+   "sha256": "d0fb36a701ff2b1d84650d9117b684341ab158426920745501fa663f0c0d5ead"
   },
   "languages/ru.json": {
-   "size": 38509,
-   "sha256": "8df3c83a79bfefd3c932ccd3782065a1476d5caa1452e09f54d839f72872ec68"
+   "size": 38547,
+   "sha256": "12d6b5621744c603d48e20653bbb14b7b39424604c4ab28f900194d7050cbc83"
   },
   "languages/sr-latn.json": {
-   "size": 28828,
-   "sha256": "31092e4b9c50406289125030aef663fc269291122277c3436bf02a59925956df"
+   "size": 28823,
+   "sha256": "0eede035f25196fbd001013c9d5b13209ba08eabb177f05e8681bedd323aac2e"
   },
   "languages/sr.json": {
-   "size": 37957,
-   "sha256": "33dac9dbaf1ef501a1da40e122fc719516d9a01f0ed8c1791a121f925c351324"
+   "size": 37925,
+   "sha256": "24a3d522ff425f3681d86c3fd064828b7a037dcd1ac6f4c72de74c08157fc9ae"
   },
   "linux.py": {
    "size": 7241,
@@ -232,8 +232,8 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 157647,
-   "sha256": "cec335b16a8e6060789f502537ae1801f5d59cfa18ba0a7c6dfe4f48374d0ada"
+   "size": 157661,
+   "sha256": "f887cfbdc64f54a6304a0bf6eeabda9d48bd19b7ed8355d130e83ac8999028fe"
   },
   "uninstall.bat": {
    "size": 3956,
