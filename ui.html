@@ -267,6 +267,13 @@
   #list li.held { position: relative; z-index: 1; cursor: grabbing; transition: none; outline: 1px solid var(--hover); outline-offset: -1px;
           background: color-mix(in srgb, var(--hover) 30%, transparent); box-shadow: 0 3px 10px #0007; }
   #list:has(.held) { cursor: grabbing; }
+  /* Ubuntu 24.04 and Debian 12 draw the window with a Chromium that can't mix colors yet */
+  @supports not (color: color-mix(in srgb, red, red)) {
+    #trim .foot #trimok:hover { background: var(--pop-main); }
+    :is(#list, #pages, #setlist) li:hover { background: #8882; }
+    #list li.held { background: #8886; }
+    #player button:hover { background: #8884; }
+  }
   .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tag { opacity: .6; font-size: 10px; white-space: nowrap; }
   .state { min-width: 68px; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -690,23 +697,25 @@
   const LOCALES = { de: "de", pt: "pt-PT", ru: "ru", sr: "sr-Cyrl", "sr-latn": "sr-Latn", ar: "ar-u-nu-latn" };
   const fill = (text, values) => { let at = 0; return text.replace(/\{\}/g, () => values[at++]); };
   const form = (found, n) => typeof found === "object" ? found[forms.select(n)] ?? found.other : found;
+  const LINUX = navigator.userAgent.includes("QtWebEngine");  // the Linux version draws its window with that
   const tr = (text, ...values) => fill(words[text] ?? text, values);
   const trn = (n, one, more) => fill(typeof words[more] === "object" ? form(words[more], n) : words[n === 1 ? one : more] ?? (n === 1 ? one : more), [many(n)]);
   const many = n => n.toLocaleString(locale);
   const tenth = n => n.toFixed(1).replace(".", (1.5).toLocaleString(locale)[1]);
   // What the Python side says comes with everything filled in already, so it is recognized by the words around that.
-  function told(text) {
+  const told = text => LINUX && text ? toldHere(text).replace(/\b(setup|uninstall)\.bat\b/g, "$1.sh").replace(/\bWindows\b/g, "Linux") : toldHere(text);
+  function toldHere(text) {
     if (!text || lang === "en") return text;
     if (words[text]) return words[text];
     models ??= Object.keys(words).filter(key => key.includes("{}") && key.replace(/[^a-z]/gi, "").length > 5).sort((a, b) => b.length - a.length)
       .map(key => [new RegExp("^" + key.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)") + "$", "s"), key]);
     for (const [model, key] of models) {
       const found = text.match(model);
-      if (found) return fill(form(words[key], Number(found[1])), found.slice(1).map(part => /^(the first )?\d+ videos?$/.test(part) ? told(part) : part));
+      if (found) return fill(form(words[key], Number(found[1])), found.slice(1).map(part => /^(the first )?\d+ videos?$/.test(part) ? toldHere(part) : part));
     }
     let best = text;
     for (const { index } of text.matchAll(/(?<=[.!?]) /g)) {  // two messages in one
-      const [one, two] = [text.slice(0, index), text.slice(index + 1)], both = [told(one), told(two)];
+      const [one, two] = [text.slice(0, index), text.slice(index + 1)], both = [toldHere(one), toldHere(two)];
       if (both[0] !== one || both[1] !== two) best = both.join(" ");
       if (both[0] !== one && both[1] !== two) break;
     }
@@ -2310,15 +2319,31 @@
     if (switching) return;
     switching = true;
     clearTimeout(settle);
-    $("topbar").classList.remove("pywebview-drag-region");  // a full-size window isn't dragged around
+    if (!LINUX) $("topbar").classList.remove("pywebview-drag-region");  // a full-size window isn't dragged around
     await new Promise(done => setTimeout(done, 60));  // lets go of a drag the click may have started
-    try { full = await api().switch_full(); } finally {
-      document.body.classList.toggle("full", full);
-      $("topbar").classList.toggle("pywebview-drag-region", !full);
-      $("full").dataset.tip = full ? tr("Back to the size before") : tr("Full size");
-      $("full").setAttribute("aria-label", $("full").dataset.tip);
+    let now = full;
+    try { now = await api().switch_full(); } finally {
+      fullNow(now);
       switching = false;
     }
+  }
+  function fullNow(now) {
+    full = now;
+    document.body.classList.toggle("full", full);
+    if (!LINUX) $("topbar").classList.toggle("pywebview-drag-region", !full);
+    $("full").dataset.tip = full ? tr("Back to the size before") : tr("Full size");
+    $("full").setAttribute("aria-label", $("full").dataset.tip);
+  }
+  if (LINUX) {  // the desktop moves the window itself, but only once the mouse really moves: a double-click has to stay one
+    let from = null;
+    $("topbar").classList.remove("pywebview-drag-region");
+    $("topbar").addEventListener("mousedown", e => { if (e.button === 0) from = [e.screenX, e.screenY]; });
+    addEventListener("mouseup", () => { from = null; });
+    addEventListener("mousemove", e => {
+      if (!from || Math.hypot(e.screenX - from[0], e.screenY - from[1]) < 4) return;
+      from = null;
+      if (e.buttons & 1) api().start_move();
+    });
   }
   $("full").onclick = switchFull;
   $("topbar").ondblclick = switchFull;

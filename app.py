@@ -23,6 +23,9 @@ def tell(text):
     """A plain Windows message, for when there is no window of our own to say it in."""
     if os.name == "nt":
         ctypes.windll.user32.MessageBoxW(None, text, "Magickat Downloader", 0x40)
+    elif sys.platform.startswith("linux"):
+        import linux
+        linux.tell(text.replace("setup.bat", "setup.sh").replace("in the app's folder", "in the \"For Linux\" folder of the app"))
     else:
         print(text)
 

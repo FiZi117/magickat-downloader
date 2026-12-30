@@ -25,7 +25,7 @@ import recovery
 
 REPO = "FiZi117/magickat-downloader"  # the app's public GitHub page, "owner/name"
 
-CHANNELS = {"test": "test"}  # "channel" in settings.json: the branch it follows
+CHANNELS = {"test": "test", "linux": "linux-test"}  # "channel" in settings.json: the branch it follows
 COMPONENTS = ("yt-dlp[default,curl-cffi]",)  # always brought to the newest version
 MANIFEST = "manifest.json"
 REFS = "https://github.com/{repo}/info/refs?service=git-upload-pack"

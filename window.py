@@ -27,11 +27,13 @@ if os.name == "nt":
 import webview
 
 import recovery
+import linux
 import taskbar
 import updater
 import history
 from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, DownloadQueue, explain, search
 
+LINUX = sys.platform.startswith("linux")
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger",
           "portal", "cleargreen", "console", "scene",
@@ -40,6 +42,7 @@ DEFAULT_THEME = "deck"  # ui.html starts with the same one
 SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
 ICON = HERE / "logo.ico"
+UNINSTALL = "For Linux/uninstall.py" if LINUX else "uninstall.bat"
 NAME = "Magickat Downloader"
 PETS = ("purr", "mrrp", "mrp", "mrrow", "meh", "kssh")  # one of them when the cat comes out of its circle
 PURR = 3.6  # seconds that sounds/purr.wav takes, the longest of them
@@ -62,7 +65,7 @@ class Api:
     def __init__(self):
         self._window = None
         self._saving = threading.Lock()  # one at a time, or two changes at once could undo each other
-        self._folder, self._lost = str(Path.home() / "Downloads"), False
+        self._folder, self._lost = linux.downloads() if LINUX else str(Path.home() / "Downloads"), False
         last = self._settings().get("folder")
         if last:
             if isinstance(last, str) and os.path.isabs(last) and is_there(last):
@@ -285,7 +288,7 @@ class Api:
         """Closes the app and opens uninstall.bat. That one asks what goes, and removes nothing before a click there."""
         if self._updating:
             self._queue.say("Wait for the update to finish.")
-        elif not (HERE / "uninstall.bat").exists():
+        elif not (HERE / UNINSTALL).exists():
             self._queue.say("uninstall.bat isn't in the app's folder. To remove the app, delete that folder.")
         else:
             self._leaving = True
@@ -326,7 +329,8 @@ class Api:
 
     def _watch(self):
         """Looks after queue.json, the taskbar button and the sounds, also while the window is minimized."""
-        handle = self._window.native.Handle.ToInt64()
+        native = self._window.native
+        bar, handle = (taskbar, native.Handle.ToInt64()) if hasattr(native, "Handle") else (linux, native)
         kept, written, shown = None, 0, ("off", 0)
         busy = alarm = False
         rows = self._queue.snapshot()["items"]
@@ -341,7 +345,7 @@ class Api:
             finished = sum(row["state"] in ("done", "failed") for row in rows)
             failed = sum(row["state"] == "failed" for row in rows)
             if was_busy and not busy:
-                taskbar.flash(handle)
+                bar.flash(handle)
                 alarm = failed > bad
             if sound := bell.hear(rows):
                 self._sound(sound)
@@ -351,7 +355,7 @@ class Api:
             alarm = alarm and not busy and not in_front(handle)  # red until someone looks
             look = ("search", 0) if self._updating else ("error", 100) if alarm else run_share(rows, before)
             if look != shown:
-                taskbar.progress(handle, *look)
+                bar.progress(handle, *look)
                 shown = look
             if state["revision"] != kept and time.monotonic() - written > 3:
                 kept, written = state["revision"], time.monotonic()
@@ -459,11 +463,20 @@ class Api:
     def start_resize(self, edge):
         if os.name == "nt" and edge in EDGES:
             drag_edge(self._window, EDGES[edge])
+        elif LINUX and edge in EDGES:
+            linux.drag_edge(self._window.native, edge)
+
+    def start_move(self):
+        """Linux only: Windows has pywebview's own way for it."""
+        if LINUX:
+            linux.move(self._window.native)
 
     def switch_full(self):
         """Fills the screen (the taskbar stays visible), or goes back. Returns True if it is full now."""
         if os.name == "nt":
             self._before = fill_screen(self._window, self._before)
+        elif LINUX:
+            return linux.switch_full(self._window.native)
         return self._before is not None
 
     def remember_size(self, width, height):
@@ -640,12 +653,15 @@ def at_volume(name, volume):
 
 def play_sound(name, volume=OPTIONS["volume"][0]):
     """Windows plays it, not the page, so it also comes on time from a minimized window."""
-    if os.name != "nt":
+    if os.name != "nt" and not LINUX:
         return
     try:
         file = at_volume(name, volume)
     except (OSError, wave.Error, EOFError):
         file = HERE / "sounds" / f"{name}.wav"
+    if LINUX:
+        linux.play(file)
+        return
     try:
         import winsound
         winsound.PlaySound(str(file), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
@@ -654,11 +670,15 @@ def play_sound(name, volume=OPTIONS["volume"][0]):
 
 
 def in_front(handle):
+    if LINUX and not isinstance(handle, int):
+        return linux.in_front(handle)
     return os.name == "nt" and ctypes.windll.user32.GetForegroundWindow() == handle
 
 
 def claim_queue():
     """Only one window looks after queue.json. Returns None if another one already does."""
+    if LINUX:
+        return linux.claim(queue_file().with_name("App data") / "queue.lock")
     if os.name != "nt":
         return True
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -675,20 +695,28 @@ def let_go(mine):
     """Before the app reopens itself, or the new window would think that this one is still there."""
     if os.name == "nt" and mine:
         ctypes.windll.kernel32.CloseHandle(wintypes.HANDLE(mine))
+    elif hasattr(mine, "close"):
+        mine.close()
 
 
 def show_in_folder(path):
     if os.name == "nt":
         # As one text: Explorer wants the quotes around the path only.
         subprocess.Popen(f'explorer /select,"{os.path.abspath(path)}"')
+    elif LINUX:
+        linux.show_in_folder(path)
 
 
 def open_file(path):
     if os.name == "nt":
         os.startfile(os.path.abspath(path))
+    elif LINUX:
+        linux.open_file(path)
 
 
 def screen_size():
+    if LINUX:
+        return linux.screen_size()
     if os.name != "nt":
         return 10_000, 10_000
     area = wintypes.RECT()
@@ -759,6 +787,8 @@ def find_programs():
     """Setup adds FFmpeg and Deno to Windows' list of folders, but whatever was already open then, such as the
     Desktop, still hands out the old list. Reading it fresh here means that nobody has to restart the PC."""
     if os.name != "nt":
+        if LINUX:
+            linux.find_programs(sys.executable)
         return
     import winreg
     folders = os.environ.get("PATH", "").split(os.pathsep)
@@ -791,21 +821,32 @@ def main():
             taskbar.identify()  # otherwise the taskbar files the window under "Python"
         except (AttributeError, OSError):
             pass
+    ours = LINUX and linux.prepare(name)
     width, height = api._size()
+    # Windows takes about that much off for its hidden frame.
+    wider, higher = (0, 0) if ours else (16, 39)
     api._window = webview.create_window(
         name, url=page.as_uri(), js_api=api,  # as an address, so that a # in the folder does no harm
-        width=width + 16, height=height + 39,  # Windows takes about that much off for its hidden frame
+        width=width + wider, height=height + higher,
         min_size=SMALLEST, frameless=True, easy_drag=False,
         background_color="#101828" if api.get_theme() in DARK else "#ffffff",  # seen while it grows
     )
     if os.name == "nt":
         api._window.events.shown += lambda: describe_to_taskbar(api._window, name)
         api._window.events.shown += lambda: threading.Thread(target=api._watch, daemon=True).start()
-    webview.start(icon=str(ICON))
+    if ours:
+        api._window.events.loaded += lambda: threading.Thread(target=api._watch, daemon=True).start()
+        # Linux desktops also make a window full size on their own, for example when it is dragged to the top.
+        api._window.events.maximized += lambda: api._window.evaluate_js("fullNow(true)")
+        api._window.events.restored += lambda: api._window.evaluate_js("fullNow(false)")
+    webview.start(icon=str(HERE / "logo.svg"), gui="qt") if ours else webview.start(icon=str(ICON))
     api._keep_queue()
     api._queue.close()
     api._history.flush()
     let_go(mine)
     if api._leaving:
-        open_file(HERE / "uninstall.bat")
+        if LINUX:
+            subprocess.Popen([sys.executable, str(HERE / UNINSTALL), "--window"], start_new_session=True, **linux.QUIET)
+        else:
+            open_file(HERE / UNINSTALL)
     return api._reopen

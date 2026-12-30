@@ -4,16 +4,28 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1219,
-   "sha256": "eaba540417e31622ef0a196bce793372e7e082925ebd9eed801b7fc994c82906"
+   "size": 1296,
+   "sha256": "eda17b92a8e5d2d1832d9e329cc32a7a0304b033ef08d1ce862d266833d966c6"
   },
   "Docs/READ ME FIRST.txt": {
-   "size": 1753,
-   "sha256": "ff26398fb9edcd6748417657f1c3ab91e8b1c22c312aafeeced9888d110685a9"
+   "size": 1982,
+   "sha256": "7ad88ec590155d86835d32f5765ad1a66babc2fa0ce6831317aa7cc565857af1"
+  },
+  "For Linux/setup.sh": {
+   "size": 6227,
+   "sha256": "a29973882b377ffb53adec10b9b8bd6cb3fefc4ae7ad42058bd78e2c9e3a880e"
+  },
+  "For Linux/uninstall.py": {
+   "size": 3638,
+   "sha256": "ed54436d2833808fd964ad93e7a9f0ae67083e66fcef7a48e370cd6a66bb9680"
+  },
+  "For Linux/uninstall.sh": {
+   "size": 199,
+   "sha256": "3161448f3ef71718af8765dcb5af397db1593e8cc4dea954ab4fe302a8e6b55b"
   },
   "app.py": {
-   "size": 2306,
-   "sha256": "a25d888cea50a946a2a4a28fa4ed83fe61ef68e82f601a5483eeb34cf0fb74e0"
+   "size": 2501,
+   "sha256": "d3f8f235ffe05b5ee4fc96d783ead891047ec6398d6d0eae1054379b05860155"
   },
   "downloader.py": {
    "size": 78883,
@@ -51,6 +63,10 @@
    "size": 37724,
    "sha256": "07ea381923a1d7405bfe19844d99d383853bdbb2de380ae5676884c1e2812b3c"
   },
+  "linux.py": {
+   "size": 7262,
+   "sha256": "6c92c0fed4918fad8dcbb52f5bc097221851af3528ed2219ffad33588621ef38"
+  },
   "logo.ico": {
    "size": 119069,
    "sha256": "bd9c75deea5d97f9da136b460195c8265094e40a5ab4b92e85eb75f920360618"
@@ -64,8 +80,8 @@
    "sha256": "e6598445921992a5bedd266a1c6f4fc5784f43d1d3f92169080cbb7f8bfa0553"
   },
   "requirements.txt": {
-   "size": 44,
-   "sha256": "2abaafd58f01504eef418c98579ef22a647ec163bb4f6d62ca2354a28f0a9284"
+   "size": 109,
+   "sha256": "6be518c01c2941083ea6773e1fd8eab31b5fd907828527d5278fbef0233d463e"
   },
   "setup.bat": {
    "size": 4178,
@@ -216,20 +232,20 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 149427,
-   "sha256": "a4a589d4e619c03182b62db699ea4e1f32ecf978916a51286d00ed577bc69dc4"
+   "size": 150749,
+   "sha256": "54bfb0f74ae2cc6150131c73612d013dfbe86556243e4a63e90e0895ebb2acd0"
   },
   "uninstall.bat": {
-   "size": 3729,
-   "sha256": "cdcebfc466d3dd42be04db66f4e5cd3aafb2ec9de94bfb9330ab428b7ecc7c99"
+   "size": 3956,
+   "sha256": "e57c7ad529233e3740f657dda30f6375b7b4f384ab977a075bf96c1324866aab"
   },
   "updater.py": {
-   "size": 15836,
-   "sha256": "2f30bbc0c360665aa4c874eb3639700932a4d6e1d6c3bb8f4f46703aaf2180e9"
+   "size": 15859,
+   "sha256": "c4714be938ac23be90eb6751cf1259c7e94ccf1dfe8f0bf3c2913dda16716a4d"
   },
   "window.py": {
-   "size": 33126,
-   "sha256": "688be181565b2b2d3d7ac90456aef6b491f91991972223113226f2c3d899ac59"
+   "size": 34913,
+   "sha256": "86db761e4a5f7a9311958cea6bb9339911169cda561a4a3929605688916bff62"
   }
  }
 }

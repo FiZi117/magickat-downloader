@@ -19,6 +19,11 @@ Everything else stays in this folder. "App data" holds the app's own parts,
 such as yt-dlp, which does the downloading.
 Two shortcuts: one on your Desktop, a spare one in this folder.
 
+LINUX
+Open a terminal in this folder and run:  bash "For Linux/setup.sh"
+It asks before it adds FFmpeg and Qt from your system's own store. Then open
+the app from your app menu. To remove it:  bash "For Linux/uninstall.sh"
+
 USE
 Paste a link or type a name, pick Video or Audio, press Enter. Not sure about
 a file type? Click the question mark. If downloads stop working, click

@@ -1,2 +1,4 @@
 yt-dlp[default,curl-cffi]
 pywebview>=5.0,<7
+QtPy>=2.4; sys_platform == "linux"
+deno; sys_platform == "linux"

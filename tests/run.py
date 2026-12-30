@@ -7,7 +7,7 @@ Ends with "ALL GOOD" and exit code 0 only if everything that ran has passed.
 """
 import os, re, subprocess, sys, time, venv
 from common import APP, HERE, TMP, make_site
-ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'setup_bat', 'popups', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'choices', 'cancel', 'kinds', 'trim', 'rows', 'lookups', 'remember', 'past', 'jukebox', 'settings', 'languages', 'window_ui', 'real_window', 'review_window', 'update')
+ALL = ('shapes', 'names', 'same_title', 'taskbar_id', 'setup_bat', 'popups', 'on_linux', 'themes', 'messages', 'cover', 'quality', 'filetypes', 'sounds', 'choices', 'cancel', 'kinds', 'trim', 'rows', 'lookups', 'remember', 'past', 'jukebox', 'settings', 'languages', 'window_ui', 'real_window', 'review_window', 'update')
 WINDOWS = os.name == 'nt'
 NOT_HERE = {n: 'needs a browser, real_window does the same' for n in ('themes', 'messages', 'choices', 'window_ui')} if WINDOWS else {}
 forgotten = [p.stem for p in sorted(HERE.glob('*.py')) if p.stem not in (*ALL, 'run') and 'passed' in p.read_text(encoding='utf-8')]

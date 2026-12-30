@@ -17,6 +17,7 @@ Added
   black with a typed progress bar.
 - Eight languages in the settings: English, German, Portuguese, Russian,
   Serbian in Cyrillic and Latin letters, Arabic and Meow.
+- The app runs on Linux too. READ ME FIRST.txt says how to set it up there.
 Changed
 - The whole queue comes back when you open the app, finished downloads too. You
   can switch that off in the settings.
