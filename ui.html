@@ -2256,8 +2256,17 @@
 
   // ---- schizo mode ----
   // Every 15 to 60 seconds there is a button that wasn't there before. It stands in line with the real ones, never over them, and never moves one.
-  const FAKES = ["Free cookies", "Download more RAM", "Do not press", "Meow.", "Stop", "$5", "Coupon", "Sort list",
+  const FAKES = ["Free cookies", "Download more RAM", "Do not press", "Meow.", "Stop", "$5", "Coupon", "Sort list", "Skip ad", "Undo everything", "Make it faster",
+                 "Are you sure?", "Button", "Feed the cat", "Level up.", "Become Hokage.",
                  "it's ok", "it won't hurt you", "I can hear you", "it's like I know what you mean", "freak season"];
+  // Only somebody from Serbia gets these, so they are not translated. They join the ones above there.
+  const LOCAL = {
+    "sr-latn": ["Je l' imaš pljugu?", "Nema niko gori od nas", "Hvala, komšija", "To ti možda", "Ajde blejimo nekad", "Kako tvoji?",
+                "Dosta ljudi ne zna da je on bio Srbin", "Može upaljač?", "To samo ovde", "To samo kod nas", "Kako na poslu?"],
+    sr: ["Је л' имаш пљугу?", "Нема нико гори од нас", "Хвала, комшија", "То ти можда", "Ајде блејимо некад", "Како твоји?",
+         "Доста људи не зна да је он био Србин", "Може упаљач?", "То само овде", "То само код нас", "Како на послу?"],
+  };
+  const LAUGHS = ["Ha ha ha", "Hehe", "Muehehe"];
   let ghost = 0, lastFake = "";
   const box = it => it.getBoundingClientRect(), between = (from, to) => from + Math.random() * (to - from);
   const fakes = () => [...document.querySelectorAll(".fake")];
@@ -2301,7 +2310,7 @@
     clearTimeout(fake.timer);
     const out = $("mascot").classList.contains("out");  // it is smiling already
     Object.assign(fake.style, { boxSizing: "border-box", width: box(fake).width + "px", minWidth: 0, paddingInline: 0, overflow: "hidden" });
-    fake.textContent = tr("Ha ha ha");
+    fake.textContent = tr(shuffled(LAUGHS)[0]);
     if (!out) face(2);
     api().laugh();
     setTimeout(() => { fake.remove(); if (!out && !$("mascot").classList.contains("out")) face(0); }, 1700);
@@ -2313,8 +2322,8 @@
       haunt();
       if (document.hidden || bookOpen() || settingsOpen() || menu || panel || held || closeAsk || !$("found").hidden) return;
       const there = fakes().map(fake => fake.name);
-      lastFake = shuffled(FAKES.filter(name => name !== lastFake && !there.includes(name)))[0];
-      appear(lastFake);
+      const names = shuffled([...FAKES, ...LOCAL[lang] ?? []].filter(name => name !== lastFake && !there.includes(name)));
+      lastFake = names.find(name => appear(name)) ?? lastFake;  // a long one has no place in some small windows, then another comes
     }, between(15000, 60000));
   }
   addEventListener("resize", noFakes);

@@ -36,32 +36,32 @@
    "sha256": "ae1a4e201bd4564ca804e4df8c0b44bef543fbcf9a669a7e555a44b45a8d5ee8"
   },
   "languages/ar.json": {
-   "size": 35748,
-   "sha256": "740506474bbd378f90b8cd1e0165c70eba244be9ad12eea8bdcf7c74f2a9cf5d"
+   "size": 36077,
+   "sha256": "022935bb988a290de101fa887629afd595463c79a1c85cf5f99f0ed35095c4a1"
   },
   "languages/de.json": {
-   "size": 30134,
-   "sha256": "52b3c22567f48ae3de4198a76f5e7fd2290f9dac4ddb7ef737e06df0cd6c715c"
+   "size": 30421,
+   "sha256": "3196af32c84e4f18f86f73c0cf4cb04d6fb097784d65b5dc1201d6d32cb99cdf"
   },
   "languages/meow.json": {
-   "size": 27751,
-   "sha256": "f8b04d674c0b7543cf979b39533cfc8a494ec60e51a9d86f4aae9406f0801846"
+   "size": 28013,
+   "sha256": "46765a90ea4b2a62258bbec6697c902e9bc0b0f1818ae3fd4b40921a14cad708"
   },
   "languages/pt.json": {
-   "size": 29867,
-   "sha256": "1439434c1e49bf71d87a928b34d87d882dd93118deeea690d5b6ef41e8244f16"
+   "size": 30143,
+   "sha256": "3e04d398448ce86726ecaa1752e36367df53dd7fc22abba7e58c074d1ff31307"
   },
   "languages/ru.json": {
-   "size": 38448,
-   "sha256": "91b1eac473068a36c8b3d745ce9a4f8a225cd78eda12eba3dae306c69544c30f"
+   "size": 38816,
+   "sha256": "67b0cf1454c22096bd880aadc9250f4a83a935252cedd58acd5cacc2d3bdd9f3"
   },
   "languages/sr-latn.json": {
-   "size": 28627,
-   "sha256": "80062f5e99d6cc9be2566c4e41bbcc066462a5e5564fc3fc77162c19c6b8f16f"
+   "size": 28892,
+   "sha256": "ddb763c3a3d53772339824a094ccecd74a7cca7adcccf7deea99af70de5197a1"
   },
   "languages/sr.json": {
-   "size": 37724,
-   "sha256": "07ea381923a1d7405bfe19844d99d383853bdbb2de380ae5676884c1e2812b3c"
+   "size": 38069,
+   "sha256": "e5fe7f3c46d98b2a2b09498c1a4dd62a6e09363183df6d391ffdfc47d453464e"
   },
   "linux.py": {
    "size": 7241,
@@ -232,8 +232,8 @@
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 156531,
-   "sha256": "3c7ef1d87992fe232f37602d51d3b5bc563650f8833030a272bfbd685e96e79d"
+   "size": 157647,
+   "sha256": "cec335b16a8e6060789f502537ae1801f5d59cfa18ba0a7c6dfe4f48374d0ada"
   },
   "uninstall.bat": {
    "size": 3956,
