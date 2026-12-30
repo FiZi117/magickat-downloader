@@ -58,4 +58,16 @@ if FIXED:
     q.stop_all(); time.sleep(3); check('a cancel ends it and leaves nothing', began and not list(gone.iterdir()), (began, list(gone.iterdir())))
     usual, downloader.ANEW = downloader.ANEW, ['-c:v', 'nonsense']; bad = Path(folder('iphone_bad')); row = run('vp9', out=bad); downloader.ANEW = usual
     check('if converting fails, the video is still saved', row['state'] == 'done' and len(list(bad.iterdir())) == 1, (row, list(bad.iterdir())))
+    if os.name != 'nt':  # Fedora's FFmpeg, for example, can't make H.264
+        import shutil, stat
+        real, usual, tools = shutil.which('ffmpeg'), os.environ['PATH'], Path(folder('iphone_tools')); log = tools / 'log'
+        for lacks, video, was in (('libx264', 'vp9', 'vp9+aac'), ('zscale', 'hdr', 'vp9+aac')):
+            log.write_text(''); fake = tools / 'ffmpeg'; (tools / 'ffprobe').unlink(missing_ok=True); os.symlink(shutil.which('ffprobe', path=usual), tools / 'ffprobe')
+            fake.write_text(f"""#!/bin/bash
+case "$*" in *-encoders*|*-filters*) {real} "$@" | grep -v {lacks}; exit;; *{lacks}*) echo tried >> "{log}"; exit 1;; esac
+exec {real} "$@"
+"""); fake.chmod(0o755); os.environ['PATH'] = f'{tools}:{usual}'; downloader.knows.cache_clear(); there = Path(folder('iphone_without')); row = run(video, out=there)
+            check(f'an FFmpeg without {lacks}: the video is kept as it is', row['state'] == 'done' and inside(there / f'{video}.mp4')[0] == was and not log.read_text(), (row, log.read_text()))
+            check('and it is not downloaded again and again', run(video, out=there)['existed'] and len(list(there.iterdir())) == 1, sorted(there.iterdir()))
+        os.environ['PATH'] = usual; downloader.knows.cache_clear()
 print(sum(ok), 'of', len(ok), 'passed')

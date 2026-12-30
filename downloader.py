@@ -5,6 +5,7 @@ unpacks playlists into one row per video), the downloader saves them in order.
 When the reader has nothing to do, it already looks up the row after the one
 that is downloading, so there is no waiting in between.
 """
+import functools
 import gc
 import glob
 import itertools
@@ -241,6 +242,20 @@ def as_number(text):
         return 0
 
 
+@functools.cache
+def knows(program, what, name):
+    """Whether this FFmpeg has it. Some Linux systems leave out H.264, or the colours for HDR."""
+    try:
+        return f" {name} " in Popen.run([program, "-hide_banner", what], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)[0]
+    except (OSError, TypeError):
+        return True  # then trying will tell
+
+
+def can_do(program, how):
+    return ("libx264" not in how or knows(program, "-encoders", "libx264")) and (
+        not any("zscale" in part for part in how) or knows(program, "-filters", "zscale"))
+
+
 def mp4_fix(found):
     """What FFmpeg has to do so that this MP4 plays on an iPhone too. Nothing for a picture that is too much work.
 
@@ -281,6 +296,8 @@ class RepackPP(FFmpegVideoRemuxerPP):  # yt-dlp takes the PP off for its name in
             except Exception:  # then it is only copied
                 pass
         how = mp4_fix(found)
+        if not can_do(self.executable, how):
+            how = []  # the file stays as the site has it
         try:
             if how:
                 return self._write(info, how, found)
@@ -587,7 +604,8 @@ class Stamp(FFmpegPostProcessor):
 
     def stale(self, path):
         """An MP4 from before the app made sure that iPhones can play it."""
-        return path.endswith(".mp4") and bool(mp4_fix(self._probe(path)))
+        how = mp4_fix(self._probe(path)) if path.endswith(".mp4") else []
+        return bool(how) and can_do(self.executable, how)  # or it would be downloaded again every time
 
     def _probe(self, path):
         if path.endswith(".gif"):
