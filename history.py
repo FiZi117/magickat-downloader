@@ -25,7 +25,7 @@ TALLIES = ("days", "sites", "types", "kinds")                       # name -> ho
 BIG_PASTE, BIG_LIST = 10, 50  # links at once, and videos from one playlist
 PETS = 10
 MEASURED = (("count", "songs", "bytes", "seconds"), ("sites", "kinds"))  # stats that achievements look at: numbers, and tallies
-THEMES = 15
+THEMES = 17
 
 # What there is to earn: name, what for, how much it takes, how far it is.
 ACHIEVEMENTS = {

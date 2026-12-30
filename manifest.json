@@ -4,8 +4,8 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1105,
-   "sha256": "c48f7d159e86dba91d95111b7aed848944a4f342d71012c0ffab40df8b0fc2e1"
+   "size": 1219,
+   "sha256": "eaba540417e31622ef0a196bce793372e7e082925ebd9eed801b7fc994c82906"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 1753,
@@ -21,35 +21,35 @@
   },
   "history.py": {
    "size": 15670,
-   "sha256": "b293d3b37889997ca2b3dd367bb22c690e268174b7d1630652a35415ba1d8f9b"
+   "sha256": "ae1a4e201bd4564ca804e4df8c0b44bef543fbcf9a669a7e555a44b45a8d5ee8"
   },
   "languages/ar.json": {
    "size": 35748,
-   "sha256": "4a106a1c89cfc5a0aeb58d44fda9ebaddc8712d75359f21f48f4509605ea2976"
+   "sha256": "740506474bbd378f90b8cd1e0165c70eba244be9ad12eea8bdcf7c74f2a9cf5d"
   },
   "languages/de.json": {
    "size": 30134,
-   "sha256": "5deb67618186081e6a317d5a63d12cfa4e3a9a997a27fa8a6145c62b878e8db7"
+   "sha256": "52b3c22567f48ae3de4198a76f5e7fd2290f9dac4ddb7ef737e06df0cd6c715c"
   },
   "languages/meow.json": {
    "size": 27751,
-   "sha256": "93337fb4f72dc45634b38a8cd3ab6277a78493cd738cdeb2f421da24774de0f2"
+   "sha256": "f8b04d674c0b7543cf979b39533cfc8a494ec60e51a9d86f4aae9406f0801846"
   },
   "languages/pt.json": {
    "size": 29867,
-   "sha256": "f6fb60d77597341f6a8293209af245dbb87b60c69e7e5abd4642a16c8d16c472"
+   "sha256": "1439434c1e49bf71d87a928b34d87d882dd93118deeea690d5b6ef41e8244f16"
   },
   "languages/ru.json": {
    "size": 38448,
-   "sha256": "6214ed865964dbd916dd1327097e6bbe436d941915ce956802259382b515b768"
+   "sha256": "91b1eac473068a36c8b3d745ce9a4f8a225cd78eda12eba3dae306c69544c30f"
   },
   "languages/sr-latn.json": {
    "size": 28627,
-   "sha256": "4ccedc6cc76b13216631b150279f6b7f65bd6984d2fe0eed16bf726e7224f5e9"
+   "sha256": "80062f5e99d6cc9be2566c4e41bbcc066462a5e5564fc3fc77162c19c6b8f16f"
   },
   "languages/sr.json": {
    "size": 37724,
-   "sha256": "966277d63ce86b53dff4d075a357fb99331c12c765ff980b06280c188abee2fb"
+   "sha256": "07ea381923a1d7405bfe19844d99d383853bdbb2de380ae5676884c1e2812b3c"
   },
   "logo.ico": {
    "size": 119069,
@@ -187,6 +187,10 @@
    "size": 2316,
    "sha256": "7792f5bce297a4577b062f80e49d9c61cb50a858bc943e53d821571f5e4532d4"
   },
+  "themes/phosphor.css": {
+   "size": 8414,
+   "sha256": "a5fa989bcff638faa8e7b908d97e095cba2aaf88351172601dec7aeccb4c5c92"
+  },
   "themes/plain.css": {
    "size": 1275,
    "sha256": "2bbb05bd2adb8a3ef33217ad65a11b9589692bd3db9e646b58d169575965b036"
@@ -203,25 +207,29 @@
    "size": 1994,
    "sha256": "21828051c4b492dac647a1afca732b30e4293cbb725352a825302960904aed15"
   },
+  "themes/terminal.css": {
+   "size": 8221,
+   "sha256": "139b30f89888774b04b427ba3a86ffc5b6b0b00f9482d7cde74852baa8441d5c"
+  },
   "themes/xp.css": {
    "size": 198,
    "sha256": "27f4a6ba05f549a49474dc70f7da981cb317f1783e1b6ea872b1f45720d2fb66"
   },
   "ui.html": {
-   "size": 148605,
-   "sha256": "b0d620ea86cdb8ba78f2cd50c072f01ab59c4343732f2635f0385f244396211d"
+   "size": 149427,
+   "sha256": "a4a589d4e619c03182b62db699ea4e1f32ecf978916a51286d00ed577bc69dc4"
   },
   "uninstall.bat": {
-   "size": 3711,
-   "sha256": "1cb6ec2881d259fe8d47708f80f116c6fe8dc02d9c562db01b3f3c57d9732f2e"
+   "size": 3729,
+   "sha256": "cdcebfc466d3dd42be04db66f4e5cd3aafb2ec9de94bfb9330ab428b7ecc7c99"
   },
   "updater.py": {
    "size": 15836,
    "sha256": "2f30bbc0c360665aa4c874eb3639700932a4d6e1d6c3bb8f4f46703aaf2180e9"
   },
   "window.py": {
-   "size": 33068,
-   "sha256": "cbec4c06b0bbce74f555024ea35cb684139f44d7b6eb6ad1a2d20d5101e35af9"
+   "size": 33126,
+   "sha256": "688be181565b2b2d3d7ac90456aef6b491f91991972223113226f2c3d899ac59"
   }
  }
 }

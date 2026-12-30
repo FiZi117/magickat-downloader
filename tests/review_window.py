@@ -215,6 +215,7 @@ def keys(app):
     for key in ('ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'Home', 'End', 'ArrowDown'): press(app, key); path.append(who())
     check('in the theme menu the arrows go round, Home and End jump to the ends', app.seen('#menu') and path == [names[0], names[1], names[0], names[-1], names[0], names[-1], names[0]], path)
     press(app, 'Escape'); check('Escape closes it, changes nothing and goes back to its button', not app.seen('#menu') and now() == before and who() == '#themes', (now(), who()))
+    app.size(460, 460); app.click('#themes'); app.wait(200); low = js("[document.getElementById('menu').getBoundingClientRect().bottom, innerHeight]"); check('all the names fit in the smallest window', low[1] == 460 and 300 < low[0] <= low[1] - 4, low); press(app, 'Escape'); app.size(520, 570); app.wait(200)
     # the boxes and the switch
     js("document.getElementById('type').focus()"); press(app, 'ArrowDown'); app.wait(200)
     check('an arrow key picks the next type, and it is remembered', js("document.getElementById('type').value") == 'mkv' == api.get_choices()['type'], api.get_choices())

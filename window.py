@@ -34,7 +34,8 @@ from downloader import AUDIO, PLAYABLE, QUALITIES, SOUNDS, UNFINISHED, VIDEO, Do
 
 THEMES = ("aqua", "chrome", "lime", "bubblegum", "xp",
           "plain", "cone", "nightamp", "deck", "silverblue", "messenger",
-          "portal", "cleargreen", "console", "scene")
+          "portal", "cleargreen", "console", "scene",
+          "terminal", "phosphor")
 DEFAULT_THEME = "deck"  # ui.html starts with the same one
 SETTINGS = Path(__file__).with_name("settings.json")
 HERE = Path(__file__).resolve().parent
@@ -43,7 +44,7 @@ NAME = "Magickat Downloader"
 PETS = ("purr", "mrrp", "mrp", "mrrow", "meh", "kssh")  # one of them when the cat comes out of its circle
 PURR = 3.6  # seconds that sounds/purr.wav takes, the longest of them
 SIZE, SMALLEST = (520, 570), (460, 460)  # every theme is tested from the smallest size up
-DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene")
+DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene", "terminal", "phosphor")
 # What can be picked under Options. "kind" is Video ("mp4") or Audio ("mp3"), the rest are the boxes beside it.
 CHOICES = {"kind": ("mp4", "mp3"), "type": VIDEO, "sound": AUDIO, "quality": QUALITIES, "rate": SOUNDS}
 LANGUAGES = ("en", "de", "pt", "ru", "sr", "sr-latn", "ar", "meow")  # each has its words in languages/, except English: that is what the app is written in

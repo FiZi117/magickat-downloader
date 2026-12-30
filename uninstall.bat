@@ -28,7 +28,7 @@ rem manifest.json lists them; the names below are for versions that had no list 
 powershell -NoProfile -Command "if(Test-Path manifest.json){ foreach($f in (Get-Content manifest.json -Raw | ConvertFrom-Json).files.PSObject.Properties.Name){ if($f -ne 'uninstall.bat' -and $f -notmatch '\.\.' -and $f -notmatch ':'){ $p=Join-Path (Get-Location).Path $f; Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue; $d=Split-Path $p; while($d -ne (Get-Location).Path -and (Test-Path -LiteralPath $d) -and -not (Get-ChildItem -LiteralPath $d -Force)){ Remove-Item -LiteralPath $d; $d=Split-Path $d } } } }"
 if exist "Magickat Downloader.lnk" del /q "Magickat Downloader.lnk"
 for %%f in (app.py downloader.py taskbar.py shortcut.py history.py ui.html logo.svg logo.ico settings.json queue.json history.json setup.bat setup.ps1 window.py recovery.py updater.py requirements.txt manifest.json) do if exist "%%f" del /q "%%f"
-for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger portal cleargreen console scene) do if exist "themes\%%f.css" del /q "themes\%%f.css"
+for %%f in (aqua chrome lime bubblegum xp plain cone nightamp deck silverblue messenger portal cleargreen console scene terminal phosphor) do if exist "themes\%%f.css" del /q "themes\%%f.css"
 for %%f in (ding uhoh purr mrrp mrp mrrow meh kssh laugh whisper psst knock faraway streets alley valley) do if exist "sounds\%%f.wav" del /q "sounds\%%f.wav"
 for %%f in (de pt ru sr sr-latn ar meow) do if exist "languages\%%f.json" del /q "languages\%%f.json"
 if exist "Docs\READ ME FIRST.txt" del /q "Docs\READ ME FIRST.txt"

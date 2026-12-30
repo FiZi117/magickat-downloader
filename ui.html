@@ -183,6 +183,7 @@
   #menu { position: fixed; top: 32px; inset-inline-end: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
   #menu[hidden] { display: none; }
   #menu button { display: block; width: 150px; text-align: start; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
+  @media (max-height: 520px) { #menu button { padding: 3px 8px; } }  /* all the names fit in the smallest window */
   #menu button:hover { background: var(--pop-pick); color: var(--pop-on); }
   #menu button[aria-checked=true]::after { content: "\2713"; float: inline-end; }
   #menu button:focus-visible { background: var(--pop-pick); color: var(--pop-on); outline: none; }
@@ -453,12 +454,14 @@
     <button role="menuitemradio" data-theme="xp">Classic XP</button>
     <button role="menuitemradio" data-theme="cleargreen">Clear Green</button>
     <button role="menuitemradio" data-theme="portal">Game Portal</button>
+    <button role="menuitemradio" data-theme="phosphor">Green Phosphor</button>
     <button role="menuitemradio" data-theme="lime">Lime Share</button>
     <button role="menuitemradio" data-theme="nightamp">Night Amp</button>
     <button role="menuitemradio" data-theme="cone">Orange Cone</button>
     <button role="menuitemradio" data-theme="plain">Plain Columns</button>
     <button role="menuitemradio" data-theme="scene">Scene Kid</button>
     <button role="menuitemradio" data-theme="silverblue">Silver Blue Player</button>
+    <button role="menuitemradio" data-theme="terminal">Terminal</button>
     <button role="menuitemradio" data-theme="console">White Console</button>
   </div>
   <div id="tip" role="tooltip" hidden></div>
@@ -1379,7 +1382,7 @@
   $("theme").addEventListener("load", () => { fitStatus(); placePlayer(); });
 
   // ---- the progress line: [\u2588\u2588\u2588\u2588\u2592\u2591\u2591\u2591\u2591]  47% / ----
-  const bar = { mode: "rest", goal: 0, shown: 0, beat: 0, cells: 20 };
+  const bar = { mode: "rest", goal: 0, shown: 0, beat: 0, cells: 20, signs: ["\u2588", "\u2591", "\u2592\u2593\u2588\u2593\u2592"] };
   function setBar(mode, goal) {
     if (mode !== "run" || goal < bar.shown) bar.shown = goal;  // only a running download glides
     bar.mode = mode;
@@ -1391,7 +1394,7 @@
   // ---- the cat ----
   // Its gem goes through the colours of all the themes, in rainbow order, for as long as anything runs.
   // It has a clock of its own: a new file, a new link or a pause never sends it back to the first colour.
-  const GEM = { bubblegum: "#ff6fd0", cone: "#ff7a1a", messenger: "#ffa92e", nightamp: "#ffe04a", lime: "#b4f03c", xp: "#35d43f", chrome: "#62ffa0", aqua: "#5fe6ff", deck: "#2f9bff", silverblue: "#7a86ff", plain: "#e9e2ff", portal: "#ffb52b", cleargreen: "#b6ff3c", console: "#4fd8ff", scene: "#ff4dac" };
+  const GEM = { bubblegum: "#ff6fd0", cone: "#ff7a1a", messenger: "#ffa92e", nightamp: "#ffe04a", lime: "#b4f03c", xp: "#35d43f", chrome: "#62ffa0", aqua: "#5fe6ff", deck: "#2f9bff", silverblue: "#7a86ff", plain: "#e9e2ff", portal: "#ffb52b", cleargreen: "#b6ff3c", console: "#4fd8ff", scene: "#ff4dac", terminal: "#b4a0ff", phosphor: "#b4a0ff" };
   const gem = { clock: 0, last: 0, off: 0, colours: Object.values(GEM).map(c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16))) };
   function turnGem() {
     const now = performance.now();
@@ -1439,17 +1442,17 @@
 
   function paintBar() {
     const [before, lit, after, tail] = [...$("bar").children].slice(1);
-    const block = "\u2588", light = "\u2591", n = bar.cells;
+    const [block, light, walker] = bar.signs, n = bar.cells;
     let start = 0, text;
     if (bar.mode === "search") {  // a light that walks from one end to the other
       const walk = n - 5, step = bar.beat % (2 * walk);
       start = step < walk ? step : 2 * walk - step;
-      text = "\u2592\u2593" + block + "\u2593\u2592";
+      text = walker;
     } else {
       bar.shown += (bar.goal - bar.shown) * .3;
       if (Math.abs(bar.goal - bar.shown) < .5) bar.shown = bar.goal;
       const at = bar.shown / 100 * n, whole = Math.floor(at + 1e-6), part = at - whole;
-      text = block.repeat(whole) + (part > .66 ? "\u2593" : part > .33 ? "\u2592" : "");
+      text = block.repeat(whole) + (block !== "\u2588" || light !== "\u2591" ? "" : part > .66 ? "\u2593" : part > .33 ? "\u2592" : "");
     }
     // The flame on the cat's tail shows the same; without a percentage it slowly rises and falls.
     $("mascot").style.setProperty("--load", (bar.mode === "search" ? .4 + .25 * Math.sin(bar.beat / 9) : bar.shown / 100).toFixed(3));
@@ -1464,15 +1467,19 @@
   // As many blocks as fit, whatever the window's size and the font.
   function fitBar() {
     const ruler = document.createElement("span"), box = getComputedStyle($("bar"));
+    // a theme may write it with other signs, like [####----]
+    const sign = (name, usual) => box.getPropertyValue(name).trim().slice(1, -1) || usual;
+    bar.signs = [sign("--full", "\u2588"), sign("--empty", "\u2591"), sign("--walk", "\u2592\u2593\u2588\u2593\u2592")];
     ruler.style.cssText = "position:absolute;visibility:hidden";
     $("bar").append(ruler);
-    const wide = Math.max(...["\u2588", "\u2593", "\u2592", "\u2591", "0"].map(c => { ruler.textContent = c.repeat(20); return ruler.getBoundingClientRect().width / 20; }));
+    const wide = Math.max(...[...new Set([...bar.signs[0], ...bar.signs[2], bar.signs[1], "0"])].map(c => { ruler.textContent = c.repeat(20); return ruler.getBoundingClientRect().width / 20; }));
     ruler.remove();
     const room = $("bar").clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
     bar.cells = Math.max(8, Math.floor(room / wide + .01) - 9);  // 9: the brackets, the number and the spinner
     paintBar();
   }
   new ResizeObserver(() => { fitBar(); fitStatus(); placePlayer(); }).observe($("bar"));
+  $("theme").addEventListener("load", () => { fitBar(); fitStatus(); });
 
   // ---- the player ----
   // Plays the finished songs of the list, one after the other. Everything else belongs to the person's own player (double-click).
@@ -1594,7 +1601,7 @@
     const page = $("dance"), size = Math.max(1, devicePixelRatio), wide = Math.round(page.clientWidth * size), tall = Math.round(page.clientHeight * size);
     if (!wide || !tall) return;
     if (page.width !== wide || page.height !== tall) { page.width = wide; page.height = tall; }
-    const pen = page.getContext("2d"), look = getComputedStyle($("player")), lit = look.getPropertyValue("--lit"), unlit = look.getPropertyValue("--unlit");
+    const pen = page.getContext("2d"), look = getComputedStyle($("player")), lit = look.getPropertyValue("--lit"), unlit = look.getPropertyValue("--unlit"), peak = look.getPropertyValue("--cap") || lit;
     const now = heights($("player").classList.contains("slim") ? 10 : 20), step = wide / now.length, cell = 3 * size, cells = Math.floor(tall / cell);
     pen.clearRect(0, 0, wide, tall);
     now.forEach((height, k) => {
@@ -1603,7 +1610,7 @@
       for (let y = 1; y <= cells; y++) {
         const on = y <= full || y === cap;
         pen.globalAlpha = on ? 1 : .35;
-        pen.fillStyle = on ? lit : unlit;
+        pen.fillStyle = y <= full ? lit : on ? peak : unlit;
         pen.fillRect(k * step, tall - y * cell + size, step - size, cell - size);
       }
     });

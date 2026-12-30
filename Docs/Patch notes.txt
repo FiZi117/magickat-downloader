@@ -13,6 +13,8 @@ Added
 - A settings page, behind the gear at the top: sounds and their volume, keeping
   the queue, a speed limit, the language, resetting, uninstalling, and Schizo
   mode.
+- Two new themes: Green Phosphor, a glowing green screen, and Terminal, flat
+  black with a typed progress bar.
 - Eight languages in the settings: English, German, Portuguese, Russian,
   Serbian in Cyrillic and Latin letters, Arabic and Meow.
 Changed
