@@ -11,6 +11,7 @@ import wave
 import webbrowser
 import zlib
 from array import array
+from base64 import b64encode
 from ctypes import wintypes
 from pathlib import Path
 
@@ -84,6 +85,7 @@ class Api:
         self._step = ""        # what the update is doing
         self._purring = 0      # until when the cat still purrs
         self._petted = ""      # what was heard the last time
+        self._playing = 0, ""  # the row and the file of the song in the player
         self._turns = 0        # how often something changed that isn't in the queue
         self._reopen = False   # start the app again once the window is gone
         self._leaving = False  # open uninstall.bat then
@@ -250,7 +252,22 @@ class Api:
     def song(self, item_id):
         """The address of a finished song for the player in the window, or "" (and a message) if it is gone."""
         path = self._saved(item_id)
+        self._playing = item_id, path  # it goes on when its row is taken off the list
         return Path(os.path.abspath(path)).as_uri() if path else ""
+
+    def song_part(self, item_id, start):
+        """Ten seconds of the song in the player, for its bars: plain samples, 22050 a second. "" if there are none.
+
+        The page can't be trusted to listen to what it plays itself: on some PCs it only hears silence."""
+        playing, path = self._playing
+        if playing != item_id or not path:
+            return ""
+        command = ["ffmpeg", "-v", "error", "-nostdin", "-ss", str(int(start)), "-t", "10.2", "-i", os.path.abspath(path),
+                   "-vn", "-ac", "1", "-ar", "22050", "-f", "s16le", "-"]
+        try:
+            return b64encode(subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL, timeout=20).stdout).decode()
+        except (OSError, subprocess.SubprocessError):
+            return ""
 
     # ---- the settings page ----
 

@@ -18,9 +18,6 @@ _app = _caller = _playing = None
 def prepare(name):
     """Call this first, from the main thread. False if Qt isn't there, and then no window can open either."""
     global _app, _caller
-    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
-    # The player reads the song for its dancing bars. WebView2 gets the same from pywebview.
-    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags} --allow-file-access-from-files".strip()
     try:
         from qtpy import QtCore, QtGui, QtWidgets
         import webview.platforms.qt  # Qt wants its browser part loaded before the app begins
