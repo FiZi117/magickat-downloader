@@ -53,7 +53,7 @@ DARK = ("bubblegum", "nightamp", "deck", "portal", "cleargreen", "scene", "termi
 CHOICES = {"kind": ("mp4", "mp3"), "type": VIDEO, "sound": AUDIO, "quality": QUALITIES, "rate": SOUNDS}
 LANGUAGES = ("en", "de", "pt", "ru", "sr", "sr-latn", "ar", "meow")  # each has its words in languages/, except English: that is what the app is written in
 # The settings page: what each setting is at first, and what it can be.
-OPTIONS = {"sounds": (True, (True, False)), "volume": (70, range(101)), "keep_queue": (True, (True, False)), "limit": (0, (0, 10, 5, 2, 1)),
+OPTIONS = {"sounds": (True, (True, False)), "volume": (70, range(101)), "music": (70, range(101)), "keep_queue": (True, (True, False)), "limit": (0, (0, 10, 5, 2, 1)),
            "schizo": (False, (True, False)), "language": ("en", LANGUAGES)}
 NOISES = ("whisper", "psst", "knock", "faraway", "streets", "alley", "valley")
 # What Windows calls each edge of a window.

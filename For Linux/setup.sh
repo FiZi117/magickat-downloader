@@ -42,7 +42,7 @@ A newer version of your Linux has it, for example Ubuntu 24.04, Linux Mint 22 or
     "$PYTHON" -m venv --clear --system-site-packages "App data/venv" || stop "Something went wrong. The text above says what."
     "App data/venv/bin/python" -m pip install -U pip -r requirements.txt ||
         stop "The app's parts couldn't be downloaded. Check your internet, then run this again."
-    "App data/venv/bin/python" -c 'import webview.platforms.qt' || stop "The window can't be shown. The text above says why."
+    QT_API=pyqt6 FORCE_QT_API=1 "App data/venv/bin/python" -c 'import webview.platforms.qt as qt, PyQt6; assert qt._qt6' || stop "The window can't be shown. The text above says why."
     follow_linux
     add_to_menu
     echo

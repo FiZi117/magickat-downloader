@@ -146,17 +146,26 @@
   #song { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
   #player .words > div + div { display: flex; align-items: center; gap: 7px; }
   #player time { white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .85; }
-  #seek { -webkit-appearance: none; flex: 1; min-width: 24px; height: 11px; background: linear-gradient(90deg, var(--lit) var(--at, 0%), var(--unlit) 0) 0 50% / 100% 3px no-repeat; cursor: pointer; }
-  #seek::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 11px; border-radius: 2px; background: var(--lit); box-shadow: 0 0 5px var(--glow); }
-  #dance { flex: none; width: 118px; align-self: stretch; margin: 5px 0; }
+  :is(#seek, #music) { -webkit-appearance: none; flex: 1; min-width: 24px; height: 11px; background: linear-gradient(90deg, var(--lit) var(--at, 0%), var(--unlit) 0) 0 50% / 100% 3px no-repeat; cursor: pointer; }
+  :is(#seek, #music)::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 11px; border-radius: 2px; background: var(--lit); box-shadow: 0 0 5px var(--glow); }
+  #player .screen { position: relative; flex: none; width: 104px; align-self: stretch; margin: 5px 0; }
+  #dance { display: block; width: 100%; height: 100%; }
+  /* The volume slides open where the bars are, so nothing has to move. */
+  #music { position: absolute; left: 0; top: 50%; width: 100%; margin: -5px 0 0; visibility: hidden; }
+  #player.tuning #music { visibility: visible; }
+  #player.tuning #dance { opacity: .12; }
+  #player #loud { width: 18px; height: 18px; margin: 0 -4px; border: 0; }
+  #player #loud svg { width: 14px; height: 14px; }
+  #loud .off, #loud.silent .on { display: none; }
+  #loud.silent .off { display: inline; }
   /* one line, where there is only room for that */
   #player.slim, #player.slim .words { gap: 7px; }
   #player.slim .words { display: flex; align-items: center; }
   #player.slim #song { flex: 1; font-size: 11px; }
   #player.slim .words > div + div { flex: none; width: 74px; gap: 5px; }
   #player.slim button { width: 17px; height: 17px; border: 0; }
-  #player.slim #dance { width: 52px; margin: 3px 0; }
-  #mascot.nods svg .cat { transition: none; transform: translateY(var(--nod, 0)); }  /* it likes the song */
+  #player.slim .screen { width: 46px; margin: 3px 0; }
+  #player.slim #loud { width: 15px; margin: 0 -3px; }
   /* what can be clicked answers softly to the mouse; each theme picks its --hover colour */
   body { --hover: #316ac5; }
   button.b { transition: filter .15s, box-shadow .15s, background-color .15s, border-color .15s; }
@@ -569,7 +578,8 @@
     <div class="bar" id="player" role="group" aria-label="Player" hidden>
       <button id="turn"></button>
       <div class="words"><div id="song"></div><div><input type="range" id="seek" min="0" step="any" value="0" aria-label="Place in the song"><time></time></div></div>
-      <canvas id="dance" aria-hidden="true"></canvas>
+      <div class="screen"><canvas id="dance" aria-hidden="true"></canvas><input type="range" id="music" min="0" max="100" step="5" aria-label="Volume"></div>
+      <button id="loud" aria-label="Volume" data-tip="Volume" aria-expanded="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5h2.5L7 2v10L3.5 9H1z"/><path class="on" d="M9 4.6q2 2.4 0 4.8M11 2.8q3.4 4.2 0 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="off" d="M9.3 5.2l3.6 3.6m0-3.6L9.3 8.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
       <button id="hide" aria-label="Close the player" data-tip="Close the player">&times;</button>
     </div>
     <div class="row actions">
@@ -1558,6 +1568,27 @@
   };
   $("turn").onclick = turn;
   $("hide").onclick = closePlayer;
+  // How loud the song is: its own volume, times the one in the settings. Half as far on a slider sounds about half as loud.
+  function showLoud() {
+    for (const it of [$("volume"), $("music")]) it.style.setProperty("--at", it.value + "%");
+    tape.volume = ($("music").value * $("volume").value / 1e4) ** 2;
+    $("loud").classList.toggle("silent", !tape.volume);
+  }
+  function tune(open) {
+    $("player").classList.toggle("tuning", open);
+    $("loud").setAttribute("aria-expanded", open);
+    if (open) $("music").focus();
+  }
+  $("loud").onclick = () => tune(!$("player").classList.contains("tuning"));
+  $("music").oninput = showLoud;
+  $("music").onchange = () => useOptions(api().set_option("music", Number($("music").value)));
+  $("player").addEventListener("focusout", e => { if (![$("music"), $("loud")].includes(e.relatedTarget)) tune(false); });
+  $("player").addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !$("player").classList.contains("tuning")) return;
+    e.stopPropagation();
+    tune(false);
+    $("loud").focus();
+  });
   $("seek").oninput = () => { tape.currentTime = $("seek").value; showPlace(); };
   // It goes where the window is empty: between the status line and the buttons, right of the cat.
   // Lime Share has its buttons on top, and Silver Blue one big round one, so there it is beside the cat, and left of that button.
@@ -1577,8 +1608,8 @@
 
   // The bars beside the song. The app reads the file for them, ten seconds at a time, a little ahead of the music.
   const PART = 10, RATE = 22050, LOOK = 1024, HALF = LOOK / 2;
-  let parts = {}, levels = new Float32Array(HALF), dancing = 0, nod = 0, drum = 0;
-  const caps = new Array(20).fill(0), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let parts = {}, levels = new Float32Array(HALF), dancing = 0;
+  const caps = new Array(20).fill(0);
   const soft = Float32Array.from({ length: LOOK }, (_, i) => .42 - .5 * Math.cos(2 * Math.PI * i / LOOK) + .08 * Math.cos(4 * Math.PI * i / LOOK));
   async function fetchPart(n) {
     const mine = parts, me = song.id;
@@ -1639,12 +1670,6 @@
         pen.fillRect(k * step, tall - y * cell + size, step - size, cell - size);
       }
     });
-    // The cat nods when the drum is louder than it was.
-    const low = Math.max(now[0], now[1], now[2]);
-    nod = low > drum + .12 ? 1 : nod * .72;
-    drum += (low - drum) * .25;
-    $("mascot").classList.toggle("nods", !tape.paused && !calm.matches && !$("mascot").classList.contains("out"));
-    $("mascot").style.setProperty("--nod", (nod * 20).toFixed(1) + "px");
   }
   // Only while there is something to see. After a pause it goes on until the last bar has come down.
   function runDance() {
@@ -1653,7 +1678,6 @@
       dance();
       if (tape.paused && !caps.some(cap => cap > 0)) { clearInterval(dancing); dancing = 0; }
     }, 45);
-    if ($("player").hidden) $("mascot").classList.remove("nods");
   }
   document.addEventListener("visibilitychange", runDance);
 
@@ -1731,6 +1755,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape") letGo(false); });
 
   function draw() {
+    document.body.classList.toggle("bad", state.items.some(i => i.state === "failed"));  // for the light of two themes, where :has() is unknown
     if (held && !state.items.some(i => i.id === held.id && MOVABLE.includes(i.state))) letGo(false);  // its turn came while it was dragged
     const list = inOrder(state.items), box = $("list"), seen = new Set();
     const several = list.filter(i => MOVABLE.includes(i.state)).length > 1;
@@ -2143,8 +2168,8 @@
     for (const name of ["sounds", "keep_queue", "schizo"]) $(name).checked = options[name];
     for (const name of ["limit", "language"]) $(name).value = options[name];
     $("volume").value = options.volume;
-    $("volume").disabled = !options.sounds;
-    $("volume").style.setProperty("--at", options.volume + "%");
+    $("music").value = options.music;
+    showLoud();
     if (settingsOpen()) $("gear").dataset.tip = tr("Back to the downloads");
   }
   async function useOptions(answer) {
@@ -2161,7 +2186,7 @@
     const it = e.target;
     useOptions(api().set_option(it.id, it.type === "checkbox" ? it.checked : ["volume", "limit"].includes(it.id) ? Number(it.value) : it.value));
   });
-  $("volume").oninput = () => $("volume").style.setProperty("--at", $("volume").value + "%");
+  $("volume").oninput = showLoud;
   $("usual").onclick = () => { openSmall($("usualbox"), tr("Are you sure?")); $("usualno").focus(); };
   $("usualgo").onclick = async () => {
     closeSmall();

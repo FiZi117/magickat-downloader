@@ -30,6 +30,7 @@ check('uninstall: the menu entry is gone', not entry.exists())
 two, three = copy('two'), copy('three'); menu(three); uninstall(two, 'y\ny\n'); now = set(left(two)) - unlisted; check('uninstall: takes the settings too', now == {'my notes.txt', 'themes/mine.css'}, now); check('uninstall: the menu entry of another copy stays', entry.exists())
 
 # ---- linux.py ----
+env = {**os.environ, "QT_API": "pyqt5"}; r = subprocess.run([sys.executable, "-c", "import sys, os; sys.path.insert(0, sys.argv[1]); import linux; linux.prepare('x'); print(os.environ['QT_API'], os.environ['FORCE_QT_API'])", str(APP)], capture_output=True, text=True, env={**env, "QT_QPA_PLATFORM": "offscreen"}); check("the window never takes an old Qt 5", r.stdout.strip() == "pyqt6 1", r.stdout + r.stderr)
 mine = linux.claim(home / 'new/queue.lock'); check('one window looks after the list', mine and linux.claim(home / 'new/queue.lock') is None); mine.close(); again = linux.claim(home / 'new/queue.lock'); check('and lets go of it', again); again.close()
 tools = home / 'tools'; tools.mkdir(); log = home / 'log'
 def tool(name, script): (tools / name).write_text(f'#!/bin/bash\n{script}\n'); (tools / name).chmod(0o755)

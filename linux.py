@@ -18,9 +18,12 @@ _app = _caller = _playing = None
 def prepare(name):
     """Call this first, from the main thread. False if Qt isn't there, and then no window can open either."""
     global _app, _caller
+    # Many systems also have Qt 5, whose browser part is from 2020 and draws the page wrong. Without this, that one wins.
+    os.environ["QT_API"], os.environ["FORCE_QT_API"] = "pyqt6", "1"
     try:
+        import PyQt6.QtWebEngineWidgets  # Qt wants its browser part loaded before the app begins
         from qtpy import QtCore, QtGui, QtWidgets
-        import webview.platforms.qt  # Qt wants its browser part loaded before the app begins
+        import webview.platforms.qt
     except ImportError:
         return False
     QtGui.QGuiApplication.setDesktopFileName(ID)

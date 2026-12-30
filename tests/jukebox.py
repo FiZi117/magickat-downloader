@@ -63,6 +63,14 @@ def player(app):
     peak = lambda hz: js("hz=>{const old=parts,part=new Int16Array(225000);for(let i=0;i<part.length;i++)part[i]=16000*Math.sin(2*Math.PI*hz*i/22050);parts={0:part,1:null};levels.fill(0);for(let i=0;i<9;i++)pitches();const h=heights(20),k=h.indexOf(Math.max(...h));parts=old;levels.fill(0);return k}", hz)
     check('low notes are left, high ones right', peak(60) <= 2 and 8 <= peak(1000) <= 13 and peak(9000) >= 18, [peak(x) for x in (60, 1000, 9000)])
     check('only the song in the player is read', api.song_part(903, 0) == '' and api.song_part(901, 0) != '')
+    old = js(BOXES); app.click('#loud'); app.settle(); check('the speaker opens the volume where the bars are, and nothing moves', js("getComputedStyle($('music')).visibility=='visible' && document.activeElement.id=='music'") and js(BOXES) == old)
+    app.shot('loud.png')
+    for _ in range(30):  # the ding for the six rows that are done comes within a second or two
+        if played: break
+        app.wait(100)
+    dings = len(played); box = js("(()=>{const r=$('music').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height/2]})()"); app.click(tuple(box)); app.until('options.music<60'); check('a click in the middle: half as loud, remembered, the music goes on, no ding', 45 <= api.get_options()['music'] <= 55 and abs(js('tape.volume') - (js('options.music') * .7 / 100) ** 2) < .001 and not js('tape.paused') and len(played) == dings, (api.get_options(), js('tape.volume'), played))
+    js("$('music').value=0;$('music').dispatchEvent(new Event('input'));0"); check('all the way down: silent, and the speaker shows it', js("tape.volume===0 && $('loud').classList.contains('silent')")); js("$('music').value=70;$('music').dispatchEvent(new Event('change'));0"); app.until('options.music===70 && tape.volume>.2')
+    press(app, 'Escape') if 'press' in globals() else app.click('#loud'); app.settle(); check('and it closes again', js("getComputedStyle($('music')).visibility=='hidden'"))
     app.shot('player.png'); app.click('#turn'); app.wait(300); t = at(); app.wait(400); check('pause', at() == t and js("$('turn').dataset.tip") == 'Play' and js("$('player').hidden") is False)
     app.wait(1800); check('then the bars come down, and nothing runs any more', js('dancing===0 && caps.every(c=>c===0)'), js('caps'))
     box = js("(()=>{const r=$('seek').getBoundingClientRect();return [r.left+r.width*.5,r.top+r.height/2]})()"); app.click(tuple(box)); check('a click on the line goes there', 1.6 < at() < 2.4, at())
@@ -73,7 +81,7 @@ def player(app):
     app.click('#past'); app.wait(200); check('the history opens, the music goes on', js('bookOpen()&&!tape.paused') and app.seen('#player')); app.click('#past')
     app.until("song.name!=='three' || $('player').hidden", seconds=9); app.wait(400); check('a file that is no song closes the player and says why', not app.seen('#player') and "can't be played" in app.text('#status'), app.text('#status'))
     app.click(ear(5)); app.wait(500); check('one that is gone too', not app.seen('#player') and "isn't there anymore" in app.text('#status'), app.text('#status'))
-    app.click(ear(2)); app.until('tape.currentTime>.1'); app.click('#hide'); app.wait(200); check('the cross closes it and lets go of the file', not app.seen('#player') and js("tape.paused && !tape.getAttribute('src') && dancing===0 && !$('mascot').classList.contains('nods')"))
+    app.click(ear(2)); app.until('tape.currentTime>.1'); app.click('#hide'); app.wait(200); check('the cross closes it and lets go of the file', not app.seen('#player') and js("tape.paused && !tape.getAttribute('src') && dancing===0"))
 
     print('--- its place, in every theme')
     js("song={id:903,name:'A very long name of a song that will definitely not fit on one single line'}; $('song').textContent=song.name; $('player').hidden=false; 0")
@@ -134,7 +142,7 @@ BOXES = "[...document.querySelectorAll('main > fieldset, main button.b, #bar, #s
 ROOM = """(()=>{placePlayer(); const out=[],r=e=>(typeof e=='string'?document.querySelector(e):e).getBoundingClientRect(),p=r('#player');
   for(const o of ['#status','#bar','#queue','#go','#update','#open','#mascot','#ver']){const q=r(o);if(p.left<q.right-.5&&q.left<p.right-.5&&p.top<q.bottom-.5&&q.top<p.bottom-.5)out.push('covers '+o)}
   if(p.height<16||p.left<0||p.right>innerWidth||p.bottom>innerHeight)out.push('no room: '+Math.round(p.height));
-  for(const e of $('player').querySelectorAll('button,#song,#seek,time,canvas')){const q=r(e);if(q.width<9||q.left<p.left||q.right>p.right||q.top<p.top-1||q.bottom>p.bottom+1)out.push((e.id||e.tagName)+' '+Math.round(q.width)+'x'+Math.round(q.height))}
+  for(const e of $('player').querySelectorAll('button,#song,#seek,#music,time,canvas')){const q=r(e);if(q.width<9||q.left<p.left||q.right>p.right||q.top<p.top-1||q.bottom>p.bottom+1)out.push((e.id||e.tagName)+' '+Math.round(q.width)+'x'+Math.round(q.height))}
   if(r('#song').width<60)out.push('no room for the name'); return out})()"""
 
 if __name__ == '__main__':
