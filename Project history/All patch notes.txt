@@ -23,6 +23,8 @@ Changed
 - The whole queue comes back when you open the app, finished downloads too. You
   can switch that off in the settings.
 - The buttons at the top and the scissors take a soft color from the theme.
+- Clear Green has letters like the menu of an old console, and blue, yellow and
+  red window buttons.
 
 1.0 - 28 December 2026
 The first official release. Everything before it was a test build and is now

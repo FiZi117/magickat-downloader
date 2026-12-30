@@ -4,8 +4,8 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1296,
-   "sha256": "eda17b92a8e5d2d1832d9e329cc32a7a0304b033ef08d1ce862d266833d966c6"
+   "size": 1400,
+   "sha256": "f03657be951d43d6163c891eabe02fa9ba6d1da76a4255d6fc8b2c71257e8787"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 1982,
@@ -176,8 +176,8 @@
    "sha256": "a241fd121a85c29e81e68a1685229fbaf7d1c7ccc56df890b7d29d3731e9caf3"
   },
   "themes/cleargreen.css": {
-   "size": 3222,
-   "sha256": "73523ad1d0afb50fd62f1186b9520d649b79ea065bedbb9dc8db57de2b482908"
+   "size": 59363,
+   "sha256": "85ec49431a656652c33516fa35de3f64f456f5bdf9a83799bf0e2a03048fe82f"
   },
   "themes/cone.css": {
    "size": 1339,
