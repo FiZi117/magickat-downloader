@@ -18,7 +18,7 @@ button.b:hover:enabled{background:#123312;box-shadow:0 0 8px #16c60c99}button.b:
 :is(#list,#pages,#setlist) li.active{background:#16c60c29}li.active .state{color:#4dff44;text-shadow:0 0 7px #16c60c}
 #status{color:#2fdc25;font-weight:bold}
 .sw{--on:#16c60c}.sw span{background:#2f4a2f}
-#volume::-webkit-slider-thumb,#seek::-webkit-slider-thumb{width:4px;border:0;border-radius:1px;background:#b4a0ff;box-shadow:0 0 6px #b4a0ff}
+#volume::-webkit-slider-thumb,#seek::-webkit-slider-thumb,#music::-webkit-slider-thumb{width:4px;border:0;border-radius:1px;background:#b4a0ff;box-shadow:0 0 6px #b4a0ff}
 .nums b{color:#4dff44;font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;font-weight:normal;letter-spacing:-.6px;text-shadow:0 0 9px #16c60c}
 .months i{border-radius:0;background:repeating-linear-gradient(0deg,#2fdc25 0 4px,#0000 4px 6px)}.line i{border-radius:0;background:repeating-linear-gradient(90deg,#2fdc25 0 5px,#0000 5px 7px)}
 #ver{--ver:#7fa87f}.title{--glow:#2fdc25;--glow-x:#ff5a66}

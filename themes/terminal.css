@@ -16,7 +16,7 @@ button.b:hover:enabled{filter:none;background:#242424;border-color:#16c60c;box-s
 :is(#list,#pages,#setlist) li.active{background:#16c60c1f}li.active .state{color:#16c60c}
 #status{color:#16c60c}
 .sw{--on:#16c60c}.sw span,.sw span::after{border-radius:0;box-shadow:none}.sw span{background:#5c5c5c}
-#volume::-webkit-slider-thumb,#seek::-webkit-slider-thumb{width:4px;border:0;border-radius:0;background:#b4a0ff;box-shadow:none}
+#volume::-webkit-slider-thumb,#seek::-webkit-slider-thumb,#music::-webkit-slider-thumb{width:4px;border:0;border-radius:0;background:#b4a0ff;box-shadow:none}
 .nums b{color:#16c60c;font-family:Consolas,"Cascadia Mono","DejaVu Sans Mono",monospace;font-weight:normal;letter-spacing:-.6px}
 .months i{border-radius:0;background:repeating-linear-gradient(0deg,#16c60c 0 4px,#0000 4px 6px)}.line i{border-radius:0;background:repeating-linear-gradient(90deg,#16c60c 0 5px,#0000 5px 7px)}
 #ver{--ver:#9a9a9a}.title{--glow:#16c60c;--glow-x:#c42b1c}.theme-btn,#gear,#past,#cut{border-radius:0}

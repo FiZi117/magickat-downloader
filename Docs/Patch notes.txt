@@ -7,7 +7,8 @@ Added
   one of the five results from YouTube, then download it as always. Each shows
   its channel, its length and how old it is.
 - A small player. Finished songs have a play button in the list. The song plays
-  beside the cat, and the next one follows.
+  beside the cat, and the next one follows. The speaker in the player sets its
+  volume.
 - Sounds: a ding when everything is done, an uh-oh if something failed, and a
   purr or a meow when the cat comes out of its circle.
 - A settings page, behind the gear at the top: sounds and their volume, keeping
