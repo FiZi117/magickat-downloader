@@ -166,7 +166,6 @@
   #player.slim button { width: 17px; height: 17px; border: 0; }
   #player.slim .screen { width: 46px; margin: 3px 0; }
   #player.slim #loud { width: 15px; margin: 0 -3px; }
-  #mascot.nods svg .cat { transition: none; transform: translateY(var(--nod, 0)); }  /* it likes the song */
   /* what can be clicked answers softly to the mouse; each theme picks its --hover colour */
   body { --hover: #316ac5; }
   button.b { transition: filter .15s, box-shadow .15s, background-color .15s, border-color .15s; }
@@ -1600,8 +1599,8 @@
 
   // The bars beside the song. The app reads the file for them, ten seconds at a time, a little ahead of the music.
   const PART = 10, RATE = 22050, LOOK = 1024, HALF = LOOK / 2;
-  let parts = {}, levels = new Float32Array(HALF), dancing = 0, nod = 0, drum = 0;
-  const caps = new Array(20).fill(0), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let parts = {}, levels = new Float32Array(HALF), dancing = 0;
+  const caps = new Array(20).fill(0);
   const soft = Float32Array.from({ length: LOOK }, (_, i) => .42 - .5 * Math.cos(2 * Math.PI * i / LOOK) + .08 * Math.cos(4 * Math.PI * i / LOOK));
   async function fetchPart(n) {
     const mine = parts, me = song.id;
@@ -1662,12 +1661,6 @@
         pen.fillRect(k * step, tall - y * cell + size, step - size, cell - size);
       }
     });
-    // The cat nods when the drum is louder than it was.
-    const low = Math.max(now[0], now[1], now[2]);
-    nod = low > drum + .12 ? 1 : nod * .72;
-    drum += (low - drum) * .25;
-    $("mascot").classList.toggle("nods", !tape.paused && !calm.matches && !$("mascot").classList.contains("out"));
-    $("mascot").style.setProperty("--nod", (nod * 20).toFixed(1) + "px");
   }
   // Only while there is something to see. After a pause it goes on until the last bar has come down.
   function runDance() {
@@ -1676,7 +1669,6 @@
       dance();
       if (tape.paused && !caps.some(cap => cap > 0)) { clearInterval(dancing); dancing = 0; }
     }, 45);
-    if ($("player").hidden) $("mascot").classList.remove("nods");
   }
   document.addEventListener("visibilitychange", runDance);
 
