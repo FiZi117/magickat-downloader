@@ -8,7 +8,7 @@ ok = []; PICKED = sys.argv[1:]
 def check(label, cond, extra=''): ok.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
 FORMS = {'meow': ('en',), 'ru': ('one', 'few', 'many', 'other'), 'sr': ('one', 'few', 'other'), 'pt': ('one', 'other'), 'de': ('one', 'other'), 'ar': ('zero', 'one', 'two', 'few', 'many', 'other')}
 SAME = re.compile(r'(?i)(pause|ok|end|min|stats|original|cover|audio|video|optionen|status|version|best|coupon|\{\} (min|h \{\} min)|april|august|september|november|gif|[\W\d]*)')
-ALIKE = {'de': ('Update', 'Download', 'Start', 'Player', 'Ha ha ha', '15 s', '5 s', '1 s'), 'pt': ('Volume', 'Ha ha ha', '1 min', '15 s', '5 s', '1 s', '{} min {} s'), 'sr': ('1 video', 'Stop', 'Ha ha ha', '1 min', '15 s', '5 s', '1 s', '{} min {} s')}  # the same word there
+ALIKE = {'de': ('Update', 'Download', 'Start', 'Player', 'Ha ha ha', 'Hehe', '15 s', '5 s', '1 s'), 'pt': ('Volume', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s'), 'sr': ('1 video', 'Stop', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s')}  # the same word there
 
 # the page of the downloads, with a list: what is cut off, wraps, overlaps or leaves the window
 MAIN = """()=>{const out=[],b=e=>(typeof e=='string'?document.querySelector(e):e).getBoundingClientRect(),all=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);
@@ -38,6 +38,11 @@ SONG = """()=>{const out=[],b=e=>$(e).getBoundingClientRect(),p=$('player');p.hi
   const m=b('mascot');if((m.left+m.right>innerWidth)!=(document.documentElement.dir=='rtl'))out.push('the cat is on the wrong side');p.hidden=true;
   for(const e of document.querySelectorAll('.actions button.b')){const g=document.createRange();g.selectNodeContents(e);if(new Set([...g.getClientRects()].map(x=>Math.round(x.top/6))).size>1)out.push('two lines: '+e.textContent)}
   const s=$('rate'),c=getComputedStyle(s),pen=document.createElement('canvas').getContext('2d');pen.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily;if(pen.measureText('192 kbps').width>s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-17)out.push('192 kbps is cut off');return out}"""
+# the fake buttons of Schizo mode: the longest has a place somewhere, and every laugh fits on the smallest
+SPOOK = """()=>{const out=[],names=[...FAKES,...LOCAL[lang]??[]].sort((x,y)=>tr(x).length-tr(y).length),said=$('status').textContent;noFakes();$('status').textContent='';
+  for(const name of names.slice(-3)){const f=appear(name);if(!f&&innerWidth>500)out.push('no place for: '+tr(name));noFakes()}
+  for(const spot of SPOTS){const f=appear(names[0],[spot]);if(!f)continue;Object.assign(f.style,{boxSizing:'border-box',width:box(f).width+'px',minWidth:0,paddingInline:0,overflow:'hidden'});for(const l of LAUGHS){f.textContent=tr(l);if(f.scrollWidth>f.clientWidth+1||f.scrollHeight>f.clientHeight+4)out.push('laugh cut off: '+tr(l)+' on '+tr(names[0]))}noFakes()}
+  if(!names.slice(0,10).every(n=>{const f=appear(n);noFakes();return f}))out.push('no place for the short ones');$('status').textContent=said;return out}"""
 SAYS = "texts=>texts.flatMap(t=>{notice={id:notice.id,text:t,until:Date.now()+9e6};showStatus();const s=$('status'),out=s.dataset.tip?[s.textContent]:[];return out})"
 BIG = {'{}': '12'}
 
@@ -63,11 +68,12 @@ def test(app):
             app.size(w, hh)
             for t in window.THEMES:
                 js(f"showTheme('{t}')"); app.until(f"$('theme').sheet&&$('theme').sheet.href.endsWith('/{t}.css')"); app.settle(); out = js(f'({MAIN})()') + js(BOOK, goals)
-                js("document.querySelector('[name=kind][value=mp3]').checked=true;showOptions();0"); out += ['audio, ' + x for x in js(f'({MAIN})()')]; out += js(f'({SONG})()'); js("document.querySelector('[name=kind][value=mp4]').checked=true;showOptions();0"); out += js(f'({PANEL})()')
+                js("document.querySelector('[name=kind][value=mp3]').checked=true;showOptions();0"); out += ['audio, ' + x for x in js(f'({MAIN})()')]; out += js(f'({SONG})()'); out += js(f'({SPOOK})()'); js("document.querySelector('[name=kind][value=mp4]').checked=true;showOptions();0"); out += js(f'({PANEL})()')
                 js("openSettings()"); app.settle(); out += js(f'({SETTINGS})()'); js("closeSettings()")
                 if out: wrong[f'{t} {w}'] = list(dict.fromkeys(out))
                 if said := js(SAYS, filled): long_[f'{t} {w}'] = said
                 js("notice.until=0;showStatus();0")
+        if base == 'sr': check('the phrases from there join in', js('LOCAL[lang].length') == 11 and js('LOCAL[lang].every(t=>tr(t)===t)') and bool(re.search('[\u0400-\u04ff]', js('LOCAL[lang][0]'))) == (lang == 'sr'))
         check('it fits in every theme', not wrong, json.dumps(wrong, ensure_ascii=False)); most = max(map(len, long_.values()), default=0); check('nearly every message fits on its line, the rest are in the explanation', most <= 6, json.dumps({k: v for k, v in long_.items() if len(v) > 6}, ensure_ascii=False)[:1500]); print('     too long for the line:', most)
         js("showTheme('deck');0"); app.size(520, 570); app.wait(150); app.shot(f'language {lang}.png'); js("openSettings()"); app.wait(100); app.shot(f'language {lang} settings.png'); js("closeSettings()")
     js("$('language').value='en';$('language').dispatchEvent(new Event('change',{bubbles:true}));0"); app.until("lang==='en'"); check('and back to English: as it was', js("fixed.map(([node,name])=>name=='data'?node.data:node.getAttribute(name))") == english or not print(js("e=>fixed.map(([node,name],i)=>[e[i],name=='data'?node.data:node.getAttribute(name)]).filter(p=>p[0]!=p[1])", english)))

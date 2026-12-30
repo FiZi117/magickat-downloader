@@ -28,7 +28,7 @@ def in_python():
 
 def in_place(js):
     """What stands in the page itself, and in its lists. js: runs JavaScript in the open page."""
-    return js("[...fixed.map(one=>one[2].trim()),...Object.values(TIPS),...Object.values(TITLES),...MONTHS,...DAYS,...FAKES]")
+    return js("[...fixed.map(one=>one[2].trim()),...Object.values(TIPS),...Object.values(TITLES),...MONTHS,...DAYS,...FAKES,...LAUGHS]")
 
 def every_text(js):
     return [text for text in dict.fromkeys(in_page() + in_python() + in_place(js)) if not re.fullmatch(NAMES, text)]
