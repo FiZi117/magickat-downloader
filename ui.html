@@ -415,6 +415,7 @@
 </style>
 <link rel="stylesheet" id="theme" href="themes/deck.css">
 <style>
+  @media (min-height: 540px) { #status { margin-bottom: 7px; } }  /* so the player has some air above the buttons */
   #status.long { font-size: 10px; line-height: 10px; }  /* three lines in the same room, for the few that need it */
   /* after the theme, so it wins: small windows give the queue the room */
   @media (max-width: 519px) {
@@ -1494,7 +1495,6 @@
     button.setAttribute("aria-label", button.dataset.tip);
   }
   async function hear(id) {
-    listen();  // now, because only a click may switch it on
     if (song.id === id) { turn(); return; }
     const row = state.items.find(i => i.id === id);
     if (!row) return;
@@ -1503,6 +1503,7 @@
     const from = await api().song(id);
     if (me !== song) return;  // another one was clicked meanwhile
     if (!from) { closePlayer(); refresh(); return; }
+    [parts, levels] = [{}, new Float32Array(HALF)];
     tape.src = from;
     write($("song"), me.name);
     $("song").dataset.tip = brief(me.name, 150);
@@ -1546,7 +1547,7 @@
     closePlayer();
     flash(tr("This song can't be played here. Double-click it to open it in your own player."));
   };
-  $("turn").onclick = () => { listen(); turn(); };
+  $("turn").onclick = turn;
   $("hide").onclick = closePlayer;
   $("seek").oninput = () => { tape.currentTime = $("seek").value; showPlace(); };
   // It goes where the window is empty: between the status line and the buttons, right of the cat.
@@ -1558,43 +1559,58 @@
     const left = (above ? at("ver") : at("mascot")).right + 9, right = round ? at("go").left - 8 : at("bar").right;
     const high = above ? at("bar").bottom + 5 : round ? at(row).top + 2 : at("status").bottom, low = above ? at("status").top - 5 : at("update").top - (round ? 3 : 5);
     const tall = Math.min(44, Math.floor(low - high));
-    Object.assign($("player").style, { left: left - home.left - main.clientLeft + "px", width: right - left + "px", height: tall + "px", top: (above ? Math.round((high + low - tall) / 2) : low - tall) - home.top - main.clientTop + "px" });
+    Object.assign($("player").style, { left: left - home.left - main.clientLeft + "px", width: right - left + "px", height: tall + "px", top: (above ? Math.round((high + low - tall) / 2) : round ? low - tall : Math.round(high + Math.min(5, (low - high - tall) * .4))) - home.top - main.clientTop + "px" });
     $("player").classList.toggle("slim", tall < 34);
     showPlace();
     dance();
     checkFakes();
   }
 
-  // The bars beside the song. They only look at the sound, which goes to the speakers on its own way.
-  let ears = null, levels = null, dancing = 0, nod = 0, drum = 0;
+  // The bars beside the song. The app reads the file for them, ten seconds at a time, a little ahead of the music.
+  const PART = 10, RATE = 22050, LOOK = 1024, HALF = LOOK / 2;
+  let parts = {}, levels = new Float32Array(HALF), dancing = 0, nod = 0, drum = 0;
   const caps = new Array(20).fill(0), calm = matchMedia("(prefers-reduced-motion: reduce)");
-  function listen() {
-    if (ears) { ears.context.resume(); return; }
-    try {
-      const context = new AudioContext();
-      ears = context.createAnalyser();
-      ears.fftSize = 2048;
-      ears.smoothingTimeConstant = .55;
-      levels = new Uint8Array(ears.frequencyBinCount);
-    } catch { ears = null; }
+  const soft = Float32Array.from({ length: LOOK }, (_, i) => .42 - .5 * Math.cos(2 * Math.PI * i / LOOK) + .08 * Math.cos(4 * Math.PI * i / LOOK));
+  async function fetchPart(n) {
+    const mine = parts, me = song.id;
+    mine[n] = "coming";
+    const text = await api().song_part(me, n * PART).catch(() => "");
+    mine[n] = text ? new Int16Array(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer) : null;
   }
-  tape.onplaying = () => {
-    if (!ears || tape.heard) return;
-    try {
-      tape.heard = ears.context.createMediaStreamSource(tape.captureStream());
-      tape.heard.connect(ears);
-    } catch { ears = null; }  // then they dance to a beat of their own
-  };
-  tape.onemptied = () => { if (tape.heard) tape.heard.disconnect(); tape.heard = null; };
+  // How loud each pitch is right now, in decibels, from the lowest to the highest. null if the file can't be read.
+  function pitches() {
+    const now = tape.currentTime, n = Math.floor(now / PART);
+    for (const one of now % PART > PART / 2 ? [n, n + 1] : [n]) if (!(one in parts) && (one === n || one * PART < tape.duration)) fetchPart(one);
+    for (const one in parts) if (one < n || one > n + 1) delete parts[one];
+    if (!parts[n]) return null;
+    if (parts[n] === "coming") return levels.fill(0);
+    const part = parts[n], from = Math.round(now % PART * RATE), re = new Float32Array(LOOK), im = new Float32Array(LOOK);
+    for (let i = 0, j = 0; i < LOOK; i++) {  // a Fourier transform
+      re[j] = (part[from + i] || 0) / 32768 * soft[i];
+      let bit = HALF;
+      while (j & bit) { j ^= bit; bit >>= 1; }
+      j |= bit;
+    }
+    for (let size = 2; size <= LOOK; size *= 2)
+      for (let k = 0; k < size / 2; k++) {
+        const c = Math.cos(2 * Math.PI * k / size), s = -Math.sin(2 * Math.PI * k / size);
+        for (let a = k; a < LOOK; a += size) {
+          const b = a + size / 2, x = re[b] * c - im[b] * s, y = re[b] * s + im[b] * c;
+          re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y;
+        }
+      }
+    for (let i = 0; i < HALF; i++) levels[i] = levels[i] * .55 + Math.hypot(re[i], im[i]) / LOOK * .45;
+    return levels;
+  }
   // How high each of n bars is, from 0 to 1: low notes left, high notes right.
   function heights(n) {
-    if (tape.paused || calm.matches) return new Array(n).fill(0);
-    if (!ears || !tape.heard) return Array.from({ length: n }, (_, k) => .25 + .5 * Math.abs(Math.sin(tape.currentTime * (2 + k % 5 * .7) + k * 1.9)) * (1 - k / n / 2));
-    ears.getByteFrequencyData(levels);
-    const each = ears.context.sampleRate / ears.fftSize, edge = k => 45 * Math.pow(13000 / 45, k / n) / each;
+    if (tape.paused) return new Array(n).fill(0);
+    const loud = pitches();  // without it they dance to a beat of their own
+    if (!loud) return Array.from({ length: n }, (_, k) => .25 + .5 * Math.abs(Math.sin(tape.currentTime * (2 + k % 5 * .7) + k * 1.9)) * (1 - k / n / 2));
+    const edge = k => 45 * Math.pow(10500 / 45, k / n) / (RATE / LOOK);
     return Array.from({ length: n }, (_, k) => {
-      const from = Math.floor(edge(k)), top = Math.max(...levels.subarray(from, Math.max(from + 1, Math.ceil(edge(k + 1)))));
-      return Math.max(0, Math.min(1, (top / 255 - .3 + k / n * .16) / .62));  // high notes are always softer
+      const from = Math.floor(edge(k)), top = 20 * Math.log10(Math.max(1e-6, ...loud.subarray(from, Math.max(from + 1, Math.ceil(edge(k + 1))))));
+      return Math.max(0, Math.min(1, ((top + 100) / 70 - .3 + k / n * .16) / .62));  // high notes are always softer
     });
   }
   function dance() {

@@ -53,7 +53,7 @@ class App:
         if settings is not None: self.settings.write_text(json.dumps(settings), encoding='utf-8')
         self.opened, self.picked, self.trouble, self.code, self.over = [], None, [], 1, threading.Event()  # over: the window is gone
         os.startfile = lambda path, *a: self.opened.append(('file', str(path)))
-        window.subprocess = types.SimpleNamespace(CREATE_NO_WINDOW=getattr(subprocess, 'CREATE_NO_WINDOW', 0), Popen=lambda command, *a, **k: self.opened.append(('program', command)))
+        window.subprocess = types.SimpleNamespace(run=subprocess.run, DEVNULL=subprocess.DEVNULL, SubprocessError=subprocess.SubprocessError, CREATE_NO_WINDOW=getattr(subprocess, 'CREATE_NO_WINDOW', 0), Popen=lambda command, *a, **k: self.opened.append(('program', command)))
         window.Api.open_page = lambda api: self.opened.append(('page', ''))
         listen = logging.Handler(); listen.emit = lambda record: self.trouble.append(record.getMessage()); logging.getLogger('pywebview').addHandler(listen)
 
