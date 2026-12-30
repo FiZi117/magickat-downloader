@@ -24,7 +24,7 @@ for video, kind, quality, ending, box, codecs, height, tag in (
         ('both', 'mkv', 'best', 'mkv', 'matroska', 'vp9+opus', 360, 'MKV 360p'), ('both', 'mkv', '240', 'mkv', 'matroska', 'vp9+opus', 240, 'MKV 240p'),
         ('both', 'original', 'best', 'webm', 'webm', 'vp9+opus', 360, 'WebM 360p'), ('old', 'original', '1080', 'mp4', 'mp4', 'h264+aac', 360, 'MP4 360p'),
         ('old', 'original', '240', 'mp4', 'mp4', 'h264+aac', 240, 'MP4 240p'), ('old', 'mkv', '1080', 'mkv', 'matroska', 'h264+aac', 360, 'MKV 360p'),
-        ('mixed', 'original', '1080', 'mkv', 'matroska', 'h264+opus', 360, 'MKV 360p'), ('mixed', 'mp4', '1080', 'mp4', 'mp4', 'h264+opus', 360, 'MP4 360p'),
+        ('mixed', 'original', '1080', 'mkv', 'matroska', 'h264+opus', 360, 'MKV 360p'), ('mixed', 'mp4', '1080', 'mp4', 'mp4', 'h264+aac', 360, 'MP4 360p'),
         ('one', 'original', '1080', 'mp4', 'mp4', 'h264+aac', 240, 'MP4 240p'), ('one', 'mkv', '1080', 'mkv', 'matroska', 'h264+aac', 240, 'MKV 240p'),
         ('one', 'mp4', '1080', 'mp4', 'mp4', 'h264+aac', 240, 'MP4 240p'), ('mute', 'original', '1080', 'mp4', 'mp4', 'h264', 360, 'MP4 360p'),
         ('mute', 'mkv', '1080', 'mkv', 'matroska', 'h264', 360, 'MKV 360p'), ('mute', 'mp4', '1080', 'mp4', 'mp4', 'h264', 360, 'MP4 360p'),
@@ -44,7 +44,7 @@ for video, kind, quality, ending, box, codecs, height, tag in (
     check(f'{video} as {kind} {quality}: note inside, plays without an error, right length', inside['tags'].get('comment') == note and plays(path) and abs(inside['seconds'] - 3) < .2, (inside['tags'], inside['seconds']))
     source = {'h264': 'h360.mp4' if height != 240 else 'h240.mp4', 'vp9': f'v{height}.webm', 'aac': 'aac.m4a', 'opus': 'opus.webm', 'vorbis': 'vorbis.webm', 'mp3': 'song.mp3', 'flac': 'song.flac', 'pcm_s16le': 'song.wav'}
     copied = kind in VIDEO or kind == 'audio' or (video, kind) in (('mp3', 'mp3'), ('both', 'm4a'), ('one', 'm4a'), ('wav', 'wav'))
-    if copied:
+    if copied and (video, kind) != ('mixed', 'mp4'):  # there Opus becomes AAC, see iphone.py
         same = all(same_stream(path, MEDIA / source[codec], what) for codec, what in zip(inside['codecs'].split('+'), 'va' if height else 'a'))
         check(f'{video} as {kind}: a real copy, the same data as on the site', same)
     if ending == 'wav': check(f'{video} as {kind}: ready to grow past 4 GB', path.read_bytes()[12:16] == b'JUNK', path.read_bytes()[:20])
@@ -81,7 +81,7 @@ for video, kind, passes in (('both', 'mp4', ['FFmpegMerger']), ('both', 'mkv', [
     check(f'{video} as {kind}: all chapters are inside, with their names', path and [c[2] for c in found] == ['Intro', 'A = b; #1 \\ "š" two', '<Untitled Chapter 3>'] and [c[0] for c in found] == [0, 1, 2], (row, found))
     if not path: continue
     check(f'{video} as {kind}: note, sound and picture are still right', inside['tags'].get('comment', '').startswith(f'MadeUp:{video}c|') and plays(path) and abs(inside['seconds'] - 3) < .2 and len([s for s in inside['streams'] if s['codec_type'] in ('video', 'audio')]) == (1 if video == 'mute' else 2), (inside['tags'], inside['streams']))
-    check(f'{video} as {kind}: only copied once', len(runs) == (2 if (video, kind) == ('vp8', 'mp4') else 1), runs)
+    check(f'{video} as {kind}: only copied once', len(runs) == 1, runs)
     check(f'{video} as {kind}: the row knows its size', row['size'] == path.stat().st_size, (row['size'], path.stat().st_size))
     row = run(video + 'c', kind, out=path.parent); check('found again, with its size', row['existed'] and row['size'] == path.stat().st_size and len(names(path.parent)) == 1, row)
 row, path, inside = one('bothc', 'mp3'); check('a song gets no chapters', path and not chapters(path) and row['size'] == path.stat().st_size, row)

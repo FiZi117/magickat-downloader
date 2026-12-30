@@ -220,27 +220,96 @@ def quality_label(info):
     return ""
 
 
+# What every phone, browser and chat app can show.
+ANEW = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+EVEN = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+# HDR colours look grey on a normal screen, unless they are brought down to what it can show.
+TO_SDR = "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
+BIGGEST = 2560 * 1080  # above 1080p, converting takes several times as long as the video itself, so those stay as they are
+MOST_WORK = 1920 * 1080 * 30 * 3600  # pixels made anew for one video: an hour of 1080p, or half of one with 60 pictures a second
+
+
+def too_much(width, height, fps, seconds):
+    """Making this picture anew would take far longer than the download."""
+    return width * height > BIGGEST or width * height * (fps or 30) * seconds > MOST_WORK
+
+
+def as_number(text):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return 0
+
+
+def mp4_fix(found):
+    """What FFmpeg has to do so that this MP4 plays on an iPhone too. Nothing for a picture that is too much work.
+
+    found is what ffprobe says about the file. The site's own words aren't enough: Instagram often gives none.
+    """
+    streams = [s for s in found.get("streams") or [] if not (s.get("disposition") or {}).get("attached_pic")]
+    video, sound = (next((s for s in streams if s.get("codec_type") == what), {}) for what in ("video", "audio"))
+    codec, pixels, how = video.get("codec_name"), video.get("pix_fmt"), []
+    if codec == "hevc" and pixels in ("yuv420p", "yuvj420p", "yuv420p10le"):
+        if video.get("codec_tag_string") not in ("hvc1", "dvh1"):  # Apple only takes HEVC under this name
+            how = ["-tag:v", "hvc1"]
+    elif codec and (codec != "h264" or pixels not in ("yuv420p", "yuvj420p")):
+        over, _, under = (video.get("avg_frame_rate") or "").partition("/")
+        fps = int(over) / int(under) if over.isdigit() and under.isdigit() and int(under) else 0
+        whole = found.get("format") or {}
+        if not too_much(video.get("width") or 0, video.get("height") or 0, fps, as_number(whole.get("duration"))):
+            how = [*ANEW, "-vf", (TO_SDR if video.get("color_transfer") in ("smpte2084", "arib-std-b67") else "") + EVEN]
+            rate = int(as_number(video.get("bit_rate")) or as_number(whole.get("bit_rate")))
+            if rate:  # H.264 needs about twice the room for the same picture. More would only make the file big.
+                how += ["-maxrate", str(max(rate * 5 // 2, 500_000)), "-bufsize", str(max(rate * 5, 1_000_000))]
+    if sound.get("codec_name") not in (None, "aac", "mp3"):
+        how += ["-c:a", "aac", "-b:a", "192k"]
+    return how
+
+
 class RepackPP(FFmpegVideoRemuxerPP):  # yt-dlp takes the PP off for its name in postprocessor_args
-    """Puts the video into an MP4 or MKV file as it is. Only a video that an MP4 can't hold (old or small sites) is converted."""
+    """Puts the video into an MP4 or MKV file as it is. In an MP4, only what an iPhone can't play is converted."""
 
     def __init__(self, downloader, item, closing):
         super().__init__(downloader, item.kind)
-        self._item, self._closing, self._convert = item, closing, False
+        self._item, self._closing = item, closing
 
     def run(self, info):
+        item, found = self._item, {}
+        if item.kind == "mp4":
+            try:
+                found = self.get_metadata_object(info["filepath"])
+            except Exception:  # then it is only copied
+                pass
+        how = mp4_fix(found)
+        try:
+            if how:
+                return self._write(info, how, found)
+        except FFmpegPostProcessorError:
+            if self._hopeless():
+                raise
+            item.clock = None  # better a file that only plays on a PC than none
         try:
             return super().run(info)
         except FFmpegPostProcessorError:
-            if self._item.kind != "mp4" or self._item.cancelled or self._closing() or out_of_room(self._item.folder):
-                raise
-        self._convert = True
-        return super().run(info)
+            if item.kind != "mp4" or self._hopeless():
+                raise  # otherwise an MP4 can't even hold it (old or small sites)
+        return self._write(info, [*ANEW, "-vf", EVEN, "-c:a", "aac", "-b:a", "192k"], found)
 
-    def _options(self, target_ext):
-        if not self._convert:
-            return super()._options(target_ext)
-        return ["-map", "0:v:0?", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
-                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-pix_fmt", "yuv420p"]  # what every player can show
+    def _hopeless(self):
+        return self._item.cancelled or self._closing() or out_of_room(self._item.folder)
+
+    def _write(self, info, how, found):
+        item, path = self._item, info["filepath"]
+        target = os.path.splitext(path)[0] + ".mp4"
+        working = prepend_extension(target, "fix")
+        if "libx264" in how:
+            item.percent = min(item.percent, 60)
+            item.follow(working + ".progress", as_number((found.get("format") or {}).get("duration")))
+        self.run_ffmpeg(path, working, ["-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy", *how, *item.report()])
+        item.clock = None
+        os.replace(working, target)
+        info["filepath"], info["ext"], info["format"] = target, "mp4", "mp4"
+        return [path] if path != target else [], info
 
 
 # How a cut video is written. A cut that is right to the second means that the picture has to be made again.
@@ -262,7 +331,7 @@ def cut_ending(kind, info):
 def cut_options(ending, info):
     if ending == "webm":
         return [*VP9, *AS_IT_IS]
-    fits = ending == "mkv" or (info.get("acodec") or "").lower().startswith(("mp4a", "aac", "opus", "mp3", "none"))
+    fits = ending == "mkv" or (info.get("acodec") or "").lower().startswith(("mp4a", "aac", "mp3", "none"))  # Opus in an MP4 is silent on many iPhones
     return [*H264, *(AS_IT_IS if fits else ["-c:a", "aac", "-b:a", "192k"])]
 
 
@@ -515,6 +584,10 @@ class Stamp(FFmpegPostProcessor):
     def read(self, path):
         """(video, quality) from a saved file, or (None, None) if it wasn't noted."""
         return self._note(self._probe(path))
+
+    def stale(self, path):
+        """An MP4 from before the app made sure that iPhones can play it."""
+        return path.endswith(".mp4") and bool(mp4_fix(self._probe(path)))
 
     def _probe(self, path):
         if path.endswith(".gif"):
@@ -1221,7 +1294,7 @@ class DownloadQueue:
                 percent *= 0.9
             elif item.kind in VIDEO and info.get("vcodec") == "none":  # sound: last 10%
                 percent = 90 + percent * 0.1
-            if part and item.kind in VIDEO:  # cutting it takes a while too
+            if (part or info.get("anew")) and item.kind in VIDEO:  # cutting or converting it takes a while too
                 percent *= 0.6
             item.state, item.percent = "downloading", max(item.percent, int(percent))  # an estimate may shrink
             item.speed, item.eta = d.get("speed") or 0, int(d.get("eta") or 0)
@@ -1311,14 +1384,17 @@ class DownloadQueue:
             look_at(info)
             working = os.path.splitext(ydl.prepare_filename(info))[0]
             older = working[:-len(mark)] + "." + item.kind
-            if not part and (item.kind == "mp4" or item.kind == "mp3" and not info["label"]) and os.path.exists(older):
+            if not part and (item.kind == "mp4" or item.kind == "mp3" and not info["label"]) and os.path.exists(older) and not stamp.stale(older):
                 saved(older)  # by an early version, with the code in its name
                 return "already saved"
             for ending, fits in info["same"].items():
                 for path in numbered(clean_name(info), info["called"], "." + ending):
-                    if os.path.exists(path) and stamp.read(path) in [(video_of(info), quality) for quality in fits]:
+                    if os.path.exists(path) and stamp.read(path) in [(video_of(info), quality) for quality in fits] and not (item.kind == "mp4" and stamp.stale(path)):
                         saved(path)
                         return "already saved"
+            picture = next((f for f in info.get("requested_formats") or [info] if f.get("vcodec") != "none"), {})
+            info["anew"] = item.kind == "mp4" and (picture.get("vcodec") or "").startswith(("vp", "av01")) and not too_much(
+                picture.get("width") or 0, picture.get("height") or 0, picture.get("fps"), whole)  # only for the percentage
             item.length += max(round((stop or 0) - item.start), 0)
             wanted[os.path.basename(working)] = info
             files.add(working)  # so a cancel can find the picture too, which is saved before the song
@@ -1411,7 +1487,7 @@ class DownloadQueue:
             options["format"] = video_format(item.quality)
             options["format_sort"] = [res]
             if item.kind == "mp4":
-                options["format_sort"] += ["vcodec:h264", "acodec:aac"]
+                options["format_sort"] += ["vcodec:h264", "hdr:sdr", "acodec:aac"]
             elif part:  # it is written anew, for screens of every kind
                 options["format_sort"] += ["hdr:sdr"]
             if item.kind in ("mp4", "mkv"):
