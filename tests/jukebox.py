@@ -63,6 +63,7 @@ def player(app):
     peak = lambda hz: js("hz=>{const old=parts,part=new Int16Array(225000);for(let i=0;i<part.length;i++)part[i]=16000*Math.sin(2*Math.PI*hz*i/22050);parts={0:part,1:null};levels.fill(0);for(let i=0;i<9;i++)pitches();const h=heights(20),k=h.indexOf(Math.max(...h));parts=old;levels.fill(0);return k}", hz)
     check('low notes are left, high ones right', peak(60) <= 2 and 8 <= peak(1000) <= 13 and peak(9000) >= 18, [peak(x) for x in (60, 1000, 9000)])
     check('only the song in the player is read', api.song_part(903, 0) == '' and api.song_part(901, 0) != '')
+    check('the cat stays still while a song plays', js("new Promise(r=>{const seen=new Set(),look=()=>{seen.add($('mascot').className+Math.round(document.querySelector('#mascot svg .cat').getBoundingClientRect().top*10));};const i=setInterval(look,30);setTimeout(()=>{clearInterval(i);r(!tape.paused && seen.size===1)},600)})"))
     old = js(BOXES); app.click('#loud'); app.settle(); check('the speaker opens the volume where the bars are, and nothing moves', js("getComputedStyle($('music')).visibility=='visible' && document.activeElement.id=='music'") and js(BOXES) == old)
     app.shot('loud.png')
     for _ in range(30):  # the ding for the six rows that are done comes within a second or two
