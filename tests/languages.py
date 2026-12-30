@@ -8,7 +8,7 @@ ok = []; PICKED = sys.argv[1:]
 def check(label, cond, extra=''): ok.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + label, '' if cond else extra, flush=True)
 FORMS = {'meow': ('en',), 'ru': ('one', 'few', 'many', 'other'), 'sr': ('one', 'few', 'other'), 'pt': ('one', 'other'), 'de': ('one', 'other'), 'ar': ('zero', 'one', 'two', 'few', 'many', 'other')}
 SAME = re.compile(r'(?i)(pause|ok|end|min|stats|original|cover|audio|video|optionen|status|version|best|coupon|\{\} (min|h \{\} min)|april|august|september|november|gif|[\W\d]*)')
-ALIKE = {'de': ('Update', 'Download', 'Start', 'Player', 'Ha ha ha', 'Hehe', '15 s', '5 s', '1 s'), 'pt': ('Volume', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s'), 'sr': ('1 video', 'Stop', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s')}  # the same word there
+ALIKE = {'de': ('Update', 'Download', 'Start', 'Player', 'Ha ha ha', 'Hehe', 'Level up.', '15 s', '5 s', '1 s'), 'pt': ('Volume', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s'), 'sr': ('1 video', 'Stop', 'Ha ha ha', 'Hehe', 'Muehehe', '1 min', '15 s', '5 s', '1 s', '{} min {} s')}  # the same word there
 
 # the page of the downloads, with a list: what is cut off, wraps, overlaps or leaves the window
 MAIN = """()=>{const out=[],b=e=>(typeof e=='string'?document.querySelector(e):e).getBoundingClientRect(),all=s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length);

@@ -36,32 +36,32 @@
    "sha256": "ae1a4e201bd4564ca804e4df8c0b44bef543fbcf9a669a7e555a44b45a8d5ee8"
   },
   "languages/ar.json": {
-   "size": 36234,
-   "sha256": "b0265a361c6c6f32ebd0a9670c67f108836783360f6d5c26a9b948b233bdc9e9"
+   "size": 36670,
+   "sha256": "0bbc3e8e9ddc0cb8de706d227a36cad25f1d2940bde9e94ad038a6ef7427cd0a"
   },
   "languages/de.json": {
-   "size": 30427,
-   "sha256": "5bafa7decb3d404ba2fcd684a77a4942b6e7d2719f812c3a69ef4f14f4f07bfc"
+   "size": 30483,
+   "sha256": "442a24fde7304ad4e4219fa444e42efdaae00a66e9046134b5f801b0c70b4b59"
   },
   "languages/meow.json": {
    "size": 28019,
-   "sha256": "4d03b6955a9c87b5ba80ae72a1c751bf238498a3f2d49a61db7d4572d6d586d9"
+   "sha256": "dc2643db9d61fecc627b3b1d918cde836fad2a83455fcf79d0a6b758c95201d5"
   },
   "languages/pt.json": {
-   "size": 30149,
-   "sha256": "ea0f02e27e129cad9b3af409ac6dd7575f56dbe0302ec53c66b6c0ca79051bc5"
+   "size": 29852,
+   "sha256": "4f37909d8779360ccee46505db53a1a4adca641499192b0b480d9384fdc2e446"
   },
   "languages/ru.json": {
-   "size": 38846,
-   "sha256": "3e4f0898383c92d35030d9251aff522d63cab8c058b9b4dbec5b61a04a9a399f"
+   "size": 38509,
+   "sha256": "8df3c83a79bfefd3c932ccd3782065a1476d5caa1452e09f54d839f72872ec68"
   },
   "languages/sr-latn.json": {
-   "size": 28935,
-   "sha256": "a5964827696b8cfd5c107880b1cbe9a3ccc5567c6e0ce6552b8f14ec1a14264d"
+   "size": 28828,
+   "sha256": "31092e4b9c50406289125030aef663fc269291122277c3436bf02a59925956df"
   },
   "languages/sr.json": {
-   "size": 38139,
-   "sha256": "dad1854a218f0dd3372aa4cb14180d1f01114fa5cfdcf6c9e32cc3919d28781d"
+   "size": 37957,
+   "sha256": "33dac9dbaf1ef501a1da40e122fc719516d9a01f0ed8c1791a121f925c351324"
   },
   "linux.py": {
    "size": 7241,
