@@ -7,6 +7,8 @@ import ctypes
 import os
 import subprocess
 import sys
+import threading
+import time
 
 sys.dont_write_bytecode = True  # keeps a __pycache__ folder out of the app folder
 
@@ -63,6 +65,12 @@ def main():
         return
     if reopen:
         recovery.launch()
+    if sys.platform == "linux":  # an answer for the page that is gone would keep the app alive, unseen
+        end = time.monotonic() + 2
+        for thread in threading.enumerate():  # but one that still saves something may finish
+            if thread is not threading.current_thread() and not thread.daemon:
+                thread.join(max(0, end - time.monotonic()))
+        os._exit(0)
 
 
 if __name__ == "__main__":

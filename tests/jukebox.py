@@ -92,6 +92,7 @@ def player(app):
             js('t=>showTheme(t)', t); app.until(f"document.getElementById('theme').sheet&&document.getElementById('theme').sheet.href.endsWith('/{t}.css')"); app.settle(); wrong += [f'{t}: {x}' for x in js(ROOM)]
             if (w, h) in ((520, 570), (460, 460)): app.shot(f'player_{t}_{w}.png')
         check(f'{w}x{h}: it covers nothing and shows everything', not wrong, wrong[:6])
+    app.size(520, 700); app.size(520, 500); spot = "Math.round($('player').getBoundingClientRect().top)"; now = js(spot); check('it moves along when only the height changes', now == js(f'placePlayer(), {spot}'), now)
     js("showTheme('deck'); closePlayer(); 0"); app.size(520, 570)
 
     print('--- searching in the window')

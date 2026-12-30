@@ -48,4 +48,12 @@ tool('xdg-user-dir', 'echo "$HOME/Preuzimanja"'); check('Downloads has its own n
 tool('xdg-user-dir', 'echo "$HOME"'); check('or the usual one', linux.downloads() == str(home / 'Downloads'), linux.downloads())
 tool('pw-play', 'echo "play $1" >> "$LOG"; exec sleep 9'); linux.play('one'); first = linux._playing; linux.play('two'); first.wait(3); check('a new sound ends the one before', linux._playing.poll() is None and first.returncode); linux._playing.kill()
 os.environ['PATH'] = '/usr/bin'; linux.find_programs('/x y/bin/python'); linux.find_programs('/x y/bin/python'); check("finds Deno beside the app's own Python", os.environ['PATH'] == '/usr/bin:/x y/bin', os.environ['PATH'])
+# ---- closing ----
+fake = """import sys, threading, types; sys.path.insert(0, sys.argv[1]); sys.argv[1:] = []
+import app, recovery
+def main(): threading.Thread(target=threading.Event().wait).start()  # an answer that never gets through
+sys.modules['window'] = types.SimpleNamespace(main=main); recovery.start = lambda: False; app.main()"""
+try: gone = subprocess.run([sys.executable, '-c', fake, str(APP)], timeout=20).returncode == 0
+except subprocess.TimeoutExpired: gone = False
+check('a closed window never leaves the app running, unseen', gone)
 print(f'{sum(ok)} of {len(ok)} passed'); sys.exit(not all(ok))

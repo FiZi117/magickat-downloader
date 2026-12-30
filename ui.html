@@ -46,12 +46,12 @@
   #cut:hover { box-shadow: 0 0 6px var(--hover); }
   :is(#cut, #past, #gear).on { background: var(--tool-ink); border-color: var(--tool-ink); color: var(--tool); }
   /* the panel to pick a part with */
-  #trim { position: fixed; z-index: 11; width: 300px; padding: 12px 14px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
+  #trim { position: fixed; z-index: 11; width: max-content; min-width: 300px; max-width: 440px; padding: 12px 14px; border: 1px solid var(--pop-edge); border-radius: 8px; background: var(--pop); color: var(--pop-ink);
           box-shadow: 0 6px 22px #0007; font: 12px/17px "Segoe UI", "Open Sans", sans-serif; }
   #trim[hidden] { display: none; }
   #trim::before { content: ""; position: absolute; top: -6px; left: var(--tip); width: 10px; height: 10px; transform: rotate(45deg);
           border: solid var(--pop-edge); border-width: 1px 0 0 1px; background: var(--pop); }
-  #trim h2 { display: flex; justify-content: space-between; margin-bottom: 9px; font-size: 13px; }
+  #trim h2 { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; font-size: 13px; }
   #trim h2 span { font-weight: normal; font-size: 12px; color: var(--pop-soft); }
   #trim .times { display: flex; align-items: center; gap: 7px; }
   #trim .times label { display: contents; }
@@ -67,10 +67,10 @@
   #trim .steps button + button { border-top: 0; border-radius: 0 0 3px 3px; }
   #trim .steps button:hover { background: var(--pop-over); }
   #trim .steps button:active { background: var(--pop-down); }
-  #trim p { margin: 8px 0 10px; color: var(--pop-soft); }
+  #trim p { width: 0; min-width: 100%; margin: 8px 0 10px; color: var(--pop-soft); }
   #trim .foot { display: flex; align-items: center; justify-content: flex-end; gap: 7px; border-top: 1px solid var(--pop-rule); padding-top: 10px; }
   #trim .sw { margin: 0; margin-inline-end: auto; color: inherit; font: inherit; --on: var(--pop-main); }
-  #trim .foot button { all: unset; box-sizing: border-box; height: 25px; padding: 0 12px; border: 1px solid var(--pop-line); border-radius: 4px; background: var(--pop); color: var(--pop-ink);
+  #trim .foot button { all: unset; box-sizing: border-box; height: 25px; padding: 0 12px; white-space: nowrap; border: 1px solid var(--pop-line); border-radius: 4px; background: var(--pop); color: var(--pop-ink);
           font: 12px/23px "Segoe UI", "Open Sans", sans-serif; }
   #trim .foot button:hover { background: var(--pop-over); }
   #trim .foot #trimok { background: var(--pop-main); border-color: var(--pop-main); color: var(--pop-on); }
@@ -111,7 +111,8 @@
   .sw input:focus-visible + span { outline: 2px solid var(--on); outline-offset: 2px; }
   .sw.off { opacity: .5; }
   .sw b { font-weight: inherit; }
-  .sw .brief { display: none; }
+  .sw .brief, .sw.tight .long { display: none; }
+  .sw.tight .brief { display: inline; }
   #quality:disabled { opacity: .45; }
   #quality, #rate { min-width: 0; }  /* these give way first when the window is narrow */
   #sound, #rate { padding: 0 2px 0 5px; }
@@ -187,6 +188,7 @@
   /* always room for two lines, whatever it says and whatever border a theme gives it, so nothing around it ever moves */
   #status { box-sizing: content-box; height: 30px; line-height: 15px; overflow: hidden; overflow-wrap: anywhere; }
   .actions { justify-content: flex-end; margin-top: auto; }
+  .actions button.b { white-space: nowrap; }
   .theme-btn { font: 11px Tahoma, "DejaVu Sans", sans-serif; height: 21px; padding: 0 8px; border: 1px solid var(--tool-edge);
                border-radius: 4px; background: var(--tool); color: var(--tool-ink); text-shadow: none; letter-spacing: 0; font-style: normal; text-transform: none; }
   #menu { position: fixed; top: 32px; inset-inline-end: 73px; z-index: 10; background: var(--pop); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px; }
@@ -194,7 +196,8 @@
   #menu button { display: block; width: 150px; text-align: start; font: 12px Tahoma, "DejaVu Sans", sans-serif; border: 0; background: none; color: var(--pop-text); padding: 5px 8px; }
   @media (max-height: 520px) { #menu button { padding: 3px 8px; } }  /* all the names fit in the smallest window */
   #menu button:hover { background: var(--pop-pick); color: var(--pop-on); }
-  #menu button[aria-checked=true]::after { content: "\2713"; float: inline-end; }
+  #menu button[aria-checked=true]::after { content: "\2713"; float: right; }
+  html[dir=rtl] #menu button[aria-checked=true]::after { float: left; }
   #menu button:focus-visible { background: var(--pop-pick); color: var(--pop-on); outline: none; }
   /* the list of file types and the small explanations look like the theme menu */
   #tip { position: fixed; z-index: 10; background: var(--pop); color: var(--pop-text); border: 1px solid var(--pop-rim); box-shadow: 2px 3px 8px #0006; padding: 2px;
@@ -255,7 +258,7 @@
   .actions { align-items: flex-end; }
   fieldset, .bar, #status { flex: none; }
   main { min-height: 0; }
-  main > #brand { flex: 0 1 72px; min-height: 0; margin: auto auto 0 0; }
+  main > #brand { flex: 0 1 72px; min-height: 0; margin: auto 0 0; margin-inline-end: auto; }
   main > #brand > #mascot { height: 100%; width: auto; min-height: 0; aspect-ratio: 1; }
   main > #brand + #status { margin-top: 0; }
 
@@ -283,6 +286,12 @@
     #list li.held { background: #8886; }
     #player button:hover { background: #8884; }
   }
+  /* nor color its scrollbars the usual way, so each dark theme says --thumb for these */
+  @supports not (scrollbar-color: red blue) {
+    :is(#list, #pages, #setlist)::-webkit-scrollbar { width: 14px; background: none; }
+    :is(#list, #pages, #setlist)::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 7px; background: var(--thumb, #a9a9a9) padding-box; }
+  }
+  .linux :focus-visible { outline-color: var(--hover); }  /* there it is orange by itself */
   .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tag { opacity: .6; font-size: 10px; white-space: nowrap; }
   .state { min-width: 68px; text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -335,7 +344,7 @@
   .nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; border-bottom: 1px solid #8884; padding: 0 4px; }
   .nums div { padding: 7px 6px; font-size: 10px; line-height: 13px; }
   .nums b { display: block; font: bold 18px/23px "Segoe UI", "Open Sans", sans-serif; letter-spacing: -.2px; white-space: nowrap; }
-  .nums small { font-size: 12px; }
+  .nums small { font-size: 12px; line-height: 1; }
   .nums span, .months span { opacity: .7; }
   .part { padding: 7px 10px 6px; min-width: 0; }
   .part p { margin-bottom: 4px; font-weight: bold; opacity: .8; }
@@ -439,10 +448,12 @@
     .sw .brief { display: inline; }
     .actions button.b { min-width: 0; padding: 0 8px; white-space: nowrap; }
   }
+  @media (max-width: 549px) { html:not(:lang(en)) .actions button.b { padding: 0 8px; } }
+  @media (max-width: 519px) { html:not(:lang(en)) .actions #mascot { width: 60px; height: 60px; } }  /* longer words on the buttons */
   @media (max-height: 555px) {
     main { padding-top: 7px; gap: 5px; }
     fieldset { padding-top: 4px; padding-bottom: 6px; }
-    #mascot { width: 50px; height: 50px; }
+    #mascot, html:not(:lang(en)) .actions #mascot { width: 50px; height: 50px; }
     #ver { margin-bottom: 3px; }
     #queue { gap: 4px; }
     #about { padding: 8px 13px; line-height: 16px; }
@@ -709,6 +720,7 @@
   const fill = (text, values) => { let at = 0; return text.replace(/\{\}/g, () => values[at++]); };
   const form = (found, n) => typeof found === "object" ? found[forms.select(n)] ?? found.other : found;
   const LINUX = navigator.userAgent.includes("QtWebEngine");  // the Linux version draws its window with that
+  document.documentElement.classList.toggle("linux", LINUX);
   const tr = (text, ...values) => fill(words[text] ?? text, values);
   const trn = (n, one, more) => fill(typeof words[more] === "object" ? form(words[more], n) : words[n === 1 ? one : more] ?? (n === 1 ? one : more), [many(n)]);
   const many = n => n.toLocaleString(locale);
@@ -760,6 +772,7 @@
       const english = text.trim(), now = text.replace(english, () => tr(english));
       if (name === "data") node.data = now; else node.setAttribute(name, now);
     }
+    for (const { firstChild: kbps } of $("rate").options) kbps.data = together(kbps.data);
     // and what is written while the app runs
     for (const li of rows.values()) li.remove();
     rows.clear();
@@ -878,6 +891,17 @@
     $("cover").checked = cover && !wav;
     $("coverbox").classList.toggle("off", wav);
     $("coverbox").dataset.tip = wav ? tr("A WAV file has no place for a cover") : tr("Put the video's picture inside the song");
+    fitCover();
+  }
+  function fitCover() {  // the short word where the long one would cut "192 kbps" off, as in Russian
+    const rate = $("rate"), size = px => { for (const it of [$("sound"), rate]) it.style.cssText = px && "font-size: " + px; }, cut = () => rate.offsetWidth < 82;
+    $("coverbox").classList.remove("tight");
+    size("");
+    if (rate.hidden || !cut()) return;
+    $("coverbox").classList.add("tight");
+    if (!cut()) return;
+    size("11px");  // the smallest window
+    if (cut()) rate.style.flex = "none", rate.style.width = /terminal|phosphor/.test($("theme").href) ? "84px" : "78px", $("sound").style.flex = "0 1 auto", $("sound").style.minWidth = "0", $("sound").style.padding = rate.style.padding = "0 0 0 3px";
   }
   document.querySelectorAll("[name=kind]").forEach(r => r.onchange = () => { leaveGif(); showOptions(); });
   // The app opens with what was picked last time.
@@ -973,8 +997,8 @@
     $("gifbox").dataset.tip = audio() ? tr("A song has no picture") : "";
     $("trimno").textContent = gif ? tr("Cancel") : tr("Don't trim");
     $("trim").hidden = false;
+    $("trim").style.minWidth = "";
     $("cut").setAttribute("aria-expanded", true);
-    placeTrim();
     showTrim();
     showPart();
     $("from").focus();
@@ -997,6 +1021,8 @@
     write($("becomes"), panel.plain ? "" : gif ? "GIF" : box.selectedOptions[0].text + (size.disabled ? "" : " " + size.selectedOptions[0].text));
     $("makegif").checked = gif;
     write($("hint"), gif ? tr("A GIF can be 15 seconds at most.") : audio() ? tr("Leave End empty to keep the rest of the song.") : tr("Leave End empty to keep the rest of the video."));
+    placeTrim();
+    $("trim").style.minWidth = $("trim").offsetWidth + "px";  // it may grow for a long word, but never shrinks under the mouse
   }
   // The time that was changed always wins. The other one only moves along if it has to.
   function setTime(atEnd, time) {
@@ -1399,7 +1425,7 @@
     if (full()) box.classList.add("long");
     if (full()) box.dataset.tip = box.textContent; else delete box.dataset.tip;
   }
-  $("theme").addEventListener("load", () => { fitStatus(); placePlayer(); });
+  $("theme").addEventListener("load", () => { fitStatus(); fitCover(); placePlayer(); });
 
   // ---- the progress line: [\u2588\u2588\u2588\u2588\u2592\u2591\u2591\u2591\u2591]  47% / ----
   const bar = { mode: "rest", goal: 0, shown: 0, beat: 0, cells: 20, signs: ["\u2588", "\u2591", "\u2592\u2593\u2588\u2593\u2592"] };
@@ -1498,7 +1524,8 @@
     bar.cells = Math.max(8, Math.floor(room / wide + .01) - 9);  // 9: the brackets, the number and the spinner
     paintBar();
   }
-  new ResizeObserver(() => { fitBar(); fitStatus(); placePlayer(); }).observe($("bar"));
+  addEventListener("resize", placePlayer);  // the bar below stays as it is when only the height changes
+  new ResizeObserver(() => { fitBar(); fitStatus(); fitCover(); placePlayer(); }).observe($("bar"));
   $("theme").addEventListener("load", () => { fitBar(); fitStatus(); });
 
   // ---- the player ----
@@ -1596,9 +1623,10 @@
     if ($("player").hidden) return;
     const at = it => (typeof it === "string" ? $(it) : it).getBoundingClientRect(), main = document.querySelector("main"), row = document.querySelector(".actions"), home = at(main);
     const above = at("go").top < at("status").top, round = !above && at("go").top < at("update").top - 10;
-    const left = (above ? at("ver") : at("mascot")).right + 9, right = round ? at("go").left - 8 : at("bar").right;
+    const cat = above ? at("ver") : at("mascot"), rtl = document.documentElement.dir === "rtl";
+    const left = rtl ? round ? at("go").right + 8 : at("bar").left : cat.right + 9, right = rtl ? cat.left - 9 : round ? at("go").left - 8 : at("bar").right;
     const high = above ? at("bar").bottom + 5 : round ? at(row).top + 2 : at("status").bottom, low = above ? at("status").top - 5 : at("update").top - (round ? 3 : 5);
-    const tall = Math.min(44, Math.floor(low - high));
+    const tall = Math.min(44, Math.floor(low - high) - (above ? 0 : 2));
     Object.assign($("player").style, { left: left - home.left - main.clientLeft + "px", width: right - left + "px", height: tall + "px", top: (above ? Math.round((high + low - tall) / 2) : round ? low - tall : Math.round(high + Math.min(5, (low - high - tall) * .4))) - home.top - main.clientTop + "px" });
     $("player").classList.toggle("slim", tall < 34);
     showPlace();
@@ -2083,7 +2111,7 @@
     box.append(nums, make("div", "part", make("p", "", tr("Downloads each month")), months), halves);
     if (s.busiest) {
       const facts = make("div", "facts"), [year, month, day] = s.busiest[0].split("-").map(Number);
-      if (s.longest) facts.append(make("div", "", make("b", "", tr("Longest:") + " "), s.longest[0] + ", " + longText(s.longest[1])));
+      if (s.longest) facts.append(make("div", "", make("b", "", tr("Longest:") + " "), make("bdi", "", s.longest[0]), ", " + longText(s.longest[1])));
       facts.append(make("div", "", make("b", "", tr("Busiest day:") + " "), dateText(new Date(year, month - 1, day), false, true) + ", " + trn(s.busiest[1], "{} download", "{} downloads")));
       if (s.longest) facts.firstChild.dataset.tip = brief(s.longest[0], 150) + "\n" + longText(s.longest[1]);
       box.append(facts);
@@ -2178,6 +2206,7 @@
     showOption();
     if (options.schizo !== before.schizo) haunt();
     await speak(options.language);
+    placePlayer();
     refresh();
   }
   $("gear").onclick = () => { if (settingsOpen()) closeSettings(); else openSettings(); };

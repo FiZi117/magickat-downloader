@@ -39,3 +39,4 @@ main:has(#list li.failed) #status::before{background:var(--dot-bad)}body.busy ma
 /* what opens on top of the window is dark too */
 body{--pop:#1a1a1a;--pop-ink:#f2f2f2;--pop-text:#f2f2f2;--pop-soft:#adadad;--pop-edge:#5c5c5c;--pop-rim:#5c5c5c;--pop-frame:#5c5c5c;--pop-ask:#1a1a1a;--pop-line:#767676;--pop-rule:#333;--pop-box:#0c0c0c;--pop-key:#2b2b2b;--pop-over:#333;--pop-down:#454545;--pop-low:#121212;--pop-main:#16c60c;--pop-pick:#16c60c;--pop-on:#061a04}
 body{--tool:#202020;--tool-ink:#e0e0e0;--tool-edge:#5c5c5c}
+:is(#list,#pages,#setlist){--thumb:#5c5c5c}
