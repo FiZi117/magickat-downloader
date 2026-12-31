@@ -25,6 +25,7 @@ Changed
 - The buttons at the top and the scissors take a soft color from the theme.
 - Clear Green has letters like the menu of an old console, and blue, yellow and
   red window buttons.
+- The black window closes as soon as the setup or uninstall window is open.
 Fixed
 - MP4s from Instagram and some other sites could stay black or stuck on an
   iPhone. MP4s up to 1080p are now made to play there too. Converting one takes

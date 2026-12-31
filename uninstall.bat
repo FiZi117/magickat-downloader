@@ -2,8 +2,7 @@
 cd /d "%~dp0"
 echo The uninstall window opens in a moment. This black window closes by itself.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1" -Remove
-if errorlevel 11 if not errorlevel 12 exit /b
-if errorlevel 10 if not errorlevel 11 goto finish
+if errorlevel 11 if not errorlevel 12 exit /b 0
 
 rem The popup couldn't open on this PC, so ask here.
 echo This removes Magickat Downloader from this PC:

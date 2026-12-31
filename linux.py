@@ -28,6 +28,10 @@ def prepare(name):
     except ImportError:
         return False
     QtGui.QGuiApplication.setDesktopFileName(ID)
+    # Chromium locks its page away in a sandbox. Some systems, such as Ubuntu, only allow that to programs they know, and an
+    # AppImage isn't one. Without this the window wouldn't open there. The app shows only its own page.
+    if os.environ.get("APPIMAGE") and not _may_lock_away():
+        os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
     _app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([ID])
     _app.setApplicationDisplayName(name)
 
@@ -42,6 +46,17 @@ def prepare(name):
             action()
 
     _caller = Caller()
+    return True
+
+
+def _may_lock_away():
+    for name, never in (("kernel/apparmor_restrict_unprivileged_userns", "1"), ("kernel/unprivileged_userns_clone", "0"),
+                        ("user/max_user_namespaces", "0")):
+        try:
+            if Path("/proc/sys", name).read_text().strip() == never:
+                return False
+        except OSError:
+            pass  # this system has no such rule
     return True
 
 
@@ -188,7 +203,9 @@ def downloads():
 
 def open_file(path):
     """Also opens a folder. Raises OSError if nothing on this computer can open it."""
-    opening = subprocess.Popen(["xdg-open", os.path.abspath(path)], start_new_session=True, **QUIET)
+    # What was arranged for our own window is not for the program that opens now.
+    usual = {name: value for name, value in os.environ.items() if not name.startswith(("QTWEBENGINE_", "QT_API", "FORCE_QT_API"))}
+    opening = subprocess.Popen(["xdg-open", os.path.abspath(path)], env=usual, start_new_session=True, **QUIET)
     try:
         code = opening.wait(4)
     except subprocess.TimeoutExpired:
@@ -234,6 +251,13 @@ def claim(path):
     except OSError:
         file.close()
         return None
+
+
+def advice(text):
+    """The same advice as on Windows, but with what helps here."""
+    if os.environ.get("APPIMAGE"):
+        return text.replace("run setup.bat in the app's folder", "download the newest AppImage")
+    return text.replace("setup.bat", "setup.sh").replace("in the app's folder", "in the \"For Linux\" folder of the app")
 
 
 def tell(text):

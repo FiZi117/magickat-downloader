@@ -1,8 +1,11 @@
 # The popup of setup.bat, and with -Remove the one of uninstall.bat. Double-click those, not this file.
 # It uses only what every Windows has. If it can't open, the .bat files ask their questions in the black window.
-# It tells them how it went: 10 done, 11 cancelled, anything else: the popup didn't work.
+# It runs twice: once in the black window, which closes as soon as the popup is there, and once without one, for the popup.
+# The .bat files hear 11 when the popup is there, and anything else when it didn't work.
+# The popup itself ends with 10 for done and 11 for cancelled.
+# -Tell is the file with which the popup says that it is there.
 # -Quiet, -Pick and -Other are for the tests: no window, what would have been ticked, and if there is another copy.
-param([switch]$Remove, [switch]$Quiet, [string]$Pick = '', [switch]$Other)
+param([switch]$Remove, [switch]$Quiet, [string]$Pick = '', [switch]$Other, [string]$Tell = '')
 $ErrorActionPreference = 'Stop'
 $windows = [Environment]::OSVersion.Platform -eq 'Win32NT'
 $here = $PSScriptRoot
@@ -11,6 +14,20 @@ $before = Join-Path $env:LOCALAPPDATA 'MagickatDownloader'  # before 1.0, and th
 $note = Join-Path $private 'setup.json'  # which programs setup added, so that uninstall knows
 $logs = [IO.Path]::GetTempPath()
 $yes = [string][char]0x2713; $no = [string][char]0x2013; $dots = [string][char]0x2026
+
+if (-not $Quiet -and -not $Tell) {
+    $Tell = Join-Path $logs "magickat-window-$PID.txt"
+    Remove-Item -LiteralPath $Tell -ErrorAction SilentlyContinue
+    $start = New-Object Diagnostics.ProcessStartInfo
+    $start.FileName = (Get-Process -Id $PID).Path
+    $start.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Tell `"$Tell`"$(if ($Remove) { ' -Remove' })"
+    $start.UseShellExecute = $false; $start.CreateNoWindow = $true
+    $popup = [Diagnostics.Process]::Start($start)
+    while (-not (Test-Path -LiteralPath $Tell) -and -not $popup.HasExited) { Start-Sleep -Milliseconds 100 }
+    $there = (Test-Path -LiteralPath $Tell) -or $popup.ExitCode -in 10, 11
+    Remove-Item -LiteralPath $Tell -ErrorAction SilentlyContinue
+    exit $(if ($there) { 11 } else { 1 })
+}
 
 $programs = @(
     @{ Name = 'Python'; Id = 'Python.Python.3.13'; What = 'runs the app' }
@@ -376,7 +393,7 @@ function Start-Remove {
     Start-Steps { Show-RemoveDone }
 }
 
-# Only the app's own files. Anything else in this folder is kept. uninstall.bat deletes itself at the end.
+# Only the app's own files. Anything else in this folder is kept. uninstall.bat goes last, see Remove-Last.
 function Remove-AppFiles {
     if (Test-Path -LiteralPath $private) { Remove-Item -LiteralPath $private -Recurse -Force }
     Remove-Before
@@ -393,6 +410,16 @@ function Remove-AppFiles {
         while ($folder -ne $here -and (Test-Path -LiteralPath $folder) -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder; $folder = Split-Path $folder }
     }
     Remove-Item -LiteralPath $list
+}
+
+# When the app is gone and the popup is closed: uninstall.bat, and this folder if nothing else is in it.
+function Remove-Last {
+    if (-not $Remove -or $script:result -ne 10) { return }
+    try {
+        Set-Location -LiteralPath $logs; [Environment]::CurrentDirectory = $logs  # Windows keeps a folder that a program is in
+        Remove-Item -LiteralPath (Join-Path $here 'uninstall.bat')
+        if (-not (Get-ChildItem -LiteralPath $here -Force)) { Remove-Item -LiteralPath $here }
+    } catch { }  # then an empty folder or one small file stays
 }
 
 function Remove-Settings {
@@ -422,6 +449,7 @@ if ($Quiet) {
         foreach ($key in @($ticks.Keys)) { $ticks[$key] = ($Pick -split ',') -contains $key }
     } else { Show-Setup }
     if ($Pick -ne 'cancel') { & $onFirst }
+    Remove-Last
     exit $script:result
 }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -442,6 +470,10 @@ $window.Add_Closing({
     if ($Remove) { $_.Cancel = $true } else { Stop-Steps; Save-Note }  # taking things away is quick, so let it finish
 })
 if ($Remove) { Show-Remove } else { Show-Setup }
-$window.Add_ContentRendered({ $null = $window.Activate() })
+$window.Add_ContentRendered({
+    $window.Topmost = $true; $null = $window.Activate(); $window.Topmost = $false  # in front of the black window
+    try { Set-Content -LiteralPath $Tell -Value 'open' } catch { }
+})
 $null = $window.ShowDialog()
+Remove-Last
 exit $script:result

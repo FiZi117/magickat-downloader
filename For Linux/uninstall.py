@@ -13,6 +13,8 @@ ICON = SHARE / "icons/hicolor/scalable/apps/magickat-downloader.svg"
 PERSONAL = ("settings.json", "queue.json", "history.json")
 KEPT = ("Your downloads are always kept. FFmpeg and Qt stay installed too, because other programs may use them. "
         "You can remove those with your package manager.")
+if os.environ.get("APPIMAGE"):  # there they are inside that one file
+    KEPT = "Your downloads are always kept. Afterwards you can delete the AppImage file itself."
 
 
 def is_open():

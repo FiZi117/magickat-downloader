@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Magickat Downloader
+Comment=Saves videos and music
+Exec=AppRun
+Icon=magickat-downloader
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=magickat-downloader

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Starts the app from inside the AppImage. An AppImage can't change itself, so the app's own files are kept in
+# ~/.local/share/Magickat Downloader. That is why the Update button works here too.
+INSIDE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+APP="${XDG_DATA_HOME:-$HOME/.local/share}/Magickat Downloader"
+export APPDIR="$INSIDE"
+unset PYTHONHOME PYTHONPATH
+
+# Each Linux keeps its list of trusted certificates in another place. Python only knows the one of Ubuntu.
+if [ -z "$SSL_CERT_FILE" ] && [ ! -e /usr/lib/ssl/certs/ca-certificates.crt ]; then
+    for list in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/ca-bundle.pem /etc/ssl/cert.pem; do
+        if [ -e "$list" ]; then export SSL_CERT_FILE="$list"; break; fi
+    done
+fi
+
+"$INSIDE/usr/bin/python3.12" -I "$INSIDE/prepare.py" "$APP" || exit 1
+# FFmpeg from in here goes first, because some systems have one that can't make H.264. Deno goes last, so a newer one wins.
+export PATH="$INSIDE/programs/ffmpeg:$PATH:$APP/App data/venv/bin:$INSIDE/programs/deno"
+"$APP/App data/venv/bin/python" "$APP/app.py" "$@"
+code=$?
+# After an update the app opens again by itself, and that one still needs the files in here.
+while ls -l /proc/[0-9]*/exe 2>/dev/null | grep -qF -- "-> $INSIDE/"; do sleep 2; done
+exit $code

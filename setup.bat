@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 echo The setup window opens in a moment. This black window closes by itself.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
-if errorlevel 10 if not errorlevel 12 exit /b
+if errorlevel 11 if not errorlevel 12 exit /b 0
 
 rem The popup couldn't open on this PC, so do it here.
 echo Installing Python, FFmpeg, Deno and WebView2 (skipped if already installed)...

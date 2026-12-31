@@ -27,7 +27,7 @@ def tell(text):
         ctypes.windll.user32.MessageBoxW(None, text, "Magickat Downloader", 0x40)
     elif sys.platform.startswith("linux"):
         import linux
-        linux.tell(text.replace("setup.bat", "setup.sh").replace("in the app's folder", "in the \"For Linux\" folder of the app"))
+        linux.tell(linux.advice(text))
     else:
         print(text)
 

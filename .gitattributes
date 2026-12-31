@@ -9,3 +9,4 @@ Docs/screenshot.png export-ignore
 "Project history" export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
+"For Linux/AppImage" export-ignore

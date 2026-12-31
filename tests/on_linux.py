@@ -59,6 +59,12 @@ class Tiled:
 import types; linux._app = types.SimpleNamespace(platformName=lambda: 'wayland'); linux._on_window_thread = lambda action, wait=False: action()
 tiled = Tiled(); check('full size: a real full screen where windows are never maximized', [linux.switch_full(tiled), tiled.full, linux.switch_full(tiled), tiled.full] == [True, True, False, False])
 usual = Tiled(); usual.maximizes = True; check('and an ordinary one everywhere else', linux.switch_full(usual) and not hasattr(usual, 'really') and not linux.switch_full(usual))
+# ---- the AppImage ----
+os.environ['APPIMAGE'] = '/x/Magickat.AppImage'
+check('the AppImage gives its own advice', linux.advice("run setup.bat in the app's folder. Fine.") == 'download the newest AppImage. Fine.')
+del os.environ['APPIMAGE']
+check('and the ZIP points to setup.sh', 'setup.sh in the "For Linux" folder' in linux.advice("run setup.bat in the app's folder."))
+
 # ---- closing ----
 fake = """import sys, threading, types; sys.path.insert(0, sys.argv[1]); sys.argv[1:] = []
 import app, recovery

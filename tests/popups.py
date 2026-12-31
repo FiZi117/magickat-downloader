@@ -1,7 +1,7 @@
 """setup.ps1, the popups of setup.bat and uninstall.bat, and finding new programs without a restart.
 With PowerShell on Linux or a Mac (pwsh) it runs both from start to finish, with pretend programs and without a window."""
 from common import *
-import json, os, re, shutil, subprocess, sys, types
+import json, os, re, shutil, subprocess, sys, time, types
 from pathlib import Path
 import release, window
 ok = []
@@ -11,8 +11,8 @@ check('setup.ps1: Windows line endings and plain letters only, which every Power
 check('setup.ps1: is part of the app', 'setup.ps1' in release.app_files())
 setup, gone = ((APP / n).read_text() for n in ('setup.bat', 'uninstall.bat'))
 check('the same programs with and without the popup', set(re.findall(r"Id = '([\w.-]+)'", text)) == set(re.findall(r'winget install --id ([\w.-]+)', setup)))
-check('setup.bat: only a popup that worked ends it', '\nif errorlevel 10 if not errorlevel 12 exit /b\n' in setup)
-check('uninstall.bat: only deletes itself if the popup removed the app', gone.index('if errorlevel 11 if not errorlevel 12 exit /b') < gone.index('if errorlevel 10 if not errorlevel 11 goto finish') < gone.index('set /p'))
+check('setup.bat: only a popup that opened ends it', '\nif errorlevel 11 if not errorlevel 12 exit /b 0\n' in setup)
+check('uninstall.bat: the same, and it leaves the rest to the popup', gone.index('\nif errorlevel 11 if not errorlevel 12 exit /b 0\n') < gone.index('set /p') < gone.index('goto finish'))
 
 # the app finds what was installed after the Desktop was started
 class Key:
@@ -73,7 +73,7 @@ check('uninstall: Cancel changes nothing', code == 11 and (a.app / 'app.py').exi
 check('settings are ticked, the programs are not, WebView2 is never offered', re.findall(r'\[(.)\] ([\w ]+?) \|', out) == [('x', 'Settings and history'), (' ', 'Python'), (' ', 'FFmpeg'), (' ', 'Deno')], out)
 code, out, log = a.run('-Remove', '-Pick', 'Settings,Deno')
 check('uninstall takes the app, its data and what was ticked', code == 10 and not a.private.exists() and re.findall(r'uninstall --id (\S+)', log) == ['DenoLand.Deno'] and not (a.bin / 'deno').exists() and (a.bin / 'ffmpeg').exists(), (code, out, log))
-check('and nothing else', sorted(p.name for p in a.app.iterdir()) == ['my own.txt', 'uninstall.bat'] and (a.app / '../outside.txt').exists(), [*a.app.iterdir()])
+check('and nothing else', sorted(p.name for p in a.app.iterdir()) == ['my own.txt'] and (a.app / '../outside.txt').exists(), [*a.app.iterdir()])
 check('it says what is gone and what stayed', re.search(r'Deno \|  \| removed', out) and re.search(r'FFmpeg \|  \| kept', out), out)
 b = PC('has two', have=('py', 'ffmpeg')); b.run(); code, out, log = b.run('-Remove', '-Pick', '')
 check('what was there before the app is not offered', 'Deno' in out and 'Python |' not in out and 'FFmpeg |' not in out, out)
@@ -95,6 +95,23 @@ check('no winget: names what is missing, the rest goes on', '! FFmpeg' in out an
 h = PC('stubborn', refuse=('unffmpeg',)); h.run(); code, out, log = h.run('-Remove', '-Pick', 'Settings,FFmpeg')
 check('a program that cannot be removed is named, with where to do it', code == 10 and "! FFmpeg |  | couldn't be removed" in out and 'Windows Settings' in out, (code, out))
 i = PC('no list', have=('py',)); i.run(); (i.app / 'manifest.json').unlink(); code, out, log = i.run('-Remove', '-Pick', 'Settings')
-check("if the app can't be removed, uninstall.bat stays", code == 11 and "couldn't be removed" in out, (code, out))
+check("if the app can't be removed, uninstall.bat stays", code == 11 and (i.app / 'uninstall.bat').exists() and "couldn't be removed" in out, (code, out))
+j = PC('nothing of your own', have=('py',)); j.run(); (j.app / 'my own.txt').unlink(); j.run('-Remove', '-Pick', 'Settings'); check('an empty folder goes too', not j.app.exists(), [*j.root.iterdir()])
+
+# the black window ends as soon as the popup is there, and goes on if it can't open
+def black(name, popup, *args):
+    pc = PC(name); script = pc.app / 'setup.ps1'; words = script.read_text(); at = words.index('Add-Type -AssemblyName PresentationFramework'); began = time.time()
+    if popup is not None: script.write_text(words[:at] + popup)
+    r = subprocess.run([pwsh, '-NoProfile', '-File', script, *args], cwd=pc.app, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, stdin=subprocess.DEVNULL,
+                       env={'PATH': f'{pc.bin}:/usr/bin:/bin', 'HOME': str(pc.root), 'TMPDIR': str(pc.root), 'LOCALAPPDATA': str(pc.root / 'local'), 'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT': '1'})
+    return pc, r.returncode, time.time() - began
+late = "Set-Content -LiteralPath $Tell -Value 'open'; Start-Sleep 12; Set-Content -LiteralPath (Join-Path $here 'later.txt') -Value \"$Remove\"; exit 10"
+for args, word in ((), 'False'), (('-Remove',), 'True'):
+    pc, code, took = black(f'popup {word}', late, *args); early = not (pc.app / 'later.txt').exists(); end = time.time() + 20
+    while time.time() < end and not (pc.app / 'later.txt').exists(): time.sleep(.2)
+    check(f'the black window ends, the popup stays ({word})', code == 11 and early and (pc.app / 'later.txt').read_text().strip() == word and not [*pc.root.glob('magickat-window*')], (code, took, [*pc.root.iterdir()]))
+check('a popup that can not open: the black window goes on', black('no popup', None)[1] == 1)
+check('a popup that breaks: the same', black('broken popup', "throw 'no'")[1] == 1)
+check('a popup that is done before it could say so', black('quick popup', 'exit 10')[1] == 11)
 print('NOT TESTED HERE: the window itself. Only a person on Windows can see it.')
 print(sum(ok), 'of', len(ok), 'passed'); sys.exit(sum(ok) != len(ok))
