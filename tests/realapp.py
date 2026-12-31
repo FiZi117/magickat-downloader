@@ -167,7 +167,7 @@ class Browser(App):
         w.claim_queue = claim
         self.form = types.SimpleNamespace(Bounds=types.SimpleNamespace(Width=520), WindowState='Normal')
         def switch(api): self.form.Bounds.Width = 520 if self.form.Bounds.Width > 520 else 1600; return self.form.Bounds.Width > 520
-        w.Api.switch_full, w.Api.start_resize = switch, lambda api, edge: w.drag_edge(None, w.EDGES[edge])
+        w.Api.switch_full, w.Api.start_resize, w.Api.minimize = switch, lambda api, edge: w.drag_edge(None, w.EDGES[edge]), lambda api: api._window.minimize()
         class Event:
             def __iadd__(self, f): return self
         class Handle:

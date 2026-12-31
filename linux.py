@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 ID = "magickat-downloader"  # the same as in setup.sh and uninstall.py: this is how the taskbar finds the icon
@@ -85,14 +86,54 @@ def drag_edge(native, edge):
     _on_window_thread(lambda: _held() and native.windowHandle().startSystemResize(edges))
 
 
+def minimize(native):
+    """Tiling desktops such as Hyprland and Sway have no minimizing. The window stays, but its page would go black."""
+    def show():
+        if not native.isMinimized():
+            native.webview.page().setVisible(True)
+
+    def hide():
+        native.showMinimized()
+        if _app.platformName() == "wayland":
+            from qtpy.QtCore import QTimer
+            QTimer.singleShot(300, show)
+
+    _on_window_thread(hide)
+
+
 def switch_full(native):
     """True if the window is full size now."""
     def switch():
-        full = native.isMaximized()
+        full = is_full()
         native.showNormal() if full else native.showMaximized()
         return not full
 
-    return bool(_on_window_thread(switch, wait=True))
+    def is_full():
+        return native.isMaximized() or native.isFullScreen()
+
+    if not _on_window_thread(switch, wait=True):
+        return False
+    # Tiling desktops don't maximize windows, but they do have a real full screen.
+    if _app.platformName() == "wayland":
+        time.sleep(.4)
+        if not _on_window_thread(is_full, wait=True):
+            _on_window_thread(native.showFullScreen, wait=True)
+            time.sleep(.4)
+    return bool(_on_window_thread(is_full, wait=True))
+
+
+def watch_full(native, tell):
+    """Desktops also make a window full size on their own, for example when it is dragged to the top."""
+    from qtpy.QtCore import QTimer
+
+    def look():
+        full = native.isMaximized() or native.isFullScreen()
+        threading.Thread(target=tell, args=(full,), daemon=True).start()
+
+    def changed(_):
+        QTimer.singleShot(50, look)  # right now, the window itself doesn't know yet
+
+    _on_window_thread(lambda: native.windowHandle().windowStateChanged.connect(changed))
 
 
 def in_front(native):

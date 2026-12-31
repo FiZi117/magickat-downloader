@@ -507,7 +507,10 @@ class Api:
         return tuple(max(least, min(side, most)) for side, least, most in zip(size, SMALLEST, screen_size()))
 
     def minimize(self):
-        self._window.minimize()
+        if LINUX:
+            linux.minimize(self._window.native)
+        else:
+            self._window.minimize()
 
     def close(self):
         self._window.destroy()
@@ -853,9 +856,8 @@ def main():
         api._window.events.shown += lambda: threading.Thread(target=api._watch, daemon=True).start()
     if ours:
         api._window.events.loaded += lambda: threading.Thread(target=api._watch, daemon=True).start()
-        # Linux desktops also make a window full size on their own, for example when it is dragged to the top.
-        api._window.events.maximized += lambda: api._window.evaluate_js("fullNow(true)")
-        api._window.events.restored += lambda: api._window.evaluate_js("fullNow(false)")
+        api._window.events.loaded += lambda: linux.watch_full(
+            api._window.native, lambda full: api._window.evaluate_js(f"fullNow({str(full).lower()})"))
     webview.start(icon=str(HERE / "logo.svg"), gui="qt") if ours else webview.start(icon=str(ICON))
     api._keep_queue()
     api._queue.close()

@@ -48,6 +48,17 @@ tool('xdg-user-dir', 'echo "$HOME/Preuzimanja"'); check('Downloads has its own n
 tool('xdg-user-dir', 'echo "$HOME"'); check('or the usual one', linux.downloads() == str(home / 'Downloads'), linux.downloads())
 tool('pw-play', 'echo "play $1" >> "$LOG"; exec sleep 9'); linux.play('one'); first = linux._playing; linux.play('two'); first.wait(3); check('a new sound ends the one before', linux._playing.poll() is None and first.returncode); linux._playing.kill()
 os.environ['PATH'] = '/usr/bin'; linux.find_programs('/x y/bin/python'); linux.find_programs('/x y/bin/python'); check("finds Deno beside the app's own Python", os.environ['PATH'] == '/usr/bin:/x y/bin', os.environ['PATH'])
+# ---- a tiling desktop, such as Hyprland or Sway: it neither maximizes nor minimizes ----
+class Tiled:
+    full = maximizes = False
+    def isMaximized(self): return False if not self.maximizes else self.full
+    def isFullScreen(self): return False if self.maximizes else self.full
+    def showMaximized(self): self.full = self.maximizes
+    def showFullScreen(self): self.full = True; self.really = True
+    def showNormal(self): self.full = False
+import types; linux._app = types.SimpleNamespace(platformName=lambda: 'wayland'); linux._on_window_thread = lambda action, wait=False: action()
+tiled = Tiled(); check('full size: a real full screen where windows are never maximized', [linux.switch_full(tiled), tiled.full, linux.switch_full(tiled), tiled.full] == [True, True, False, False])
+usual = Tiled(); usual.maximizes = True; check('and an ordinary one everywhere else', linux.switch_full(usual) and not hasattr(usual, 'really') and not linux.switch_full(usual))
 # ---- closing ----
 fake = """import sys, threading, types; sys.path.insert(0, sys.argv[1]); sys.argv[1:] = []
 import app, recovery

@@ -64,8 +64,8 @@
    "sha256": "24a3d522ff425f3681d86c3fd064828b7a037dcd1ac6f4c72de74c08157fc9ae"
   },
   "linux.py": {
-   "size": 7241,
-   "sha256": "b59b0c6ed7b68224c8dd693a868642621b95a24a0b696177a73fcf64cc8d5535"
+   "size": 8658,
+   "sha256": "49a73372be9b0b1662da1980b1ab51083c562e26ae0140229df10346d48c3e7b"
   },
   "logo.ico": {
    "size": 119069,
@@ -244,8 +244,8 @@
    "sha256": "c4714be938ac23be90eb6751cf1259c7e94ccf1dfe8f0bf3c2913dda16716a4d"
   },
   "window.py": {
-   "size": 35921,
-   "sha256": "bfca8931f3bf6a364eb756e845000c9e1de425e3021a49db4f4a0661f8c7d086"
+   "size": 35882,
+   "sha256": "f338dcfc4d0494ac0938653b01fc52cc7f22d25da584fb58895510a7a703fa65"
   }
  }
 }
