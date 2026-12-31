@@ -4,8 +4,8 @@
  "python": "3.10",
  "files": {
   "Docs/Patch notes.txt": {
-   "size": 1546,
-   "sha256": "1c3535d15337f396bfa360ede5f33c2f9fe7ea474469d3b0b52dcbd29f2d4220"
+   "size": 1623,
+   "sha256": "1e70bb560448337b14d1677d6688a88883e29b8da38855d909888962c5ae7fa5"
   },
   "Docs/READ ME FIRST.txt": {
    "size": 1753,
@@ -68,12 +68,12 @@
    "sha256": "2abaafd58f01504eef418c98579ef22a647ec163bb4f6d62ca2354a28f0a9284"
   },
   "setup.bat": {
-   "size": 4178,
-   "sha256": "d13ebb9d1e38452b7f167c110c7d1d110830b02950ce59b4be45e0dfa2a12f09"
+   "size": 4180,
+   "sha256": "fbb9b9fcd025f0d820111d7f33cca2d7efd684139084059f14e3579f3a38ef96"
   },
   "setup.ps1": {
-   "size": 24676,
-   "sha256": "e4ad0855d62cd9a71e03ee2a8279b1ea2bb0e180eb931f4eaa48cef605bb78f5"
+   "size": 26515,
+   "sha256": "103d96457207280798a5a96e09c5a86c131874119deff445ec0acb66d449ae9b"
   },
   "shortcut.py": {
    "size": 2905,
@@ -220,8 +220,8 @@
    "sha256": "922694e2a3161ae14a241a0db878d58f069f7a23b51167150749a33754694e1c"
   },
   "uninstall.bat": {
-   "size": 3729,
-   "sha256": "cdcebfc466d3dd42be04db66f4e5cd3aafb2ec9de94bfb9330ab428b7ecc7c99"
+   "size": 3680,
+   "sha256": "47c2969f641aaea799b32d4328dd3e9560c8e99cb9a95967da37f59186ff4245"
   },
   "updater.py": {
    "size": 15836,
